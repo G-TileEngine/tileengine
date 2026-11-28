@@ -1,0 +1,10 @@
+ tests/tools/art1b2-barrel-shadows.test.ts |  8 +--
+ tests/tools/art1c1-stamps-bush.test.ts    |  2 +-
+ tests/tools/art1c2-oak-fence.test.ts      | 44 +++++++++++++++
+ tools/art-bake/bake.ts                    |  4 +-
+ tools/art-bake/blocks.ts                  |  4 ++
+ tools/art-bake/recipes/fence.ts           | 19 +++++++
+ tools/art-bake/recipes/oak.ts             | 60 ++++++++++++++++++++
+ tools/art-bake/sprite.ts                  |  8 +++
+ tools/art-bake/stamps.ts                  | 92 +++++++++++++++++++++++++++++++
+ 9 files changed, 235 insertions(+), 6 deletions(-)
