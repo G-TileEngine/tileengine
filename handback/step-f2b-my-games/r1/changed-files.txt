@@ -1,0 +1,11 @@
+M	handoff/steps/tests/s3-test/touch-smoke.mjs
+M	handoff/steps/tests/s4c-stages-maps/smoke.mjs
+M	handoff/steps/tests/s6a-win-rules/smoke.mjs
+M	src/editor/project/home.ts
+M	tests/editor/add-ability.test.ts
+M	tests/tools/f2a2-menu-kit.test.ts
+A	tests/tools/f2b-my-games.test.ts
+M	tools/maker/add-ability.ts
+M	tools/maker/app.css
+A	tools/maker/hero.ts
+M	tools/maker/home.ts
