@@ -50,11 +50,11 @@ test('F2a2 stage switcher: h2 "Stages", one eyebrow "Stages", the picked stage s
   assert.equal(stageSwitcher(ROWS, "stage_b", true, "").includes("r:menu:stage:"), false);
 });
 
-test("F2a2 eyebrow: the exact rule, used once in the maker; the grabber is CSS", () => {
+test("F2a2 eyebrow: the exact rule, used three times in the maker (the switcher, and F2b's Last edited and All games); the grabber is CSS", () => {
   const css = read("tools/maker/app.css");
   assert.ok(css.includes(".eyebrow { margin: 4px 0 0; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }"));
   assert.ok(css.includes(".grabber { flex: none; width: 40px; height: 4px; border-radius: 999px; background: var(--line); align-self: center; }"));
-  assert.equal(maker.join("").split('class="eyebrow"').length - 1, 1);
+  assert.equal(maker.join("").split('class="eyebrow"').length - 1, 3);
 });
 
 test("F2a2 menu view: only the six named views; anything else throws (Law 12)", () => {

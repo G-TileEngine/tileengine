@@ -30,11 +30,13 @@ export function rowFrom(id: string, files: ProjectFiles): Row {
   return { id, name: project !== null && typeof project["name"] === "string" ? project["name"] : "Project", updatedAt: project !== null && typeof project["updatedAt"] === "string" ? project["updatedAt"] : "", stages: project !== null && Array.isArray(project["stages"]) ? project["stages"].length : 0, readOnly: load.readOnly, fixing: load.readOnly ? 0 : hard, error: null, badge: load.readOnly ? "Newer version" : hard > 0 ? `Needs fixing (${hard})` : null };
 }
 export function sortRows(rows: readonly Row[]): readonly Row[] { return [...rows].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0)); }
+export function agoOf(updatedAt: string, nowMs: number): string {
+  const then = Date.parse(updatedAt), sec = Number.isFinite(then) ? Math.max(0, Math.floor((nowMs - then) / 1000)) : -1;
+  return sec < 0 ? "unknown" : sec < 60 ? "just now" : sec < 3600 ? `${Math.floor(sec / 60)} min ago` : sec < 86400 ? `${Math.floor(sec / 3600)} h ago` : `${Math.floor(sec / 86400)} d ago`;
+}
 export function subline(row: Row, nowMs: number): string {
   if (row.error !== null) return row.error;
-  const then = Date.parse(row.updatedAt), sec = Number.isFinite(then) ? Math.max(0, Math.floor((nowMs - then) / 1000)) : -1;
-  const ago = sec < 0 ? "unknown" : sec < 60 ? "just now" : sec < 3600 ? `${Math.floor(sec / 60)} min ago` : sec < 86400 ? `${Math.floor(sec / 3600)} h ago` : `${Math.floor(sec / 86400)} d ago`;
-  return `Edited ${ago} · ${row.stages} ${row.stages === 1 ? "stage" : "stages"}`;
+  return `Edited ${agoOf(row.updatedAt, nowMs)} · ${row.stages} ${row.stages === 1 ? "stage" : "stages"}`;
 }
 export function restorePlan(id: string, idTaken: boolean, files: DocText, newId: string, now: string, taken: readonly string[]): { readonly id: string; readonly files: DocText } { return idTaken ? { id: newId, files: duplicate(files, newId, now, taken) } : { id, files }; }
 export function storedRev(files: ProjectFiles): number { const root = files["project.json"], project = isObj(root) && isObj(root["project"]) ? root["project"] : null; return project !== null && typeof project["rev"] === "number" ? project["rev"] : 0; }
