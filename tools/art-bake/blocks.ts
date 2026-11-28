@@ -55,3 +55,27 @@ export function sphere(nx: number, ny: number): number {
 }
 
 export const band = (t: number, n: number): number => roundEven(clamp(t, 0, 1) * (n - 1));
+export function at<T>(list: readonly T[], i: number): T {
+  const v = list[i];
+  if (v === undefined) {
+    throw new Error(`art-bake: index ${i} is outside a list of ${list.length}`);
+  }
+  return v;
+}
+export const sstep = (a: number, b: number, x: number): number => {
+  const t = clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+export function arange(start: number, stop: number, step: number): number[] {
+  const n = Math.ceil((stop - start) / step);
+  const delta = (start + step) - start;
+  const out: number[] = [];
+  for (let i = 0; i < n; i++) out.push(start + i * delta);
+  return out;
+}
+export function lightShift(px: number, py: number, rx: number, ry: number): number {
+  const nx = clamp(px / rx, -1, 1);
+  const ny = clamp(py / ry, -1, 1);
+  const g = sphere(nx, ny * 0.9) - 0.12 * sstep(0.1, 0.9, px / rx);
+  return clamp(roundEven(-0.3 + g * 4.4 - 1.6 * sstep(0.15, 1.0, py / ry)), 0, 4);
+}

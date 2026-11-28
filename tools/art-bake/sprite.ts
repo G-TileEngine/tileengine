@@ -1,4 +1,4 @@
-import { band, roundEven } from "./blocks.ts";
+import { at, band, clamp, roundEven } from "./blocks.ts";
 import { PALETTE, ramp, rgb, stepOf, type Rgb } from "./palette.ts";
 
 export type Tile = 32 | 48;
@@ -6,7 +6,7 @@ export type Grid = { readonly w: number; readonly h: number; readonly mat: (stri
 export type Sprite = { readonly w: number; readonly h: number; readonly foot: readonly [number, number]; readonly mat: readonly (string | null)[]; readonly step: readonly number[]; readonly sh: readonly number[]; readonly nolin: readonly boolean[] };
 export type Shadow = readonly ["e", number, number, number, number] | readonly ["p", readonly (readonly [number, number])[]];
 export type Made = { readonly sprite: Sprite; readonly k: number; readonly shadow: readonly Shadow[] };
-export type Canvas = { readonly w: number; readonly h: number; readonly k: number; readonly ax: number; readonly ay: number; readonly mat: (string | null)[]; readonly sh: number[]; readonly nolin: boolean[] };
+export type Canvas = { readonly w: number; readonly h: number; readonly k: number; readonly ax: number; readonly ay: number; readonly mat: (string | null)[]; readonly step: number[]; readonly sh: number[]; readonly nolin: boolean[] };
 export type Shade = number | ((x: number, y: number, nx: number, ny: number) => number);
 
 export function newGrid(w: number, h: number, mat: string | null): Grid {
@@ -60,13 +60,6 @@ export function outlineOf(s: Sprite): (string | null)[] {
   return out;
 }
 
-function at<T>(list: readonly T[], i: number): T {
-  const v = list[i];
-  if (v === undefined) {
-    throw new Error(`art-bake: pixel ${i} is outside the sprite`);
-  }
-  return v;
-}
 function outlineRgb(name: string): Rgb {
   const listed = PALETTE.outlineBy[name];
   if (listed !== undefined) return rgb(listed);
@@ -110,7 +103,7 @@ export function newCanvas(w: number, h: number, ax: number, ay: number, k: numbe
   const cw = roundEven(w * k);
   const ch = roundEven(h * k);
   const n = cw * ch;
-  return { w: cw, h: ch, k, ax, ay, mat: Array.from({ length: n }, () => null), sh: Array.from({ length: n }, () => 0), nolin: Array.from({ length: n }, () => false) };
+  return { w: cw, h: ch, k, ax, ay, mat: Array.from({ length: n }, () => null), step: Array.from({ length: n }, () => -1), sh: Array.from({ length: n }, () => 0), nolin: Array.from({ length: n }, () => false) };
 }
 
 function fill(c: Canvas, i: number, mat: string, f: Shade, nol: boolean, x: number, y: number, nx: number, ny: number): void {
@@ -143,5 +136,31 @@ export function rect(c: Canvas, x0: number, y0: number, x1: number, y1: number, 
 }
 
 export function canvasSprite(c: Canvas): Sprite {
-  return { w: c.w, h: c.h, foot: [Math.floor(c.ax * c.k + 0.5), Math.floor(c.ay * c.k + 0.5)], mat: c.mat, step: Array.from({ length: c.mat.length }, () => -1), sh: c.sh, nolin: c.nolin };
+  return { w: c.w, h: c.h, foot: [Math.floor(c.ax * c.k + 0.5), Math.floor(c.ay * c.k + 0.5)], mat: c.mat, step: c.step, sh: c.sh, nolin: c.nolin };
+}
+
+export function stamp(c: Canvas, x0: number, y0: number, grid: readonly string[], mat: string, flip: boolean, shift: number): void {
+  const top = ramp(mat).length - 1;
+  for (let j = 0; j < grid.length; j++) {
+    const line = at(grid, j);
+    const row = flip ? [...line].reverse().join("") : line;
+    const y = y0 + j;
+    if (y < 0 || y >= c.h) continue;
+    for (let i = 0; i < row.length; i++) {
+      const ch = at([...row], i);
+      const x = x0 + i;
+      if (ch === "." || x < 0 || y < 0 || x >= c.w) continue;
+      if (!/^[0-9]$/.test(ch)) {
+        throw new Error(`art-bake: stamp pixel "${ch}" is not a digit or "."`);
+      }
+      const st = clamp(Number(ch) + shift, 0, top);
+      c.mat[y * c.w + x] = mat;
+      c.sh[y * c.w + x] = Math.fround(st / Math.max(top, 1));
+      c.step[y * c.w + x] = st;
+      c.nolin[y * c.w + x] = false;
+    }
+  }
+}
+export function stampAt(c: Canvas, bx: number, by: number, grid: readonly string[], mat: string, flip: boolean, shift: number): void {
+  stamp(c, roundEven(bx * c.k - at(grid, 0).length / 2), roundEven(by * c.k - grid.length / 2), grid, mat, flip, shift);
 }
