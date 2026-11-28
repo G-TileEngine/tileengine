@@ -70,7 +70,7 @@ function outlineRgb(name: string): Rgb {
   if (listed !== undefined) return rgb(listed);
   const dark = stepOf(name, 0);
   const mix = rgb(PALETTE.outline.colour);
-  const ch = (i: 0 | 1 | 2): number => Math.trunc(dark[i] * PALETTE.outline.rampWeight + (mix[i] ?? 0) * PALETTE.outline.colourWeight);
+  const ch = (i: 0 | 1 | 2): number => Math.trunc(dark[i] * PALETTE.outline.rampWeight + mix[i] * PALETTE.outline.colourWeight);
   return [ch(0), ch(1), ch(2)];
 }
 
@@ -83,7 +83,7 @@ function pixelRgb(s: Sprite, i: number, m: string | null, name: string): Rgb {
   if (m === null) {
     return outlineRgb(name);
   }
-  const step = s.step[i] ?? 0;
+  const step = at(s.step, i);
   if (step >= 0) {
     return stepOf(m, step);
   }

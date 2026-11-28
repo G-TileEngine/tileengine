@@ -38,8 +38,7 @@ function named(p: Palette, keys: readonly string[], what: string): void {
 }
 
 export function checkPalette(p: Palette): Palette {
-  for (const name of Object.keys(p.ramps)) {
-    const hexes = p.ramps[name] ?? [];
+  for (const [name, hexes] of Object.entries(p.ramps)) {
     if (hexes.length < 1 || hexes.length > 9) {
       throw new Error(`art-bake: ramp "${name}" has ${hexes.length} steps, must be 1 to 9`);
     }
