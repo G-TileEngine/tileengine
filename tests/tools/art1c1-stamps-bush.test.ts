@@ -15,7 +15,7 @@ import { stepOf } from "../../tools/art-bake/palette.ts";
 const sha = (rgba: Uint8Array): string => createHash("sha256").update(rgba).digest("hex");
 
 test("ART1c1 port check: the bush bakes pixel for pixel the same as the B r6b Python at 32 and 48 px, after the ART1b props in RECIPES", () => {
-  assert.deepEqual(Object.keys(RECIPES), ["crate", "barrel", "rock", "lantern", "bush"]);
+  assert.deepEqual(Object.keys(RECIPES), ["crate", "barrel", "rock", "lantern", "oak", "bush", "fence"]);
   const b32 = bakeOne("bush", 32);
   const b48 = bakeOne("bush", 48);
   assert.deepEqual([b32.sprite.w, b32.sprite.h, b32.sprite.foot, b32.sha256], [31, 24, [16, 20], "3e7892a74b1b4b3b1ecabf416550d130692c45bdd33935eea8464ba1693facfe"]);

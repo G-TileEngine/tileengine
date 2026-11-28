@@ -164,3 +164,11 @@ export function stamp(c: Canvas, x0: number, y0: number, grid: readonly string[]
 export function stampAt(c: Canvas, bx: number, by: number, grid: readonly string[], mat: string, flip: boolean, shift: number): void {
   stamp(c, roundEven(bx * c.k - at(grid, 0).length / 2), roundEven(by * c.k - grid.length / 2), grid, mat, flip, shift);
 }
+export function area(c: Canvas, inside: (x: number, y: number) => boolean, mat: string, f: (x: number, y: number) => number): void {
+  for (let i = 0; i < c.mat.length; i++) {
+    const x = (i % c.w + 0.5) / c.k;
+    const y = (Math.floor(i / c.w) + 0.5) / c.k;
+    if (!inside(x, y)) continue;
+    fill(c, i, mat, f, false, x, y, 0, 0);
+  }
+}
