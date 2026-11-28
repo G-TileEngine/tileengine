@@ -2,15 +2,17 @@
 
 TileEngine is a mobile-first, offline-first engine for top-down grid turn-based games.
 
-It is in development. The engine is built step by step by Grok Build from [handoff/steps/](handoff/steps/); [docs/foundation/STATUS.md](docs/foundation/STATUS.md) is the completion record and the source of truth for where it stands.
+It is in development. The engine is built step by step by Grok Build from [handoff/steps/](handoff/steps/). Where it stands now is [docs/maker/roadmap.md](docs/maker/roadmap.md). The rebuild record is [docs/rebuild/README.md](docs/rebuild/README.md), and the current builder order is [docs/maker/ux/maker-overhaul-plan.md](docs/maker/ux/maker-overhaul-plan.md).
 
-## Where it stands (Phase 1)
+## Where it stands
 
-As of main `c913cbd5` (998 tests passing):
+As of main `9b9c8ce4` (the F2b kit, on the ART1b2 merge `baf0a90a`, 1212 tests; [docs/rebuild/README.md](docs/rebuild/README.md) row 41):
 
-- **Merged:** P1-1 walk / movement, P1-2 battle, P1-3 range and interact, P1-4 line-shot, P1-5 enemy turn, P1-6 play page 1, P1-6h hardening, P1-7 play page 2 (camera, HUD, spell door, talk, end turn), and the editor steps ED-E6, ED-E7 and E7p.
-- **Next:** P1-8 spell effects (r5 kit: spell effects plus every render feature on the bundled stage). Floor 1007.
-- **Then:** P1-9 APK wrapper (play-only Capacitor 6 build). Its go-line is held. Phase 1 work stops at P1-9.
+- **Merged:** the Phase 1 play steps through P1-9 (P1-8 PR #74, merge `2af5c52`; P1-9 PR #75, merge `78f82be`), then the maker steps through ART1b2 (PR #121, merge `baf0a90a`, 1212 tests). The full list is in [docs/maker/roadmap.md](docs/maker/roadmap.md).
+- **Current:** F2b (My games: hero card, Continue, reopen the last stage). The kit is on main in `9b9c8ce4`; the guide is `docs/maker/steps/step-f2b-my-games.md`, floor 1216. Not yet merged.
+- **Then:** ART1c, ART1d, ART1e, ART2, F3a, F3b, F4, F5, F6. ART1c–e run right after F2b and before ART2 (ruled 28 Nov 17:32 London, via CoS; [docs/maker/ux/maker-overhaul-plan.md](docs/maker/ux/maker-overhaul-plan.md) L87, L89).
+
+[docs/foundation/STATUS.md](docs/foundation/STATUS.md) is the completion record for the Phase 1 play steps.
 
 ## Run it
 
@@ -28,11 +30,14 @@ node tools/serve.ts        # then open http://localhost:8734/tools/play-stage/
 ## Build it
 
 - **Static play page (Render / gh-pages):** `node tools/play-stage/build.ts <empty folder> [commit]` writes a play-only static build with a `build.json` that names the commit. The checkout must be clean.
-- **APK (after P1-9 lands):** `node tools/apk/build.ts --web tools/apk/www`, then `node tools/apk/build.ts --apk`. The APK step needs the Capacitor Android project and SDK on the machine (an ops step, not a builder step).
+- **APK:** the P1-9 play-only wrapper is on main (PR #75, merge `78f82be`). The official engine does not export an APK (CEO 2026-11-27 09:40 and 13:57 London, via CoS). Step 11b is a debug APK of an exported game, to sideload on the CEO's phones (`docs/maker/steps/step-11b-debug-apk.md` L1); the roadmap calls it game-only and sideloaded (`docs/maker/roadmap.md` L252). The wrapper is built with `node tools/apk/build.ts --web tools/apk/www`, then `node tools/apk/build.ts --apk`. The 11b path is `node tools/apk/build.ts --game [<zip>]` (`tools/apk/build.ts` on `9b9c8ce4`). Both still need the Capacitor Android project and SDK on the machine (an ops step, not a builder step).
 
 ## Docs
 
-- [docs/foundation/STATUS.md](docs/foundation/STATUS.md) — what is merged, in kit or pending, with test floors
+- [docs/maker/roadmap.md](docs/maker/roadmap.md) — current maker status and the build order
+- [docs/rebuild/README.md](docs/rebuild/README.md) — how each shipped step was built
+- [docs/maker/ux/maker-overhaul-plan.md](docs/maker/ux/maker-overhaul-plan.md) — the maker overhaul and art track
+- [docs/foundation/STATUS.md](docs/foundation/STATUS.md) — the Phase 1 play-step completion record
 - [BUILD_GUIDE.md](BUILD_GUIDE.md) — how a step is built
 - [handoff/README.md](handoff/README.md) — the Grok Build kit
 - [docs/core-spine-slices.md](docs/core-spine-slices.md) — the slice plan
