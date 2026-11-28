@@ -58,7 +58,7 @@ test("rev case newer: add is off", () => {
   rootDoc["project"] = { ...rootDoc["project"], catalogueRev: B + 1 };
   const gate = addCase(bag, BUNDLED); assert.equal(gate.mode, "newer"); if (gate.mode !== "newer") return;
   assert.equal(gate.text, "This project was made with a newer TileEngine. Update the app to add abilities.");
-  const html = addChrome(bag, unit, false); assert.equal(html.includes("+ Add ability"), false); assert.equal(html.includes(gate.text), true); assert.equal(html.includes("g:add:"), false);
+  const html = addChrome(bag, unit, false); assert.equal(html.includes('data-act="g:open"'), false); assert.equal(html.includes(gate.text), true); assert.equal(html.includes("g:add:"), false);
   const opened = openProject(bag); assert.equal(opened.docs !== null, true);
 });
 test("remove doesn't prune", () => {

@@ -1,0 +1,12 @@
+ handoff/steps/tests/s3-test/touch-smoke.mjs   |  2 +-
+ handoff/steps/tests/s4c-stages-maps/smoke.mjs |  5 +++
+ handoff/steps/tests/s6a-win-rules/smoke.mjs   |  2 +-
+ src/editor/project/home.ts                    |  8 ++--
+ tests/editor/add-ability.test.ts              |  2 +-
+ tests/tools/f2a2-menu-kit.test.ts             |  4 +-
+ tests/tools/f2b-my-games.test.ts              | 60 +++++++++++++++++++++++++++
+ tools/maker/add-ability.ts                    |  3 +-
+ tools/maker/app.css                           |  6 ++-
+ tools/maker/hero.ts                           | 15 +++++++
+ tools/maker/home.ts                           | 46 ++++++++++++++++++--
+ 11 files changed, 139 insertions(+), 14 deletions(-)

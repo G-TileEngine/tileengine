@@ -117,7 +117,7 @@ try {
       await press(page, "Game menu"); await press(page, "My games"); await press(page, "New project");
       const empty = page.getByRole("button", { name: "Empty", exact: true }); await empty.waitFor({ timeout: 15000 }); const box = await empty.boundingBox(); if (box === null) throw new Error("empty");
       await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2); await page.waitForTimeout(80);
-      await press(page, "Continue"); await press(page, "Create"); await press(page, "Test");
+      await page.locator('[data-act="toname"]').tap(); await press(page, "Create"); await press(page, "Test");
       const got = await page.evaluate(() => ({ app: getComputedStyle(document.querySelector("#app")).display, board: document.querySelector("#board") !== null, text: document.querySelector(".banner")?.textContent ?? "", test: document.querySelector('[data-act="s:test"]') !== null }));
       if (got.app === "none" || got.board || !got.text.includes("Place a unit on this stage to test it") || !got.test) throw new Error(JSON.stringify(got));
     });

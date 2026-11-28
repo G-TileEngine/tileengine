@@ -2,6 +2,7 @@ import { addAbility, addCase, addable, byGoal, updateProject, type AddCase } fro
 import { WIRED } from "../../src/rules/behaviours/wired.ts";
 import { BUNDLED } from "./catalogue.ts";
 import { diagramHtml, diagramOf } from "./unit-diagram.ts";
+import { icon } from "./icons.ts";
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 const amp = String.fromCharCode(38);
@@ -33,7 +34,7 @@ export function addChrome(bag: Obj, unit: Obj, readOnly: boolean): string {
   const gate = addCase(bag, BUNDLED);
   if (gate.mode === "newer") return `<p class="hint">${esc(gate.text)}</p>`;
   const sheet = view === "offer" ? offer(gate) : view === "goals" ? goals(bag, unit) : view === "cards" ? cards(bag, unit) : "";
-  return `<button type="button" class="btn ghost" data-act="g:open">+ Add ability</button>${sheet}`;
+  return `<button type="button" class="btn ghost stage-row" data-act="g:open">${icon("plus")}Add ability</button>${sheet}`;
 }
 export function addClick(act: string, bag: Obj, unitId: string, setupId: string): AddHit {
   const gate = addCase(bag, BUNDLED);

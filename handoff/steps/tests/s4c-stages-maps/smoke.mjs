@@ -57,6 +57,11 @@ try {
       await page.evaluate(() => window.__hud.hideBanner()); await shot("06-play"); await press(page, "Back to maker");
       await page.waitForFunction(() => document.querySelectorAll(".cell").length === 1, null, { timeout: 15000 });
     });
+    await step("5b my games", async () => {
+      await tap(page, "m:menu"); await tap(page, "m:games"); await page.waitForFunction(() => (document.querySelector(".hero")?.textContent ?? "").includes("Upstairs · edited"), null, { timeout: 15000 }); await shot("06b-my-games");
+      await press(page, "Continue"); await page.waitForFunction(() => document.querySelectorAll(".cell").length === 1 && document.querySelector(".hero") === null, null, { timeout: 15000 });
+      await page.reload({ waitUntil: "load" }); await press(page, "Continue"); await page.waitForFunction(() => document.querySelectorAll(".cell").length === 1, null, { timeout: 15000 });
+    });
     await step("6 undo", async () => {
       await tap(page, "m:switch"); await waitText(page, "Upstairs"); await open(`r:menu:stage:${id}`, "r:delete"); await tap(page, "r:delete");
       await page.waitForFunction((id) => document.body.innerText.includes("Deleted · Undo") && document.querySelector(`[data-act="stage:${id}"]`) === null, id, { timeout: 15000 });
