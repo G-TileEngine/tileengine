@@ -1,0 +1,8 @@
+M	tests/tools/art1b2-barrel-shadows.test.ts
+A	tests/tools/art1c1-stamps-bush.test.ts
+M	tools/art-bake/bake.ts
+M	tools/art-bake/blocks.ts
+A	tools/art-bake/recipes/bush.ts
+A	tools/art-bake/rng.ts
+M	tools/art-bake/sprite.ts
+A	tools/art-bake/stamps.ts
