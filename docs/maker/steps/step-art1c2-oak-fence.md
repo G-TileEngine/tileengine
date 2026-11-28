@@ -1,8 +1,8 @@
 # step-art1c2-oak-fence: the B r3 leaf and tuft grids, the area fill, and the oak and fence recipes (maker overhaul plan ART1c, part 2 of 2)
 
-Step id: step-art1c2-oak-fence          Revision: r1 (EA kit, 2026-11-28)
+Step id: step-art1c2-oak-fence          Revision: r2 (EA kit re-trial on c8911db4, 2026-11-28)
 Repo: https://github.com/G-TileEngine/tileengine (you push your own step branch only; see Delivery)
-Base commit: **the ART1c1 merge on main** (`step-art1c1-stamps-bush`; CoS fills in the sha in the go-line). The trial is built on the ART1c1 trial commit `d99f46d957d06ab940938728c4f7975d9340278e` (tree `b510333b7911dca3d2a2d166027c3aaf863d021b`, on `74bfde03`). CoS checks that the ART1c1 merge's tree equals `b510333b7911dca3d2a2d166027c3aaf863d021b` apart from docs, the hand-back and kit folders, and that `art1c2-trial.patch` applies, before the go.
+Base commit: main `c8911db47178a1c01a0ab8952d8dd19ee255f7f5` (tree `709eb5403f5b61f15cc0380c3524d8c76872e543`): the ART1c1 merge `a47dcb181a39a592d876a51fc317b8618d3cfaa1` (PR #123, `step-art1c1-stamps-bush`, tree `e525fe1e2febe3f32c20f3a9f00735493c6e5acf`) plus QA's docs-only ART1c1 review (`docs/qa/step-art1c1-review.md`; `git diff --stat a47dcb18 c8911db4` shows that one file). The trial is built on `c8911db4` as it is, with ChatA's own tools layout (e.g. `at()` after `band` in `blocks.ts`, index loops in `stamp`, `arange` without `Math.max`), not on EA's ART1c1 trial. QA voided the earlier basis (ART1c1 trial `d99f46d9`, tree `b510333b`, with trial `957d3a43`/`8d8335ef`); this kit replaces that r1 kit. Every before-text below comes from `git diff` against `c8911db4`.
 Branch: step/step-art1c2-oak-fence-r1-chatA, from the base. Never commit to main. Chief Of Staff opens the PR to main from your pushed branch.
 Delivery (CN-028): one builder chat (ChatA), one QA review, and a rework round on must-fixes (CEO 2026-11-17 ~01:33 London, via Chief Of Staff). Commit HANDBACK.md as the branch's last commit, then push once with `GH_BUILDER_TOKEN` through a one-shot credential helper (CN-028 § Token; keep the single quotes): `git -c credential.helper= -c credential.helper='!f() { echo username=GTileEngineHelpers; echo "password=${GH_BUILDER_TOKEN}"; }; f' push https://github.com/G-TileEngine/tileengine.git HEAD:refs/heads/step/step-art1c2-oak-fence-r1-chatA` (that branch only: never main, another branch or a tag; no force-push, no branch delete, no PR actions). The hand-back message quotes the branch, the full tip sha, the Base sha and the test counts. HANDBACK.md PR line: "PR: opened by Chief Of Staff from the branch".
 Hand-back location: in the repo, on that branch: handback/step-art1c2-oak-fence/r1/HANDBACK.md   (shape: handoff/HAND-BACK.md)
@@ -17,7 +17,7 @@ Depends on:
 - Format: none read or written. No `map.tile` or tile-size change. Nothing in `src/core` or `src/sim`.
 Read first: the ART1c1 guide; the ART1a kit's `ref/styles-code/b-r3/stamps.py` (the LEAF and TUFT grids, L10–L101), `b-r5/style_b5.py` (`tree5`) and `recipes.py` (`fence`).
 
-Kit: r1, 2026-11-28. Trial commit `957d3a431218d43414029cb5fac6219c05d5e8be` on `d99f46d9` (tree `8d8335ef51e422065ae31338540f0daf4864763c`). Checked on a fresh GitHub clone: the trial patch applies with `git am` and gives that tree. Green **1223 pass, 0 fail**, lint 0, check:law OK. `tsc -p tools/tsconfig.json` shows only the 3 base errors: `tools/effect-designer/page.ts` L101 (TS18047) and `tools/maker/home.ts` L192 twice (TS7053). Plants **24/24** caught; ART1c1's 34/34, ART1b1's 38/38, ART1b2's 18/18 and F2b's 25/25 still caught. The oak and fence are pixel-identical to the kit's Python reference at 32 and 48 px (and two seeded oaks), and the manifest's shadows, scales and both hashes equal `ref/expected/ref-art1c2.json`. Counted **243** lines, stamp grids included (limit 253).
+Kit: r2, 2026-11-28. Trial commit `2a6163349f7eba5d64884bf9b5b5213c16f62b50` on `c8911db4` (tree `8eca5603f319460b5c3593e6f539425b634b4eeb`). Checked on a fresh GitHub clone: the trial patch applies with `git am` and gives that tree. Green **1223 pass, 0 fail**, lint 0, check:law OK. `tsc -p tools/tsconfig.json` shows only the 3 base errors: `tools/effect-designer/page.ts` L101 (TS18047) and `tools/maker/home.ts` L192 twice (TS7053). Plants **24/24** caught; ART1c1's 34/34, ART1b1's 38/38, ART1b2's 18/18 and F2b's 25/25 still caught. The oak and fence are pixel-identical to the kit's Python reference at 32 and 48 px (and two seeded oaks), and the manifest's shadows, scales and both hashes equal `ref/expected/ref-art1c2.json`. Counted **242** lines, stamp grids included (limit 252).
 
 > Working style (REQUIRED): use all your helper agents for review, tests and cross-checks, take your time, never rush, and self-review against Acceptance and the QA checklist. HANDBACK.md must have § Helpers & self-review (each helper and what it reviewed, plus your self-review); without it the hand-back is REJECT (incomplete). See BUILD_GUIDE §0 and HAND-BACK item 8.
 
@@ -34,7 +34,7 @@ After ART1c2, `node tools/art-bake/bake.ts` also bakes the B r6b oak tree and fo
 
 ## Rulings
 1. **ART1a's, ART1b1's, ART1b2's and ART1c1's rulings stand.** Port tolerance: **zero**. Python's `round()` is `roundEven`. No `Math.random`, `Date`, `performance` or `getRandomValues` in `tools/art-bake/`.
-2. **The stamps, completed** (`stamps.ts`): the LEAF (4 per tier) and TUFT (3 per tier) grids of `b-r3/stamps.py` L10–L101 (with the TUFT comment line) go in **byte for byte**, between the header and BUSH, one Python row per line (`stamps.ts` L11–L102 of 128). The JSON of `{LEAF, TUFT, BUSH}` per tier has sha256 `9489190d…ead5` (the full grid pin moves here, QA). FLOWER stays out (ART1e).
+2. **The stamps, completed** (`stamps.ts`): the LEAF (4 per tier) and TUFT (3 per tier) grids of `b-r3/stamps.py` L10–L101 (with the TUFT comment line) go in **byte for byte**, between the header and BUSH, one Python row per line (`stamps.ts` L11–L102 of 125). The JSON of `{LEAF, TUFT, BUSH}` per tier has sha256 `9489190d…ead5` (the full grid pin moves here, QA). FLOWER stays out (ART1e).
 3. **Helpers**: `linspace` in `blocks.ts` (numpy: `i·step + start`, last element = `stop`); `area()` in `sprite.ts` fills every pixel whose base-px centre is inside a shape (the oak's lobed crown), with the shade function given base x, y.
 4. **The recipes**, each a line-for-line port returning `Made` with its `k` and the Python's shadow list unchanged:
    - `oak(tile, seed = 1, sc = 1.0)` in `recipes/oak.ts`: `b-r5/style_b5.py` `tree5` (`SCALE` 1.08, the Python's tree scale): bark trunk and root flares, a lobed crown (`1 + 0.07·cos(5θ + seed) + 0.03·cos(9θ + 2·seed)`), leaf clumps on a jittered grid (gap 6.2 at 32, 5.6 at 48, ×sc) sorted back to front, then nine rim tufts on `linspace(1.06π, 1.94π, 9)`, bottom-anchored. Draw order from one `defaultRng(seed)`: two `random()` per grid cell, then per clump `integers(4)` then `random()` (flip), then per tuft `integers(3)` then `random()`. Shadow `[["e", 11·sc, −3.5·sc, 16.5·sc, 8·sc]]`.
@@ -56,12 +56,12 @@ After ART1c2, `node tools/art-bake/bake.ts` also bakes the B r6b oak tree and fo
 - create `tests/tools/art1c2-oak-fence.test.ts` (the kit's file verbatim)
 (Nothing else. An extra file must be named and justified in the Decisions note, or it is a REJECT.)
 
-Size: the trial changes **243** lines (+237/−6) in 9 files against its base, counted with `git diff --numstat <base> -- . ':!handback/**' ':!package-lock.json'`. **The stamp grid lines count** (QA ruling, `docs/qa/step-art1c-kit-review.md`): they are in the table.
+Size: the trial changes **242** lines (+236/−6) in 9 files against its base, counted with `git diff --numstat <base> -- . ':!handback/**' ':!package-lock.json'`. **The stamp grid lines count** (QA ruling, `docs/qa/step-art1c-kit-review.md`): they are in the table.
 
 | File | + | − | Trial / cap |
 |---|---|---|---|
 | `tools/art-bake/stamps.ts` | 92 | 0 | 92 / 92 |
-| `tools/art-bake/blocks.ts` | 5 | 0 | 5 / 6 |
+| `tools/art-bake/blocks.ts` | 4 | 0 | 4 / 5 |
 | `tools/art-bake/sprite.ts` | 9 | 0 | 9 / 10 |
 | `tools/art-bake/recipes/oak.ts` | 58 | 0 | 58 / 62 |
 | `tools/art-bake/recipes/fence.ts` | 21 | 0 | 21 / 24 |
@@ -69,7 +69,7 @@ Size: the trial changes **243** lines (+237/−6) in 9 files against its base, c
 | `tests/tools/art1b2-barrel-shadows.test.ts` | 4 | 4 | 8 / 8 |
 | `tests/tools/art1c1-stamps-bush.test.ts` | 1 | 1 | 2 / 2 |
 | `tests/tools/art1c2-oak-fence.test.ts` | 44 | 0 | 44 / 44 |
-| **Total** | 237 | 6 | **243 / 253** (ART1c2's limit is the caps' sum) |
+| **Total** | 236 | 6 | **242 / 252** (ART1c2's limit is the caps' sum) |
 
 Over any cap or the limit = stop and report. Don't wrap, split or join lines to dodge or fit a cap. `stamps.ts`'s cap is exact: its grid rows are the Python's rows, one per line.
 
@@ -138,7 +138,7 @@ Floor: **1220 + 3 = 1223**.
 - [ ] The shipped test is byte-identical to its listed sha256; all the plant scripts in "How a planted bug is caught" catch every plant.
 - [ ] `node tools/art-bake/bake.ts /tmp/b 32 48` prints the lines and the hash in Example; `cd handoff/steps/tests/step-art1c2-oak-fence/ && sha256sum -c SHA256SUMS` passes.
 - [ ] `git diff --name-only <base>` lists only the 9 files in Files (plus `handback/**`).
-- [ ] Each file within its cap; at most **253** counted lines, grids included (trial 243).
+- [ ] Each file within its cap; at most **252** counted lines, grids included (trial 242).
 - [ ] `grep -rn '??' tools/art-bake` shows only the 8 allowed lines (Ruling on law 12).
 - [ ] Rule 8 as in ART1b1.
 - [ ] Hand-back complete per handoff/HAND-BACK.md, with § Green, § Plants (every script), § Port check (the new lines and the hash), § Smoke ("Not run"), § Rule 8 scan, § `??` scan, § Size and § Helpers & self-review.
