@@ -5,21 +5,22 @@ import { fileURLToPath } from "node:url";
 import { encodePng } from "./png.ts";
 import { lantern } from "./recipes/lantern.ts";
 import { rock } from "./recipes/rock.ts";
-import { crate } from "./recipes/crate.ts";
-import { colourise, gridSprite, type Sprite, type Tile } from "./sprite.ts";
+import { crate6 } from "./recipes/crate.ts";
+import { barrel6 } from "./recipes/barrel.ts";
+import { colourise, type Made, type Shadow, type Sprite, type Tile } from "./sprite.ts";
 
-export const RECIPES: Readonly<Record<string, (tile: Tile) => Sprite>> = { crate: (tile) => gridSprite(crate(tile)), rock, lantern };
+export const RECIPES: Readonly<Record<string, (tile: Tile) => Made>> = { crate: crate6, barrel: barrel6, rock, lantern };
 export const DEFAULT_TILES: readonly Tile[] = [32];
-export type Baked = { readonly sprite: Sprite; readonly rgba: Uint8Array; readonly sha256: string };
-export type ManifestRow = { readonly name: string; readonly tile: Tile; readonly file: string; readonly w: number; readonly h: number; readonly foot: readonly [number, number]; readonly sha256: string };
+export type Baked = { readonly sprite: Sprite; readonly k: number; readonly shadow: readonly Shadow[]; readonly rgba: Uint8Array; readonly sha256: string };
+export type ManifestRow = { readonly name: string; readonly tile: Tile; readonly file: string; readonly w: number; readonly h: number; readonly foot: readonly [number, number]; readonly k: number; readonly shadow: readonly Shadow[]; readonly sha256: string };
 
 export function bakeOne(name: string, tile: Tile): Baked {
   const make = RECIPES[name];
   if (make === undefined) throw new Error(`art-bake: no recipe "${name}"`);
-  const sprite = make(tile);
+  const { sprite, k, shadow } = make(tile);
   const rgba = colourise(sprite);
   const sha256 = createHash("sha256").update(rgba).digest("hex");
-  return { sprite, rgba, sha256 };
+  return { sprite, k, shadow, rgba, sha256 };
 }
 
 export function bakeAll(outDir: string, tiles: readonly Tile[] = DEFAULT_TILES): ManifestRow[] {
@@ -28,11 +29,11 @@ export function bakeAll(outDir: string, tiles: readonly Tile[] = DEFAULT_TILES):
   const hash = createHash("sha256");
   for (const name of Object.keys(RECIPES)) {
     for (const tile of tiles) {
-      const { sprite, rgba, sha256 } = bakeOne(name, tile);
+      const { sprite, k, shadow, rgba, sha256 } = bakeOne(name, tile);
       const file = `${name}-${tile}.png`;
       writeFileSync(join(outDir, file), encodePng(sprite.w, sprite.h, rgba));
       hash.update(rgba);
-      rows.push({ name, tile, file, w: sprite.w, h: sprite.h, foot: sprite.foot, sha256 });
+      rows.push({ name, tile, file, w: sprite.w, h: sprite.h, foot: sprite.foot, k, shadow, sha256 });
     }
   }
   writeFileSync(join(outDir, "manifest.json"), `${JSON.stringify({ style: "B r6b", hash: hash.digest("hex"), sprites: rows }, null, 1)}\n`);

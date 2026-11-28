@@ -1,4 +1,6 @@
-import { newGrid, put, type Grid, type Tile } from "../sprite.ts";
+import { gridSprite, newGrid, put, type Grid, type Made, type Tile } from "../sprite.ts";
+
+const SCALE = 1.3;
 
 function lidStep(tile: Tile, w: number, ht: number, b: number, x: number, y: number): number {
   const frame = y < b || x < b || x >= w - b || y >= ht - b;
@@ -48,4 +50,11 @@ export function crate(tile: Tile): Grid {
     for (const [y, x] of [[ht + 2, 1], [ht + 2, w - 2], [ht + hf - 2, 1], [ht + hf - 2, w - 2], [1, 1], [1, w - 2]] as const) put(g, x, y, "steel8", x < w / 2 ? 5 : 3);
   }
   return g;
+}
+
+export function crate6(tile: Tile): Made {
+  const g = crate(tile);
+  const k = (tile / 32) * SCALE;
+  const w = g.w / k / 2;
+  return { sprite: gridSprite(g), k, shadow: [["e", 1.6, -0.3, w + 1.6, 2.4], ["p", [[w - 0.4, 0.4], [w + 2.6, -0.2], [w + 2.6, -5.0], [w - 0.4, -6.4]]]] };
 }
