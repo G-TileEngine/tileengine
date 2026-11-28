@@ -1,0 +1,8 @@
+691c8c7e443e5da4589f4985ee0780b99c55b25e41c101082e817dba6c55ec4d  plants-art1c1.py
+626a9deb8b8f8562224049f8e964464bd0f5dc28ccae54bee4d8e2ab33bd1f5f  ref/expected/bush-32.png
+e60726c3d6b2133ff589aa0184d83e3e6a8a1701eb20a0e62b98ee653bd55659  ref/expected/bush-4-32.png
+06077c3bb7895566009b6c5bf128de625dafabbd679f8d93002b7feb970fb2a0  ref/expected/bush-4-48.png
+ad51f90e4b2efd27bf1718737b321e93f3bf4299c15bd7971aba430fb9114b2d  ref/expected/bush-48.png
+b533bfbcdb8d5f3ac9c28cac994c4f1d1822fb84ce25de9d53919b4a3bb84673  ref/expected/ref-art1c1.json
+0f83e67c3da32c325cecf277042e2d7bf0c727d9bda41272bf0a9f194a4fb033  ref/ref-art1c1.py
+98cf2d315554d56fa0131d2c9d6ff3ba7e9cde4fbcec4a31a5e523fd5235c6a3  tests/tools/art1c1-stamps-bush.test.ts
