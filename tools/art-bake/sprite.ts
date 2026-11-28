@@ -4,6 +4,8 @@ import { PALETTE, ramp, rgb, stepOf, type Rgb } from "./palette.ts";
 export type Tile = 32 | 48;
 export type Grid = { readonly w: number; readonly h: number; readonly mat: (string | null)[]; readonly step: number[] };
 export type Sprite = { readonly w: number; readonly h: number; readonly foot: readonly [number, number]; readonly mat: readonly (string | null)[]; readonly step: readonly number[]; readonly sh: readonly number[]; readonly nolin: readonly boolean[] };
+export type Shadow = readonly ["e", number, number, number, number] | readonly ["p", readonly (readonly [number, number])[]];
+export type Made = { readonly sprite: Sprite; readonly k: number; readonly shadow: readonly Shadow[] };
 export type Canvas = { readonly w: number; readonly h: number; readonly k: number; readonly ax: number; readonly ay: number; readonly mat: (string | null)[]; readonly sh: number[]; readonly nolin: boolean[] };
 export type Shade = number | ((x: number, y: number, nx: number, ny: number) => number);
 

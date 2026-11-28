@@ -25,8 +25,8 @@ test("ART1b1 port check: the rock and lantern bake pixel for pixel the same as t
     assert.equal(sha256, pin.sha, `${pin.name} at ${pin.tile}`);
     assert.deepEqual([sprite.w, sprite.h, sprite.foot], [pin.w, pin.h, pin.foot], `${pin.name} at ${pin.tile} size and foot`);
   }
-  assert.equal(sha(colourise(rock(32, 3, true))), "04306148e0152c8cb10955adea9d9188e677eb5d95d6e350bec928b761ba4ec4");
-  assert.equal(sha(colourise(rock(48, 3, true))), "2a91ed0aa64c61cb7dbcda855ed823039686584689f9d6b86eaef94ba86e3f4e");
+  assert.equal(sha(colourise(rock(32, 3, true).sprite)), "04306148e0152c8cb10955adea9d9188e677eb5d95d6e350bec928b761ba4ec4");
+  assert.equal(sha(colourise(rock(48, 3, true).sprite)), "2a91ed0aa64c61cb7dbcda855ed823039686584689f9d6b86eaef94ba86e3f4e");
 });
 
 test("ART1b1 shared blocks: hash2, vnoise, fbm and sphere equal common.py to the last bit, and rounding is half to even", () => {
