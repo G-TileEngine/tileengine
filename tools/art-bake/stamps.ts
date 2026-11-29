@@ -1,6 +1,6 @@
 import type { Tile } from "./sprite.ts";
 export type Stamps = Readonly<Record<Tile, readonly (readonly string[])[]>>;
-function G(block: string): readonly string[] {
+export function G(block: string): readonly string[] {
   const rows = block.replace(/^\n+|\n+$/g, "").split("\n");
   const w = Math.max(...rows.map((row) => row.length));
   return rows.map((row) => row.padEnd(w, "."));
