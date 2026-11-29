@@ -79,3 +79,7 @@ export function lightShift(px: number, py: number, rx: number, ry: number): numb
   const g = sphere(nx, ny * 0.9) - 0.12 * sstep(0.1, 0.9, px / rx);
   return clamp(roundEven(-0.3 + g * 4.4 - 1.6 * sstep(0.15, 1.0, py / ry)), 0, 4);
 }
+export function linspace(start: number, stop: number, num: number): number[] {
+  const step = (stop - start) / (num - 1);
+  return Array.from({ length: num }, (_v, i) => (i === num - 1 ? stop : i * step + start));
+}

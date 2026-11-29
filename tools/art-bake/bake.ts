@@ -7,11 +7,13 @@ import { lantern } from "./recipes/lantern.ts";
 import { rock } from "./recipes/rock.ts";
 import { crate6 } from "./recipes/crate.ts";
 import { barrel6 } from "./recipes/barrel.ts";
+import { oak } from "./recipes/oak.ts";
 import { bush } from "./recipes/bush.ts";
+import { fence } from "./recipes/fence.ts";
 import { colourise, type Made, type Shadow, type Sprite, type Tile } from "./sprite.ts";
 
 const PROPS = { crate: crate6, barrel: barrel6, rock, lantern };
-const NATURE = { bush };
+const NATURE = { oak, bush, fence };
 export const RECIPES: Readonly<Record<string, (tile: Tile) => Made>> = { ...PROPS, ...NATURE };
 export const DEFAULT_TILES: readonly Tile[] = [32];
 export type Baked = { readonly sprite: Sprite; readonly k: number; readonly shadow: readonly Shadow[]; readonly rgba: Uint8Array; readonly sha256: string };
