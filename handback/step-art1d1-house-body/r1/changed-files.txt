@@ -1,0 +1,5 @@
+A	tests/tools/art1d1-house-body.test.ts
+A	tools/art-bake/recipes/house.ts
+M	tools/art-bake/sprite.ts
+A	tools/art-bake/stamps-house.ts
+M	tools/art-bake/stamps.ts
