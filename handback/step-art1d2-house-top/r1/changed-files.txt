@@ -1,0 +1,7 @@
+M	tests/tools/art1b2-barrel-shadows.test.ts
+M	tests/tools/art1c1-stamps-bush.test.ts
+M	tests/tools/art1c2-oak-fence.test.ts
+A	tests/tools/art1d2-house-top.test.ts
+M	tools/art-bake/bake.ts
+A	tools/art-bake/recipes/house-top.ts
+A	tools/art-bake/stamps-top.ts

@@ -1,0 +1,8 @@
+ tests/tools/art1b2-barrel-shadows.test.ts |   8 +--
+ tests/tools/art1c1-stamps-bush.test.ts    |   2 +-
+ tests/tools/art1c2-oak-fence.test.ts      |   2 +-
+ tests/tools/art1d2-house-top.test.ts      |  42 ++++++++++++
+ tools/art-bake/bake.ts                    |   5 +-
+ tools/art-bake/recipes/house-top.ts       | 106 ++++++++++++++++++++++++++++++
+ tools/art-bake/stamps-top.ts              |  31 +++++++++
+ 7 files changed, 189 insertions(+), 7 deletions(-)
