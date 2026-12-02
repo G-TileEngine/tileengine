@@ -13,7 +13,7 @@ const PINS = [
 ] as const;
 
 test("ART1b2 port check: the r6 barrel bakes pixel for pixel the same as the B r6b Python at 32 and 48 px, after the crate in RECIPES", () => {
-  assert.deepEqual(Object.keys(RECIPES), ["crate", "barrel", "rock", "lantern", "oak", "bush", "fence", "house-red", "house-slate", "house-wood"]);
+  assert.deepEqual(Object.keys(RECIPES), ["crate", "barrel", "rock", "lantern", "oak", "bush", "fence", "house-red", "house-slate", "house-wood", "knight", "boy", "farmer"]);
   for (const pin of PINS) {
     const { sprite, sha256 } = bakeOne(pin.name, pin.tile);
     assert.equal(sha256, pin.sha, `${pin.name} at ${pin.tile}`);
@@ -37,11 +37,11 @@ test("ART1b2 manifest: rows carry k and shadow, and the hash pins every sprite's
     const rows = bakeAll(dir, [32, 48]);
     const man = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")) as { hash: string; sprites: unknown[] };
     assert.deepEqual(man.sprites, JSON.parse(JSON.stringify(rows)));
-    assert.deepEqual(rows.map((r) => `${r.name}-${r.tile}`), ["crate-32", "crate-48", "barrel-32", "barrel-48", "rock-32", "rock-48", "lantern-32", "lantern-48", "oak-32", "oak-48", "bush-32", "bush-48", "fence-32", "fence-48", "house-red-32", "house-red-48", "house-slate-32", "house-slate-48", "house-wood-32", "house-wood-48"]);
+    assert.deepEqual(rows.map((r) => `${r.name}-${r.tile}`), ["crate-32", "crate-48", "barrel-32", "barrel-48", "rock-32", "rock-48", "lantern-32", "lantern-48", "oak-32", "oak-48", "bush-32", "bush-48", "fence-32", "fence-48", "house-red-32", "house-red-48", "house-slate-32", "house-slate-48", "house-wood-32", "house-wood-48", "knight-32", "knight-48", "boy-32", "boy-48", "farmer-32", "farmer-48"]);
     assert.deepEqual(Object.keys(rows[0] ?? {}), ["name", "tile", "file", "w", "h", "foot", "k", "shadow", "sha256"]);
-    assert.equal(man.hash, "6e881216eec83a2be8ed2a3863f7ae4dddbc779c7dfc41bf5eab731277753599");
+    assert.equal(man.hash, "7ae71cfaa462f454856039d37edcac85fb90685f8bfe8ee464e183d1f424d6e0");
     bakeAll(dir);
-    assert.equal((JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")) as { hash: string }).hash, "46d597bfa28e66f3f47d265fd9e03da0c9d021393f356db8d519866890beea9c");
+    assert.equal((JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")) as { hash: string }).hash, "686955bc61414189bfd5e6e5fb76ccc3885fdeda408772e4dfa3b6e782eb5fb6");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

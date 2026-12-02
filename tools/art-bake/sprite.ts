@@ -173,7 +173,7 @@ export function area(c: Canvas, inside: (x: number, y: number) => boolean, mat: 
   }
 }
 export type Legend = Readonly<Record<string, readonly [string, number]>>;
-export function place(c: Canvas, x0: number, y0: number, grid: readonly string[], mat: string | null, legend: Legend | null, flip = false, shift = 0): void {
+export function place(c: Canvas, x0: number, y0: number, grid: readonly string[], mat: string | null, legend: Legend | null, flip = false, shift = 0, keep: string | null = null): void {
   for (let j = 0; j < grid.length; j++) {
     const line = at(grid, j);
     const row = flip ? [...line].reverse() : [...line];
@@ -203,6 +203,7 @@ export function place(c: Canvas, x0: number, y0: number, grid: readonly string[]
       const top = ramp(name).length - 1;
       const st = clamp(base + shift, 0, top);
       const p = y * c.w + x;
+      if (keep !== null && at(c.mat, p) !== keep) continue;
       c.mat[p] = name;
       c.sh[p] = Math.fround(st / Math.max(top, 1));
       c.step[p] = st;

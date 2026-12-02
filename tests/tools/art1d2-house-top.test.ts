@@ -18,7 +18,7 @@ const PINS = [
 const sha = (data: Uint8Array | string): string => createHash("sha256").update(data).digest("hex");
 
 test("ART1d2 port check: the red, slate and wood houses bake pixel for pixel the same as the B r6b Python at 32 and 48 px, after the fence in RECIPES, and another seed changes them", () => {
-  assert.deepEqual(Object.keys(RECIPES), ["crate", "barrel", "rock", "lantern", "oak", "bush", "fence", "house-red", "house-slate", "house-wood"]);
+  assert.deepEqual(Object.keys(RECIPES), ["crate", "barrel", "rock", "lantern", "oak", "bush", "fence", "house-red", "house-slate", "house-wood", "knight", "boy", "farmer"]);
   for (const pin of PINS) {
     const { sprite, sha256, k, shadow } = bakeOne(pin.name, pin.tile);
     assert.equal(sha256, pin.sha, `${pin.name} at ${pin.tile}`);
