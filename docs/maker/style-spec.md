@@ -92,7 +92,7 @@ These are look targets for the overhaul steps, made from this spec's tokens and 
 | `f02-game-menu.png` | ☰ game menu sheet: Stages & maps, Units, Effects, Levels & XP, Budgets, Build game, Save, My games | F2a |
 | `f03-stage-switcher.png` | Stage switcher sheet with + Add stage | F2a |
 | `f04-paint.png` | Paint tool sheet: terrain chips from the game's terrain list, one picked | F1 (chips), F4 |
-| `f05-units-tool.png` | Units tool sheet: tap a unit, then tap the map | F4 |
+| `f05-units-tool.png` | **Cut 2 Dec (CEO "Yes" 12:19 London, via CoS):** the F4 Units tool is dropped; no step is held to this shot | none |
 | `f06-more.png` | More: Background art, View, Start new, Resize, Rename | F4 |
 | `f07-my-games.png` | My games: hero card with Continue, then all games | F2b |
 | `f08-unit-editor.png` | Edit unit: thumb, stat sliders, abilities, + Add ability | F4 (from the map), F5 (cards) |
