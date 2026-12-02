@@ -1,0 +1,3 @@
+A	tests/tools/art1e-ground.test.ts
+A	tools/art-bake/ground.ts
+A	tools/art-bake/stamps-flower.ts
