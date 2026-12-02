@@ -1,0 +1,9 @@
+A	tests/tools/art2-pack.test.ts
+M	tools/art-bake/ground.ts
+A	tools/art-bake/pack-manifest.json
+A	tools/art-bake/pack.ts
+A	tools/art-bake/pack/ground-32.png
+A	tools/art-bake/pack/house-red-32.png
+A	tools/art-bake/pack/oak-400-32.png
+A	tools/art-bake/pack/oak-417-32.png
+M	tools/art-bake/package.json
