@@ -10,11 +10,14 @@ import { barrel6 } from "./recipes/barrel.ts";
 import { oak } from "./recipes/oak.ts";
 import { bush } from "./recipes/bush.ts";
 import { fence } from "./recipes/fence.ts";
+import { house } from "./recipes/house-top.ts";
 import { colourise, type Made, type Shadow, type Sprite, type Tile } from "./sprite.ts";
 
 const PROPS = { crate: crate6, barrel: barrel6, rock, lantern };
 const NATURE = { oak, bush, fence };
-export const RECIPES: Readonly<Record<string, (tile: Tile) => Made>> = { ...PROPS, ...NATURE };
+const HOUSES = { "house-red": (tile: Tile) => house(tile, "roof_red", 1), "house-slate": (tile: Tile) => house(tile, "roof_slate", 2), "house-wood": (tile: Tile) => house(tile, "roof_wood", 3) };
+const CORE = { ...PROPS, ...NATURE };
+export const RECIPES: Readonly<Record<string, (tile: Tile) => Made>> = { ...CORE, ...HOUSES };
 export const DEFAULT_TILES: readonly Tile[] = [32];
 export type Baked = { readonly sprite: Sprite; readonly k: number; readonly shadow: readonly Shadow[]; readonly rgba: Uint8Array; readonly sha256: string };
 export type ManifestRow = { readonly name: string; readonly tile: Tile; readonly file: string; readonly w: number; readonly h: number; readonly foot: readonly [number, number]; readonly k: number; readonly shadow: readonly Shadow[]; readonly sha256: string };
