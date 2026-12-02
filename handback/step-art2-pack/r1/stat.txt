@@ -1,0 +1,10 @@
+ tests/tools/art2-pack.test.ts        |  128 +++
+ tools/art-bake/ground.ts             |   27 +-
+ tools/art-bake/pack-manifest.json    | 1679 ++++++++++++++++++++++++++++++++++
+ tools/art-bake/pack.ts               |  119 +++
+ tools/art-bake/pack/ground-32.png    |  Bin 0 -> 56326 bytes
+ tools/art-bake/pack/house-red-32.png |  Bin 0 -> 1173 bytes
+ tools/art-bake/pack/oak-400-32.png   |  Bin 0 -> 861 bytes
+ tools/art-bake/pack/oak-417-32.png   |  Bin 0 -> 782 bytes
+ tools/art-bake/package.json          |    2 +-
+ 9 files changed, 1943 insertions(+), 12 deletions(-)

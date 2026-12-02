@@ -11,7 +11,7 @@ const M = 0.1875;
 const E = 2;
 const K = 0.2;
 const BW = 0.16;
-type Ctx = { readonly T: Tile; readonly seed: number; readonly k: number };
+type Ctx = { readonly T: Tile; readonly seed: number; readonly k: number; readonly n: number };
 type Rect = readonly [number, number, number, number];
 const STRIPS: readonly (readonly [number, Rect])[] = [
   [BIT.N, [-E, -E, 1 + E, M]],
@@ -103,11 +103,13 @@ function pathCell(c: Ctx, x: number, y: number, u: number, v: number, mask: numb
   if (pd < 0) return ["dirt", band(pathL(c, x, y, pd), 6)];
   return grassCell(c, x, y);
 }
-function waterL(c: Ctx, x: number, y: number, dw: number, lee: boolean, f: number): number {
+const spark = (c: Ctx, X: number, Y: number, f: number): boolean => h(c, Math.floor(X / 2), Math.floor(Y), 36 + f) > 0.985;
+function waterL(c: Ctx, x: number, y: number, dw: number, lee: boolean, frame: number): number {
   const X = x / c.k;
   const Y = y / c.k;
   const depth = clamp(-dw / 0.4, 0, 1);
-  const dash = (Math.sin(Y * Math.PI / 4 + 2.2 * Math.sin(X * Math.PI / 16) + 9 * pfbm(X, Y, 16, 33, 2) + f * Math.PI) > 0.94 && h(c, Math.floor(X / 3), Math.floor(Y), 34) > 0.62) || h(c, Math.floor(X / 2), Math.floor(Y), 36 + f) > 0.985 ? 1 : 0;
+  const f = (frame * 2) / c.n;
+  const dash = (Math.sin(Y * Math.PI / 4 + 2.2 * Math.sin(X * Math.PI / 16) + 9 * pfbm(X, Y, 16, 33, 2) + f * Math.PI) > 0.94 && h(c, Math.floor(X / 3), Math.floor(Y), 34) > 0.62) || spark(c, X, Y, frame) ? 1 : 0;
   let wL = 0.6 - 0.32 * sstep(0, 1, depth) + 0.05 * (pfbm(X, Y, 16, 31, 2) - 0.5) + 0.1 * (h(c, Math.floor(X), Math.floor(Y), 35) - 0.5);
   wL = wL + 0.3 * dash + (dw > -0.05 ? 0.22 : 0) + 0.12 * sstep(-0.35, -0.05, dw);
   return wL - 0.22 * (lee && dw > -0.3 ? 1 : 0);
@@ -121,8 +123,8 @@ function pondCell(c: Ctx, x: number, y: number, u: number, v: number, mask: numb
   if (d < -BW) return ["water", band(waterL(c, x, y, d + BW, lee, f), 7)];
   return d < 0 ? ["bank", band(bankL(c, x, y, d + BW), 5)] : grassCell(c, x, y);
 }
-function draw(T: Tile, seed: number, pixel: (c: Ctx, x: number, y: number, u: number, v: number) => readonly [string, number]): TileArt {
-  const c: Ctx = { T, seed, k: T / 32 };
+function draw(T: Tile, seed: number, pixel: (c: Ctx, x: number, y: number, u: number, v: number) => readonly [string, number], n = 2): TileArt {
+  const c: Ctx = { T, seed, k: T / 32, n };
   const mat: string[] = [];
   const step: number[] = [];
   for (let y = 0; y < T; y++) {
@@ -165,12 +167,15 @@ export const blobMask = (mask: number): number => {
   return m;
 };
 export const BLOB47: readonly number[] = Array.from({ length: 256 }, (_v, m) => m).filter((m) => blobMask(m) === m);
-export function edgeTile(kind: EdgeKind, mask: number, T: Tile, f = 0, seed = 0): TileArt {
+export function edgeTile(kind: EdgeKind, mask: number, T: Tile, f = 0, seed = 0, frames = 2): TileArt {
   if (blobMask(mask) !== mask) {
-    throw new Error("not a BLOB47 mask");
+    throw new Error(`art-bake: edge mask ${mask} is not a BLOB47 mask`);
   }
-  if (kind === "path") return draw(T, seed, (c, x, y, u, v) => pathCell(c, x, y, u, v, mask));
-  return draw(T, seed, (c, x, y, u, v) => pondCell(c, x, y, u, v, mask, f));
+  if (!Number.isInteger(frames) || frames < 2 || frames > 8 || !Number.isInteger(f) || f < 0 || f >= frames) {
+    throw new Error(`art-bake: water frame ${f} of ${frames}`);
+  }
+  if (kind === "path") return draw(T, seed, (c, x, y, u, v) => pathCell(c, x, y, u, v, mask), frames);
+  return draw(T, seed, (c, x, y, u, v) => pondCell(c, x, y, u, v, mask, f), frames);
 }
 export function plainTile(kind: Plain, T: Tile, f = 0, seed = 0): TileArt {
   if (kind === "path") return edgeTile("path", 255, T, 0, seed);
@@ -178,7 +183,7 @@ export function plainTile(kind: Plain, T: Tile, f = 0, seed = 0): TileArt {
   if (kind === "bank") return draw(T, seed, (c, x, y) => ["bank", band(bankL(c, x, y, 9), 5)]);
   const art = draw(T, seed, (c, x, y) => grassCell(c, x, y));
   if (kind === "flowers") {
-    flowers(art, { T, seed, k: T / 32 });
+    flowers(art, { T, seed, k: T / 32, n: 2 });
   }
   return art;
 }
@@ -192,7 +197,7 @@ export function paintRamps(): Record<keyof typeof PAINT_SOURCE, readonly string[
   for (const key of Object.keys(PAINT_SOURCE) as (keyof typeof PAINT_SOURCE)[]) {
     const hexes = PALETTE.ramps[PAINT_SOURCE[key]];
     if (hexes === undefined || hexes.length < 2 || hexes.length > 8) {
-      throw new Error("art-bake: paint ramp is not 2-8 steps");
+      throw new Error(`art-bake: paint ramp "${key}" (palette ramp "${PAINT_SOURCE[key]}") is not 2-8 steps`);
     }
     out[key] = hexes;
   }
