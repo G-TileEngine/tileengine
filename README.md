@@ -6,11 +6,11 @@ It is in development. The engine is built step by step by Grok Build from [hando
 
 ## Where it stands
 
-As of main `9b9c8ce4` (the F2b kit, on the ART1b2 merge `baf0a90a`, 1212 tests; [docs/rebuild/README.md](docs/rebuild/README.md) row 41):
+As of main `b402fbee` (roadmap r16 and plan r9, on the ART1c2 merge `694ace93`, 1223 tests; [docs/rebuild/README.md](docs/rebuild/README.md) row 44):
 
-- **Merged:** the Phase 1 play steps through P1-9 (P1-8 PR #74, merge `2af5c52`; P1-9 PR #75, merge `78f82be`), then the maker steps through ART1b2 (PR #121, merge `baf0a90a`, 1212 tests). The full list is in [docs/maker/roadmap.md](docs/maker/roadmap.md).
-- **Current:** F2b (My games: hero card, Continue, reopen the last stage). The kit is on main in `9b9c8ce4`; the guide is `docs/maker/steps/step-f2b-my-games.md`, floor 1216. Not yet merged.
-- **Then:** ART1c, ART1d, ART1e, ART2, F3a, F3b, F4, F5, F6. ART1c–e run right after F2b and before ART2 (ruled 28 Nov 17:32 London, via CoS; [docs/maker/ux/maker-overhaul-plan.md](docs/maker/ux/maker-overhaul-plan.md) L87, L89).
+- **Merged:** the Phase 1 play steps through P1-9 (P1-8 PR #74, merge `2af5c52`; P1-9 PR #75, merge `78f82be`), then the maker steps through ART1c2 (PR #124, merge `694ace93`, 1223 tests): F2b (PR #122, merge `4e93f231`, 1216 tests), ART1c1 (PR #123, merge `a47dcb18`, 1220 tests, the bush stamps), ART1c2 (PR #124, merge `694ace93`, 1223 tests, the oak and the fence). The full list is in [docs/maker/roadmap.md](docs/maker/roadmap.md).
+- **Current:** ART1d (houses and units) runs in three parts. The ART1d1 house-body kit is on main in `0a778b79`; the guide is `docs/maker/steps/step-art1d1-house-body.md`, floor 1225. Not yet merged. The boy, the farmer and the knight come from the ART1d recipe.
+- **Then:** ART1e, ART2, F3a (while the CEO judges ART2), F3b (after his pass), F3c (an open method decision), F4, F5, F6. ART1c–e run right after F2b and before ART2 (ruled 28 Nov 17:32 London, via CoS; [docs/maker/ux/maker-overhaul-plan.md](docs/maker/ux/maker-overhaul-plan.md) L88, L90).
 
 [docs/foundation/STATUS.md](docs/foundation/STATUS.md) is the completion record for the Phase 1 play steps.
 
