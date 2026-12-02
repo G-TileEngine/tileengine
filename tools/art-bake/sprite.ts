@@ -172,3 +172,41 @@ export function area(c: Canvas, inside: (x: number, y: number) => boolean, mat: 
     fill(c, i, mat, f, false, x, y, 0, 0);
   }
 }
+export type Legend = Readonly<Record<string, readonly [string, number]>>;
+export function place(c: Canvas, x0: number, y0: number, grid: readonly string[], mat: string | null, legend: Legend | null, flip = false, shift = 0): void {
+  for (let j = 0; j < grid.length; j++) {
+    const line = at(grid, j);
+    const row = flip ? [...line].reverse() : [...line];
+    const y = y0 + j;
+    if (y < 0 || y >= c.h) continue;
+    for (let i = 0; i < row.length; i++) {
+      const ch = at(row, i);
+      const x = x0 + i;
+      if (ch === "." || x < 0 || x >= c.w) continue;
+      const digit = ch >= "0" && ch <= "9";
+      let name: string;
+      let base: number;
+      if (digit) {
+        if (mat === null) {
+          throw new Error("art-bake: stamp digit has no material");
+        }
+        name = mat;
+        base = Number(ch);
+      } else {
+        const hit = legend === null ? undefined : legend[ch];
+        if (hit === undefined) {
+          throw new Error(`art-bake: stamp letter "${ch}" is not in the legend`);
+        }
+        name = at(hit, 0) as string;
+        base = at(hit, 1) as number;
+      }
+      const top = ramp(name).length - 1;
+      const st = clamp(base + shift, 0, top);
+      const p = y * c.w + x;
+      c.mat[p] = name;
+      c.sh[p] = Math.fround(st / Math.max(top, 1));
+      c.step[p] = st;
+      c.nolin[p] = false;
+    }
+  }
+}

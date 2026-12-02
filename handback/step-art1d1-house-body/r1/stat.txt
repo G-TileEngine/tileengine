@@ -1,0 +1,6 @@
+ tests/tools/art1d1-house-body.test.ts |  49 ++++++++++++
+ tools/art-bake/recipes/house.ts       | 136 ++++++++++++++++++++++++++++++++++
+ tools/art-bake/sprite.ts              |  38 ++++++++++
+ tools/art-bake/stamps-house.ts        | 131 ++++++++++++++++++++++++++++++++
+ tools/art-bake/stamps.ts              |   2 +-
+ 5 files changed, 355 insertions(+), 1 deletion(-)
