@@ -2224,7 +2224,7 @@
    "from": "new (UX)",
    "w": 108,
    "h": 48,
-   "rgbaSha256": "3dafab77e6a4d4af2e9590d65535326c4f079802475b725c65caad52c35d4e89",
+   "rgbaSha256": "e25a47b895a00d12d62dbe0d8e3ac4374f61400b012931b2733d2bd058298fa0",
    "tile": {
     "w": 36,
     "h": 48
@@ -2277,8 +2277,8 @@
      2.4
     ]
    ],
-   "pngSha256": "b4538797826a9b5e95eeb1ac4960b0a580445d5f522541a043de9a108a5bbe5e",
-   "bytes": 726
+   "pngSha256": "3cd679e29fc212827b7c3961a54993a97b792cb0674ddb600203e3a3cf3708b5",
+   "bytes": 704
   },
   {
    "file": "pack/villager-32.png",
