@@ -8,9 +8,9 @@ import { BIT, BLOB47, edgeTile, paintRamps, tileRgba } from "../../tools/art-bak
 import { buildPack, COLUMNS, groundSheet, packManifest, PACK_TILE, WATER_FRAMES, WATER_MS, type SpriteRow } from "../../tools/art-bake/pack.ts";
 import { PALETTE } from "../../tools/art-bake/palette.ts";
 
-// From the kit's ref/ref-art2.py (the ART1e ground terms, water frame j of n at phase 2j/n pi, sparkle seed 36 + j).
+// From the kit's ref/ref-art2.py (the ART1e ground terms, water frame j of n at phase 2j/n pi, sparkle seed 36 + j); the sheet from ART2b1's ref-art2b1.py.
 const PIN = {
-  sheet: "6af0dd94156dd903c90388bc0616fb8ce2a8324d89b6e882ab7ebb64af776016",
+  sheet: "3636f31bbf044ff10295cf854818ed988dc498c8d87f82a0d2a5d507f3ba9b89",
   frames: ["2ea80bc7c5a7b5e340c0572f869d2dbf917bf3f06127159e85489fd412d2d2bd", "70963ed7b7392c17cb113141eaa7b9d302d55cde07251e8c19ccc49ada95dcae", "a9a57c679d45e465acb8cf53011e3b7345c404e145e19b6bdbc0a75fe5370645", "61f72d9f81b414ec965ec03fd35433bae7ad4f5c66fc24e7977125625e1c8b91", "ed1ea939657806bf5c5e4f9a3c6ecc91afbaf337080c06704b7daf0b1c45b6c3", "5f76e175c6202febbb4dd8bc569097b1fd8b62faaf6b39216bb5c18ad1e5aa15", "7fca6f75eb362ba0f6dbb6017758a9490614894b5ea12e976b272a99c4321d91", "4ebaeb9f4145a0cc636115165859578d4324c8bfe4c27d28b562d73018c35e55"],
   art1e: ["2ea80bc7c5a7b5e340c0572f869d2dbf917bf3f06127159e85489fd412d2d2bd", "b9568d60e43112dc4c4e610a6bbd1587437df88702a4faf0e3c043e5b05ca36f"],
 };
@@ -55,20 +55,20 @@ function decodePng(png: Buffer): { readonly w: number; readonly h: number; reado
 test("the ground sheet is grass (2 variants), then path and pond (47 masks), pond with 8 frames, packed 16 across, and matches the ref", () => {
   const { image, row } = groundSheet();
   assert.deepEqual([PACK_TILE, COLUMNS, WATER_FRAMES, WATER_MS], [32, 16, 8, 150]);
-  assert.deepEqual([image.w, image.h, row.grid, row.tile], [512, 864, { columns: 16, rows: 27 }, { w: 32, h: 32 }]);
+  assert.deepEqual([image.w, image.h, row.grid, row.tile], [512, 1056, { columns: 16, rows: 33 }, { w: 32, h: 32 }]);
   assert.equal(row.rgbaSha256, PIN.sheet);
   assert.equal(sha(image.rgba), PIN.sheet);
-  assert.deepEqual(row.terrains.map((t) => [t.name, t.logic, t.offset, t.variants, t.masks.length, t.frames]), [["grass", "floor", 0, ["grass", "flowers"], 1, 1], ["path", "path", 2, ["path"], 47, 1], ["pond", "water", 49, ["pond"], 47, 8]]);
+  assert.deepEqual(row.terrains.slice(0, 3).map((t) => [t.name, t.logic, t.offset, t.variants, t.masks.length, t.frames]), [["grass", "floor", 0, ["grass", "flowers"], 1, 1], ["path", "path", 2, ["path"], 47, 1], ["pond", "water", 49, ["pond"], 47, 8]]);
   assert.deepEqual(at(row.terrains, 1).masks, BLOB47);
   const unused: number[] = [];
-  for (let y = 26 * 32; y < 864; y++) unused.push(...image.rgba.subarray((y * 512 + 9 * 32) * 4, (y + 1) * 512 * 4));
-  assert.deepEqual([unused.length, unused.some((v) => v !== 0)], [7 * 32 * 32 * 4, false], "the 7 unused cells are transparent");
+  for (let y = 32 * 32; y < 1056; y++) unused.push(...image.rgba.subarray((y * 512 + 8 * 32) * 4, (y + 1) * 512 * 4));
+  assert.deepEqual([unused.length, unused.some((v) => v !== 0)], [8 * 32 * 32 * 4, false], "the 8 unused cells are transparent");
 });
 
 test("only frame 0 of each cell is paintable: tileProps carry logic, and each pond cell's anim names its 8-frame clip", () => {
   const { row } = groundSheet();
   const keys = Object.keys(row.tileProps).map(Number);
-  assert.equal(keys.length, 2 + 47 + 47);
+  assert.equal(keys.length, 2 + 47 + 47 + 47 + 47 + 1);
   assert.deepEqual(keys.slice(0, 4), [0, 1, 2, 3]);
   assert.deepEqual(keys.slice(49, 52), [49, 57, 65]);
   assert.deepEqual(row.tileProps["0"], { logic: "floor" });

@@ -4,22 +4,22 @@
  "layout": "v1: terrain, variant, mask, frame",
  "script": {
   "file": "tools/art-bake/pack.ts",
-  "sha256": "9fc6d4df7571a7558e4482a0e81c9716302b312fcf29e1041ed2f22a67e2637c"
+  "sha256": "6114a6db6ea5db69021c6fb9d0c136e3d71c4fe8b83afad6c0415c55321c0d1d"
  },
  "assets": [
   {
    "file": "pack/ground-32.png",
    "kind": "tileset",
    "w": 512,
-   "h": 864,
-   "rgbaSha256": "6af0dd94156dd903c90388bc0616fb8ce2a8324d89b6e882ab7ebb64af776016",
+   "h": 1056,
+   "rgbaSha256": "3636f31bbf044ff10295cf854818ed988dc498c8d87f82a0d2a5d507f3ba9b89",
    "tile": {
     "w": 32,
     "h": 32
    },
    "grid": {
     "columns": 16,
-    "rows": 27
+    "rows": 33
    },
    "terrains": [
     {
@@ -150,6 +150,134 @@
       255
      ],
      "frames": 8
+    },
+    {
+     "name": "stone",
+     "logic": "floor",
+     "offset": 425,
+     "variants": [
+      "stone"
+     ],
+     "masks": [
+      0,
+      1,
+      4,
+      5,
+      7,
+      16,
+      17,
+      20,
+      21,
+      23,
+      28,
+      29,
+      31,
+      64,
+      65,
+      68,
+      69,
+      71,
+      80,
+      81,
+      84,
+      85,
+      87,
+      92,
+      93,
+      95,
+      112,
+      113,
+      116,
+      117,
+      119,
+      124,
+      125,
+      127,
+      193,
+      197,
+      199,
+      209,
+      213,
+      215,
+      221,
+      223,
+      241,
+      245,
+      247,
+      253,
+      255
+     ],
+     "frames": 1
+    },
+    {
+     "name": "rock",
+     "logic": "wall-block",
+     "offset": 472,
+     "variants": [
+      "rock"
+     ],
+     "masks": [
+      0,
+      1,
+      4,
+      5,
+      7,
+      16,
+      17,
+      20,
+      21,
+      23,
+      28,
+      29,
+      31,
+      64,
+      65,
+      68,
+      69,
+      71,
+      80,
+      81,
+      84,
+      85,
+      87,
+      92,
+      93,
+      95,
+      112,
+      113,
+      116,
+      117,
+      119,
+      124,
+      125,
+      127,
+      193,
+      197,
+      199,
+      209,
+      213,
+      215,
+      221,
+      223,
+      241,
+      245,
+      247,
+      253,
+      255
+     ],
+     "frames": 1
+    },
+    {
+     "name": "bloom",
+     "logic": "floor",
+     "offset": 519,
+     "variants": [
+      "bloom"
+     ],
+     "masks": [
+      255
+     ],
+     "frames": 1
     }
    ],
    "tileProps": {
@@ -487,6 +615,291 @@
     "417": {
      "logic": "water",
      "anim": "pond-255"
+    },
+    "425": {
+     "logic": "floor"
+    },
+    "426": {
+     "logic": "floor"
+    },
+    "427": {
+     "logic": "floor"
+    },
+    "428": {
+     "logic": "floor"
+    },
+    "429": {
+     "logic": "floor"
+    },
+    "430": {
+     "logic": "floor"
+    },
+    "431": {
+     "logic": "floor"
+    },
+    "432": {
+     "logic": "floor"
+    },
+    "433": {
+     "logic": "floor"
+    },
+    "434": {
+     "logic": "floor"
+    },
+    "435": {
+     "logic": "floor"
+    },
+    "436": {
+     "logic": "floor"
+    },
+    "437": {
+     "logic": "floor"
+    },
+    "438": {
+     "logic": "floor"
+    },
+    "439": {
+     "logic": "floor"
+    },
+    "440": {
+     "logic": "floor"
+    },
+    "441": {
+     "logic": "floor"
+    },
+    "442": {
+     "logic": "floor"
+    },
+    "443": {
+     "logic": "floor"
+    },
+    "444": {
+     "logic": "floor"
+    },
+    "445": {
+     "logic": "floor"
+    },
+    "446": {
+     "logic": "floor"
+    },
+    "447": {
+     "logic": "floor"
+    },
+    "448": {
+     "logic": "floor"
+    },
+    "449": {
+     "logic": "floor"
+    },
+    "450": {
+     "logic": "floor"
+    },
+    "451": {
+     "logic": "floor"
+    },
+    "452": {
+     "logic": "floor"
+    },
+    "453": {
+     "logic": "floor"
+    },
+    "454": {
+     "logic": "floor"
+    },
+    "455": {
+     "logic": "floor"
+    },
+    "456": {
+     "logic": "floor"
+    },
+    "457": {
+     "logic": "floor"
+    },
+    "458": {
+     "logic": "floor"
+    },
+    "459": {
+     "logic": "floor"
+    },
+    "460": {
+     "logic": "floor"
+    },
+    "461": {
+     "logic": "floor"
+    },
+    "462": {
+     "logic": "floor"
+    },
+    "463": {
+     "logic": "floor"
+    },
+    "464": {
+     "logic": "floor"
+    },
+    "465": {
+     "logic": "floor"
+    },
+    "466": {
+     "logic": "floor"
+    },
+    "467": {
+     "logic": "floor"
+    },
+    "468": {
+     "logic": "floor"
+    },
+    "469": {
+     "logic": "floor"
+    },
+    "470": {
+     "logic": "floor"
+    },
+    "471": {
+     "logic": "floor"
+    },
+    "472": {
+     "logic": "wall-block"
+    },
+    "473": {
+     "logic": "wall-block"
+    },
+    "474": {
+     "logic": "wall-block"
+    },
+    "475": {
+     "logic": "wall-block"
+    },
+    "476": {
+     "logic": "wall-block"
+    },
+    "477": {
+     "logic": "wall-block"
+    },
+    "478": {
+     "logic": "wall-block"
+    },
+    "479": {
+     "logic": "wall-block"
+    },
+    "480": {
+     "logic": "wall-block"
+    },
+    "481": {
+     "logic": "wall-block"
+    },
+    "482": {
+     "logic": "wall-block"
+    },
+    "483": {
+     "logic": "wall-block"
+    },
+    "484": {
+     "logic": "wall-block"
+    },
+    "485": {
+     "logic": "wall-block"
+    },
+    "486": {
+     "logic": "wall-block"
+    },
+    "487": {
+     "logic": "wall-block"
+    },
+    "488": {
+     "logic": "wall-block"
+    },
+    "489": {
+     "logic": "wall-block"
+    },
+    "490": {
+     "logic": "wall-block"
+    },
+    "491": {
+     "logic": "wall-block"
+    },
+    "492": {
+     "logic": "wall-block"
+    },
+    "493": {
+     "logic": "wall-block"
+    },
+    "494": {
+     "logic": "wall-block"
+    },
+    "495": {
+     "logic": "wall-block"
+    },
+    "496": {
+     "logic": "wall-block"
+    },
+    "497": {
+     "logic": "wall-block"
+    },
+    "498": {
+     "logic": "wall-block"
+    },
+    "499": {
+     "logic": "wall-block"
+    },
+    "500": {
+     "logic": "wall-block"
+    },
+    "501": {
+     "logic": "wall-block"
+    },
+    "502": {
+     "logic": "wall-block"
+    },
+    "503": {
+     "logic": "wall-block"
+    },
+    "504": {
+     "logic": "wall-block"
+    },
+    "505": {
+     "logic": "wall-block"
+    },
+    "506": {
+     "logic": "wall-block"
+    },
+    "507": {
+     "logic": "wall-block"
+    },
+    "508": {
+     "logic": "wall-block"
+    },
+    "509": {
+     "logic": "wall-block"
+    },
+    "510": {
+     "logic": "wall-block"
+    },
+    "511": {
+     "logic": "wall-block"
+    },
+    "512": {
+     "logic": "wall-block"
+    },
+    "513": {
+     "logic": "wall-block"
+    },
+    "514": {
+     "logic": "wall-block"
+    },
+    "515": {
+     "logic": "wall-block"
+    },
+    "516": {
+     "logic": "wall-block"
+    },
+    "517": {
+     "logic": "wall-block"
+    },
+    "518": {
+     "logic": "wall-block"
+    },
+    "519": {
+     "logic": "floor"
     }
    },
    "clips": [
@@ -1572,8 +1985,8 @@
      ]
     }
    ],
-   "pngSha256": "adb551e1d4f9f0357c3feb36d6af4ed7b7b9baec0269f1f35c42737a63e07461",
-   "bytes": 56326
+   "pngSha256": "ce5672570095de2200552576acb8a8816f14f7c3984bd4ad043f92d21da947ba",
+   "bytes": 68498
   },
   {
    "file": "pack/oak-400-32.png",

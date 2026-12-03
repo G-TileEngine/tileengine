@@ -24,6 +24,8 @@ const sha = (data: Uint8Array): string => createHash("sha256").update(data).dige
 function paint(t: Terrain, variant: string, mask: number, f: number): TileArt {
   if (t.name === "pond") return edgeTile("pond", mask, PACK_TILE, f, 0, t.frames);
   if (t.name === "path") return edgeTile("path", mask, PACK_TILE);
+  if (t.name === "stone" || t.name === "rock") return edgeTile(t.name, mask, PACK_TILE);
+  if (t.name === "bloom") return plainTile("bloom", PACK_TILE);
   return plainTile(variant === "flowers" ? "flowers" : "grass", PACK_TILE);
 }
 function fill(cells: TileArt[], tileProps: Record<string, TileProp>, clips: Clip[], spec: Omit<Terrain, "offset">): Terrain {
@@ -55,6 +57,9 @@ export function groundSheet(): { readonly image: PackImage; readonly row: Tilese
     fill(cells, tileProps, clips, { name: "grass", logic: "floor", variants: ["grass", "flowers"], masks: [255], frames: 1 }),
     fill(cells, tileProps, clips, { name: "path", logic: "path", variants: ["path"], masks: BLOB47, frames: 1 }),
     fill(cells, tileProps, clips, { name: "pond", logic: "water", variants: ["pond"], masks: BLOB47, frames: WATER_FRAMES }),
+    fill(cells, tileProps, clips, { name: "stone", logic: "floor", variants: ["stone"], masks: BLOB47, frames: 1 }),
+    fill(cells, tileProps, clips, { name: "rock", logic: "wall-block", variants: ["rock"], masks: BLOB47, frames: 1 }),
+    fill(cells, tileProps, clips, { name: "bloom", logic: "floor", variants: ["bloom"], masks: [255], frames: 1 }),
   ];
   const w = COLUMNS * PACK_TILE;
   const rows = Math.ceil(cells.length / COLUMNS);
@@ -65,7 +70,7 @@ export function groundSheet(): { readonly image: PackImage; readonly row: Tilese
     const y0 = Math.floor(n / COLUMNS) * PACK_TILE;
     for (let y = 0; y < PACK_TILE; y++) rgba.set(px.subarray(y * PACK_TILE * 4, (y + 1) * PACK_TILE * 4), ((y0 + y) * w + x0) * 4);
   }
-  const file = "pack/ground-32.png";
+  const file = `pack/ground-${PACK_TILE}.png`;
   const height = rows * PACK_TILE;
   return {
     image: { file, w, h: height, rgba },
@@ -87,8 +92,7 @@ export function buildPack(): Pack {
   const rows: Row[] = [ground.row];
   const oak400 = spriteOf("oak-400", "oak", oak(PACK_TILE, 400));
   const oak417 = spriteOf("oak-417", "oak", oak(PACK_TILE, 417, 0.92));
-  const house = ["house-red", () => bakeOne("house-red", PACK_TILE)] as const;
-  const red = spriteOf(house[0], house[0], house[1]());
+  const red = spriteOf("house-red", "house-red", bakeOne("house-red", PACK_TILE));
   images.push(oak400.image, oak417.image, red.image);
   rows.push(oak400.row, oak417.row, red.row);
   return { images, rows };
@@ -98,8 +102,8 @@ export function packManifest(rows: readonly Row[], pngs: readonly Buffer[]): str
   const sha256 = sha(readFileSync(fileURLToPath(import.meta.url)));
   return `${JSON.stringify({ pack: "B r6b", tile: PACK_TILE, layout: "v1: terrain, variant, mask, frame", script: { file: "tools/art-bake/pack.ts", sha256 }, assets }, null, 1)}\n`;
 }
-export function writePack(dir: string): string {
-  const { images, rows } = buildPack();
+export function writePack(dir: string, pack: Pack = buildPack()): string {
+  const { images, rows } = pack;
   const pngs: Buffer[] = [];
   mkdirSync(join(dir, "pack"), { recursive: true });
   for (let i = 0; i < images.length; i++) {
@@ -107,7 +111,6 @@ export function writePack(dir: string): string {
     const png = encodePng(image.w, image.h, image.rgba);
     pngs.push(png);
     writeFileSync(join(dir, image.file), png);
-    console.log(`${image.file} ${image.w}x${image.h} ${at(rows, i).rgbaSha256}`);
   }
   const text = packManifest(rows, pngs);
   writeFileSync(join(dir, "pack-manifest.json"), text);
@@ -115,5 +118,7 @@ export function writePack(dir: string): string {
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const arg = process.argv[2];
-  writePack(arg === undefined ? fileURLToPath(new URL(".", import.meta.url)) : arg);
+  const pack = buildPack();
+  writePack(arg === undefined ? fileURLToPath(new URL(".", import.meta.url)) : arg, pack);
+  for (let i = 0; i < pack.images.length; i++) console.log(`${at(pack.images, i).file} ${at(pack.images, i).w}x${at(pack.images, i).h} ${at(pack.rows, i).rgbaSha256}`);
 }

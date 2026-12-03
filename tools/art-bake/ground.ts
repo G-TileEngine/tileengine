@@ -2,8 +2,8 @@ import { at, band, clamp, hash2, sstep } from "./blocks.ts";
 import { PALETTE, stepOf } from "./palette.ts";
 import type { Tile } from "./sprite.ts";
 import { FLOWER, FLOWER_LEG } from "./stamps-flower.ts";
-export type Plain = "grass" | "flowers" | "path" | "pond" | "bank";
-export type EdgeKind = "path" | "pond";
+export type Plain = "grass" | "flowers" | "path" | "pond" | "bank" | "bloom";
+export type EdgeKind = "path" | "pond" | "stone" | "rock";
 export type TileArt = { readonly size: Tile; readonly mat: string[]; readonly step: number[] };
 export const BIT = { N: 1, NE: 2, E: 4, SE: 8, S: 16, SW: 32, W: 64, NW: 128 } as const;
 export const PAINT_SOURCE = { grass: "grass", dirt: "dirt", stone: "stone", rock: "stone", water: "water", bloom: "petal_pink" } as const;
@@ -156,6 +156,55 @@ function flowers(art: TileArt, c: Ctx): void {
     }
   }
 }
+function stoneCell(c: Ctx, x: number, y: number, u: number, v: number, mask: number): readonly [string, number] {
+  const X = x / c.k;
+  const Y = y / c.k;
+  const row = Math.floor(Y / 8);
+  const sx = X + mod(row, 2) * 4;
+  const col = Math.floor(sx / 8);
+  const ex = Math.abs(sx - col * 8 - 4);
+  const ey = Math.abs(Y - row * 8 - 4);
+  const sz = 3 + 0.6 * h(c, mod(col, 4), mod(row, 4), 51);
+  const mortar = ex > sz || ey > sz || (ex + ey > sz * 1.6);
+  const lit = (8 - (sx - col * 8) - (Y - row * 8)) / 8;
+  const L = 0.56 + 0.22 * (h(c, mod(col, 4), mod(row, 4), 50) - 0.5) + 0.12 * lit + 0.1 * (pfbm(X, Y, 16, 53, 2) - 0.5) + 0.1 * (h(c, x, y, 52) - 0.5) - (ex + ey > sz * 1.6 - 1.2 && lit < 0 ? 0.16 : 0);
+  const cobble: readonly [string, number] = ["stone", mortar ? band(0.2 + 0.16 * (h(c, x, y, 54) - 0.5), 6) : band(L, 6)];
+  const sd = -holes(mask, u, v) + (h(c, Math.floor(X), Math.floor(Y), 55) - 0.5) * 0.04;
+  if (sd < -0.06) return cobble;
+  if (sd < 0) return ["stone", band(0.34 + 0.12 * (h(c, x, y, 56) - 0.5), 6)];
+  return grassCell(c, x, y);
+}
+function rockCell(c: Ctx, x: number, y: number, u: number, v: number, mask: number): readonly [string, number] {
+  const X = x / c.k;
+  const Y = y / c.k;
+  const g = grassCell(c, x, y);
+  const n0 = pfbm(X, Y, 8, 61, 3);
+  const jit = (pfbm(X, Y, 8, 62, 2) - 0.5) * 0.12;
+  const rd = -holes(mask, u, v) + jit;
+  if (rd >= 0) {
+    if (-holes(mask, u - 0.08, v - 0.1) < 0 && g[0] === "grass") return [g[0], Math.max(g[1] - 2, 0)];
+    return g;
+  }
+  const face = -holes(mask, u, v + 0.16) + jit >= 0;
+  const fL = 0.3 + 0.1 * (h(c, x, Math.floor(Y / 3), 65) - 0.5) - 0.1 * (h(c, x, 0, 66) > 0.6 ? 1 : 0) + 0.12 * (n0 - 0.5);
+  const crack = Math.abs(pv(X, Y, 4, 64) - 0.5) < 0.03;
+  const tL = 0.56 + 0.3 * (n0 - 0.5) + 3 * (n0 - pfbm(X + 1, Y + 1, 8, 61, 3)) + 0.08 * (h(c, x, y, 63) - 0.5) - (crack ? 0.28 : 0) - (rd > -0.06 ? 0.2 : 0);
+  if (face) return ["stone", band(fL, 6)];
+  return ["stone", band(tL, 6)];
+}
+function bloomCell(c: Ctx, x: number, y: number): readonly [string, number] {
+  const X = x / c.k;
+  const Y = y / c.k;
+  const bi = mod(Math.floor(X / 4), 8);
+  const bj = mod(Math.floor(Y / 4), 8);
+  const dx = Math.floor(X) - Math.floor(X / 4) * 4 - 1 - Math.floor(h(c, bi, bj, 72) * 2);
+  const dy = Math.floor(Y) - Math.floor(Y / 4) * 4 - 1 - Math.floor(h(c, bi, bj, 73) * 2);
+  const on = h(c, bi, bj, 71) > 0.1 + 0.7 * pfbm(bi * 4 + 2, bj * 4 + 2, 16, 74, 2) - 0.25 && dx >= 0 && dx <= 1;
+  const petal = on && dy >= 0 && dy <= 1;
+  const leaf = 0.36 + 0.2 * (pfbm(X, Y, 16, 3, 3) - 0.5) + 0.14 * (h(c, x, y, 5) - 0.5) - (on && dy === 2 ? 0.12 : 0);
+  if (petal) return ["petal_pink", 2 - dx - dy];
+  return ["grass", band(leaf, 8)];
+}
 export const blobMask = (mask: number): number => {
   let m = mask;
   for (let i = 0; i < CORNERS.length; i++) {
@@ -172,15 +221,18 @@ export function edgeTile(kind: EdgeKind, mask: number, T: Tile, f = 0, seed = 0,
     throw new Error(`art-bake: edge mask ${mask} is not a BLOB47 mask`);
   }
   if (!Number.isInteger(frames) || frames < 2 || frames > 8 || !Number.isInteger(f) || f < 0 || f >= frames) {
-    throw new Error(`art-bake: water frame ${f} of ${frames}`);
+    throw new Error(`art-bake: water frame ${f} of ${frames} (need 2-8 frames, frame 0 to frames - 1)`);
   }
   if (kind === "path") return draw(T, seed, (c, x, y, u, v) => pathCell(c, x, y, u, v, mask), frames);
+  if (kind === "stone") return draw(T, seed, (c, x, y, u, v) => stoneCell(c, x, y, u, v, mask));
+  if (kind === "rock") return draw(T, seed, (c, x, y, u, v) => rockCell(c, x, y, u, v, mask));
   return draw(T, seed, (c, x, y, u, v) => pondCell(c, x, y, u, v, mask, f), frames);
 }
 export function plainTile(kind: Plain, T: Tile, f = 0, seed = 0): TileArt {
   if (kind === "path") return edgeTile("path", 255, T, 0, seed);
   if (kind === "pond") return edgeTile("pond", 255, T, f, seed);
   if (kind === "bank") return draw(T, seed, (c, x, y) => ["bank", band(bankL(c, x, y, 9), 5)]);
+  if (kind === "bloom") return draw(T, seed, (c, x, y) => bloomCell(c, x, y));
   const art = draw(T, seed, (c, x, y) => grassCell(c, x, y));
   if (kind === "flowers") {
     flowers(art, { T, seed, k: T / 32, n: 2 });
