@@ -1,0 +1,7 @@
+ tests/tools/art2-cleric-neck.test.ts |  89 +++++++++++++++++++++++++++++++++++
+ tests/tools/art2b2-folk.test.ts      |   4 +-
+ tests/tools/art2b3-wolf.test.ts      |   2 +-
+ tools/art-bake/pack-manifest.json    |   6 +--
+ tools/art-bake/pack/cleric-32.png    | Bin 726 -> 704 bytes
+ tools/art-bake/recipes/folk.ts       |   3 +-
+ 6 files changed, 96 insertions(+), 8 deletions(-)
