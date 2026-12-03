@@ -1,0 +1,21 @@
+{
+ "wolf": {
+  "sheet": "a36b5b5d6863264d67aef867ca744dd0a7eea91ef456d2aa3be9fabeb1472946",
+  "views": [
+   "5a216457633394ec7a5bf877e3939963046a131ec9f966877820f0515153926b",
+   "03619e1f43ed950f4cd7d1e3932e52d9edd5c9b32842f931d265c35fcdcf6367",
+   "7bd9ef6aebb7f9bb064fdb96b0379ab8fd582039b30bd03613775ea3fdd152b4"
+  ],
+  "colours": 8,
+  "front_px": 238,
+  "side_px": 364
+ },
+ "folk": {
+  "knight": "93eb7bb28189705e92d6adcba9c4258bfd710e1e26173dee6bee40b18e24b7ff",
+  "archer": "503db9995bb46f1bd6b9a4c09f603877f0adb35475eea3f2d6d9c0af3aa398a7",
+  "cleric": "3dafab77e6a4d4af2e9590d65535326c4f079802475b725c65caad52c35d4e89",
+  "villager": "ea81bc2491739d6f1f26c63eb734a295c03e61e4d4fed56d0c7bba1a0667798f",
+  "merchant": "a92331b74fb3bf7812bf491234df839c8f34fe3c4f4460d569d77d3fbdaa89c5"
+ },
+ "silhouettes6": "22a49dce1251ad6111f2199474cbcc18b450bcd2825a7be96c5824ce1ccbabc5"
+}
