@@ -1,0 +1,11 @@
+cca83c34d44ace9ea78a48037791131b9712165b0b9ec6650a6024c34d2c8c2d  ./plants-art2b2.py
+0e851cded57ec3c997a2027ad1d4d4ea32bc9293d7cf67715c1f77dbbd216333  ./ref/expected/archer-32.png
+89fe7447c7220054715ec4d5efbd395c22224562115d42b11eb64a8d58179a91  ./ref/expected/cleric-32.png
+5e58d5ee57eded9c3bff406a6d957318616e81378fcc7b33f369e4ba3becb888  ./ref/expected/knight-32.png
+4663734b6b11701816725b8dc82b88e6c50b93210e32307c6bf2d263356b6a07  ./ref/expected/merchant-32.png
+cf1586953d7928f3ee0fa2250406bd67783212c0f4dd13fde3fb793f3bb3ce6c  ./ref/expected/ref-art2b2.json
+873419a45be8fabf586a2a26d7f99a6e24aeb4afea22f3a6c1ffe3077ef4401b  ./ref/expected/silhouettes-32.png
+227e1b6fc83cd64c726e60beebb3561d0583877d59aa480532b5a18b4962e0e8  ./ref/expected/villager-32.png
+89524d87fb6c0433ae4dacc3f14648ede9516704b54e354a202fcec208a106b9  ./ref/ref-art2b2.py
+f483ce8262dc6c5947fd43cdcf5a1c076a5d771825bbceb0d12ef9dff731c5a0  ./tests/tools/art2-pack.test.ts
+0f77539ccc2b2f1f1c4237147d200984322d5947f9b6a87d689f06d50615ab6f  ./tests/tools/art2b2-folk.test.ts

@@ -1,0 +1,63 @@
+{
+ "cell": [
+  36,
+  48
+ ],
+ "foot": [
+  18,
+  46
+ ],
+ "units": {
+  "knight": {
+   "sheet": "93eb7bb28189705e92d6adcba9c4258bfd710e1e26173dee6bee40b18e24b7ff",
+   "views": [
+    "7b31089e679e19d729e536d4ffda445e8dc71cc021af43af940ffa09b0d44f94",
+    "6ea977ab582dd4a6628c31ab4283e8fdf198e1d27cb056add3a84c7921453e7c",
+    "00820237b9a1a2cd5b84b705415eb38e8ca0ede3db0ca9171f44bd6b71032063"
+   ],
+   "colours": 12,
+   "front_px": 666
+  },
+  "archer": {
+   "sheet": "503db9995bb46f1bd6b9a4c09f603877f0adb35475eea3f2d6d9c0af3aa398a7",
+   "views": [
+    "4f3b39b4d71d6ed077193546661093d2ac1263c258590db34df524752f041ad9",
+    "be4d1723c794d0d87d6685508815d6646e26f5d7615ba066c3f9c78d166257ca",
+    "415efd2a3ec311fc714b26fdd17b158519c48784492619c4b96a4e1157b721ac"
+   ],
+   "colours": 16,
+   "front_px": 638
+  },
+  "cleric": {
+   "sheet": "3dafab77e6a4d4af2e9590d65535326c4f079802475b725c65caad52c35d4e89",
+   "views": [
+    "a8e9233b735ff2770b3e336e572c956145f6b0209ac84fc96ae5aaa0d90a618b",
+    "c02c310e19f06ff786de65dc336d72cf2554fd4bc8bfc7178edeb93a18fd65bd",
+    "66c66134d87bddad7c45593024720161688220ee8c5ee2a5c55a6fcd029ff89a"
+   ],
+   "colours": 15,
+   "front_px": 754
+  },
+  "villager": {
+   "sheet": "ea81bc2491739d6f1f26c63eb734a295c03e61e4d4fed56d0c7bba1a0667798f",
+   "views": [
+    "781064d2ffea1199fa6753f8a9c4262ec1af0e687d02d6f3d85202c3a4b2719f",
+    "1468f766154ac6b7ebc8ec84f4f09b524a66e5c028c75d76e755307cbcb2eb57",
+    "7691e8af1af9a866be2611c8b9a4d3b4da89dfaae14ed4f9682855411447faa1"
+   ],
+   "colours": 16,
+   "front_px": 584
+  },
+  "merchant": {
+   "sheet": "a92331b74fb3bf7812bf491234df839c8f34fe3c4f4460d569d77d3fbdaa89c5",
+   "views": [
+    "1647701966b2726481833a268b32e429801f8cf71ae9967ae9e791c51b43a47d",
+    "daf867654d97a2c2ea63d5b26778044f346c77d3d30c4d29c5206f425c362d07",
+    "c77c9f555eee3053f8f7c8c2b09ee2c4f743063030ba7411798c502bcf5061b8"
+   ],
+   "colours": 16,
+   "front_px": 688
+  }
+ },
+ "silhouettes": "dcb628f708773a57c1b20d9a5d7b082414914182b8f751edddfdd387f56dd1c1"
+}
