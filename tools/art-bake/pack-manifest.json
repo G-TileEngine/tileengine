@@ -4,7 +4,7 @@
  "layout": "v1: terrain, variant, mask, frame",
  "script": {
   "file": "tools/art-bake/pack.ts",
-  "sha256": "6114a6db6ea5db69021c6fb9d0c136e3d71c4fe8b83afad6c0415c55321c0d1d"
+  "sha256": "3fc54d0d4e9936330ac7afe93e5c8694d5cdc26c3093d83c6c3e3a97ab376ff7"
  },
  "assets": [
   {
@@ -2087,6 +2087,326 @@
    ],
    "pngSha256": "4e35d3f410735c075f808c299ad7ca8308f9cab6a734b3e072f3abfa7110a89c",
    "bytes": 1173
+  },
+  {
+   "file": "pack/knight-32.png",
+   "kind": "sprite",
+   "recipe": "body",
+   "name": "knight",
+   "from": "knight5 (ART1d3)",
+   "w": 108,
+   "h": 48,
+   "rgbaSha256": "93eb7bb28189705e92d6adcba9c4258bfd710e1e26173dee6bee40b18e24b7ff",
+   "tile": {
+    "w": 36,
+    "h": 48
+   },
+   "grid": {
+    "columns": 3,
+    "rows": 1
+   },
+   "anchor": {
+    "x": 18,
+    "y": 46,
+    "units": "px"
+   },
+   "clips": [
+    {
+     "name": "idle-down",
+     "frames": [
+      0
+     ],
+     "ms": [
+      150
+     ]
+    },
+    {
+     "name": "idle-up",
+     "frames": [
+      1
+     ],
+     "ms": [
+      150
+     ]
+    },
+    {
+     "name": "idle-right",
+     "frames": [
+      2
+     ],
+     "ms": [
+      150
+     ]
+    }
+   ],
+   "noMirror": true,
+   "shadow": [
+    [
+     "e",
+     0,
+     -0.3,
+     7,
+     2.4
+    ]
+   ],
+   "pngSha256": "1bf1c2e496c69de7a7de39da031b8201dd13cded20b45a6db522a16cad21eb21",
+   "bytes": 792
+  },
+  {
+   "file": "pack/archer-32.png",
+   "kind": "sprite",
+   "recipe": "body",
+   "name": "archer",
+   "from": "new (UX)",
+   "w": 108,
+   "h": 48,
+   "rgbaSha256": "503db9995bb46f1bd6b9a4c09f603877f0adb35475eea3f2d6d9c0af3aa398a7",
+   "tile": {
+    "w": 36,
+    "h": 48
+   },
+   "grid": {
+    "columns": 3,
+    "rows": 1
+   },
+   "anchor": {
+    "x": 18,
+    "y": 46,
+    "units": "px"
+   },
+   "clips": [
+    {
+     "name": "idle-down",
+     "frames": [
+      0
+     ],
+     "ms": [
+      150
+     ]
+    },
+    {
+     "name": "idle-up",
+     "frames": [
+      1
+     ],
+     "ms": [
+      150
+     ]
+    },
+    {
+     "name": "idle-right",
+     "frames": [
+      2
+     ],
+     "ms": [
+      150
+     ]
+    }
+   ],
+   "noMirror": true,
+   "shadow": [
+    [
+     "e",
+     0,
+     -0.3,
+     7,
+     2.4
+    ]
+   ],
+   "pngSha256": "d4fdf294e7d92830b3617a4d1bd9f01fd46fb5bac9743adb026d8f362af44356",
+   "bytes": 943
+  },
+  {
+   "file": "pack/cleric-32.png",
+   "kind": "sprite",
+   "recipe": "body",
+   "name": "cleric",
+   "from": "new (UX)",
+   "w": 108,
+   "h": 48,
+   "rgbaSha256": "3dafab77e6a4d4af2e9590d65535326c4f079802475b725c65caad52c35d4e89",
+   "tile": {
+    "w": 36,
+    "h": 48
+   },
+   "grid": {
+    "columns": 3,
+    "rows": 1
+   },
+   "anchor": {
+    "x": 18,
+    "y": 46,
+    "units": "px"
+   },
+   "clips": [
+    {
+     "name": "idle-down",
+     "frames": [
+      0
+     ],
+     "ms": [
+      150
+     ]
+    },
+    {
+     "name": "idle-up",
+     "frames": [
+      1
+     ],
+     "ms": [
+      150
+     ]
+    },
+    {
+     "name": "idle-right",
+     "frames": [
+      2
+     ],
+     "ms": [
+      150
+     ]
+    }
+   ],
+   "noMirror": true,
+   "shadow": [
+    [
+     "e",
+     0,
+     -0.3,
+     7,
+     2.4
+    ]
+   ],
+   "pngSha256": "b4538797826a9b5e95eeb1ac4960b0a580445d5f522541a043de9a108a5bbe5e",
+   "bytes": 726
+  },
+  {
+   "file": "pack/villager-32.png",
+   "kind": "sprite",
+   "recipe": "body",
+   "name": "villager",
+   "from": "boy (ART1d3)",
+   "w": 108,
+   "h": 48,
+   "rgbaSha256": "ea81bc2491739d6f1f26c63eb734a295c03e61e4d4fed56d0c7bba1a0667798f",
+   "tile": {
+    "w": 36,
+    "h": 48
+   },
+   "grid": {
+    "columns": 3,
+    "rows": 1
+   },
+   "anchor": {
+    "x": 18,
+    "y": 46,
+    "units": "px"
+   },
+   "clips": [
+    {
+     "name": "idle-down",
+     "frames": [
+      0
+     ],
+     "ms": [
+      150
+     ]
+    },
+    {
+     "name": "idle-up",
+     "frames": [
+      1
+     ],
+     "ms": [
+      150
+     ]
+    },
+    {
+     "name": "idle-right",
+     "frames": [
+      2
+     ],
+     "ms": [
+      150
+     ]
+    }
+   ],
+   "noMirror": false,
+   "shadow": [
+    [
+     "e",
+     0,
+     -0.3,
+     7,
+     2.4
+    ]
+   ],
+   "pngSha256": "8653b9b592ed9202ce64124264257c4da9aedf34f6ca63e83adc3f500c4ebc9b",
+   "bytes": 769
+  },
+  {
+   "file": "pack/merchant-32.png",
+   "kind": "sprite",
+   "recipe": "body",
+   "name": "merchant",
+   "from": "farmer (ART1d3)",
+   "w": 108,
+   "h": 48,
+   "rgbaSha256": "a92331b74fb3bf7812bf491234df839c8f34fe3c4f4460d569d77d3fbdaa89c5",
+   "tile": {
+    "w": 36,
+    "h": 48
+   },
+   "grid": {
+    "columns": 3,
+    "rows": 1
+   },
+   "anchor": {
+    "x": 18,
+    "y": 46,
+    "units": "px"
+   },
+   "clips": [
+    {
+     "name": "idle-down",
+     "frames": [
+      0
+     ],
+     "ms": [
+      150
+     ]
+    },
+    {
+     "name": "idle-up",
+     "frames": [
+      1
+     ],
+     "ms": [
+      150
+     ]
+    },
+    {
+     "name": "idle-right",
+     "frames": [
+      2
+     ],
+     "ms": [
+      150
+     ]
+    }
+   ],
+   "noMirror": false,
+   "shadow": [
+    [
+     "e",
+     0,
+     -0.3,
+     7,
+     2.4
+    ]
+   ],
+   "pngSha256": "f312807f0567d90ba9098280b80e2eece35a84e12f9f86ca47714fd6e43fd6e1",
+   "bytes": 830
   }
  ]
 }

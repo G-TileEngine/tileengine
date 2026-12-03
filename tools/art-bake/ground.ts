@@ -223,6 +223,9 @@ export function edgeTile(kind: EdgeKind, mask: number, T: Tile, f = 0, seed = 0,
   if (!Number.isInteger(frames) || frames < 2 || frames > 8 || !Number.isInteger(f) || f < 0 || f >= frames) {
     throw new Error(`art-bake: water frame ${f} of ${frames} (need 2-8 frames, frame 0 to frames - 1)`);
   }
+  if (kind !== "pond" && f !== 0) {
+    throw new Error(`art-bake: ${kind} edges have one frame, not frame ${f}`);
+  }
   if (kind === "path") return draw(T, seed, (c, x, y, u, v) => pathCell(c, x, y, u, v, mask), frames);
   if (kind === "stone") return draw(T, seed, (c, x, y, u, v) => stoneCell(c, x, y, u, v, mask));
   if (kind === "rock") return draw(T, seed, (c, x, y, u, v) => rockCell(c, x, y, u, v, mask));

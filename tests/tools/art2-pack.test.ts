@@ -89,7 +89,7 @@ test("the 8 water frames match the ref, frame 0 is ART1e's still, and 2 frames s
 });
 
 test("the objects are the two village oaks and the red house, pixel for pixel the ART1 bakes, anchored at the foot", () => {
-  const rows = buildPack().rows.slice(1) as SpriteRow[];
+  const rows = buildPack().rows.slice(1, 4) as SpriteRow[];
   assert.deepEqual(rows.map((r) => [r.file, r.name, r.recipe, r.w, r.h, r.rgbaSha256]), OBJECTS.map((o) => [o.file, o.name, o.recipe, o.w, o.h, o.sha]));
   assert.deepEqual(rows.map((r) => [r.kind, r.anchor, r.k]), [["sprite", { x: 25, y: 66, units: "px" }, 1.08], ["sprite", { x: 23, y: 61, units: "px" }, 1.08], ["sprite", { x: 40, y: 58, units: "px" }, 1]]);
   assert.deepEqual(at(rows, 2).shadow, [["p", [[35, -46], [41, -42], [41, 4], [-26, 4], [-30, 2], [35, 2]]]]);
@@ -107,7 +107,7 @@ test("the committed PNGs are the master copy: each decodes to the rebuilt pixels
   assert.equal(manifest, packManifest(rows, pngs));
   const parsed = JSON.parse(manifest) as { script: { sha256: string }; assets: { file: string; pngSha256: string; bytes: number }[] };
   assert.equal(parsed.script.sha256, sha(readFileSync(new URL("pack.ts", DIR))));
-  assert.deepEqual(parsed.assets.map((a) => a.file), ["pack/ground-32.png", ...OBJECTS.map((o) => o.file)]);
+  assert.deepEqual(parsed.assets.slice(0, 4).map((a) => a.file), ["pack/ground-32.png", ...OBJECTS.map((o) => o.file)]);
 });
 
 test("edge tiles name the bad mask or frame, and the paint ramps name the bad key (ART1e carry)", () => {
