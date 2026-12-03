@@ -1,0 +1,13 @@
+ tests/tools/art2-pack.test.ts       |   4 +-
+ tests/tools/art2b2-folk.test.ts     | 112 +++++++++++++
+ tools/art-bake/body.ts              | 198 ++++++++++++++++++++++
+ tools/art-bake/ground.ts            |   3 +
+ tools/art-bake/pack-manifest.json   | 322 +++++++++++++++++++++++++++++++++++-
+ tools/art-bake/pack.ts              |  20 ++-
+ tools/art-bake/pack/archer-32.png   | Bin 0 -> 943 bytes
+ tools/art-bake/pack/cleric-32.png   | Bin 0 -> 726 bytes
+ tools/art-bake/pack/knight-32.png   | Bin 0 -> 792 bytes
+ tools/art-bake/pack/merchant-32.png | Bin 0 -> 830 bytes
+ tools/art-bake/pack/villager-32.png | Bin 0 -> 769 bytes
+ tools/art-bake/recipes/folk.ts      |  59 +++++++
+ 12 files changed, 714 insertions(+), 4 deletions(-)

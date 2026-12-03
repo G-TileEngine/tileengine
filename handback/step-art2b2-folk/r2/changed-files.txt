@@ -1,0 +1,12 @@
+M	tests/tools/art2-pack.test.ts
+A	tests/tools/art2b2-folk.test.ts
+A	tools/art-bake/body.ts
+M	tools/art-bake/ground.ts
+M	tools/art-bake/pack-manifest.json
+M	tools/art-bake/pack.ts
+A	tools/art-bake/pack/archer-32.png
+A	tools/art-bake/pack/cleric-32.png
+A	tools/art-bake/pack/knight-32.png
+A	tools/art-bake/pack/merchant-32.png
+A	tools/art-bake/pack/villager-32.png
+A	tools/art-bake/recipes/folk.ts

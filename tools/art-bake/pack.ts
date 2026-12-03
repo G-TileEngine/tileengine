@@ -4,21 +4,25 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bakeOne } from "./bake.ts";
 import { at } from "./blocks.ts";
+import { CELL, unitSheet, VIEWS } from "./body.ts";
 import { BLOB47, edgeTile, plainTile, tileRgba, type TileArt } from "./ground.ts";
 import { encodePng } from "./png.ts";
+import { FOLK } from "./recipes/folk.ts";
 import { oak } from "./recipes/oak.ts";
 import { colourise, type Made, type Shadow, type Tile } from "./sprite.ts";
 export const PACK_TILE: Tile = 32;
 export const COLUMNS = 16;
 export const WATER_FRAMES = 8;
 export const WATER_MS = 150;
+export const IDLE_MS = 150;
 export type Terrain = { readonly name: string; readonly logic: string; readonly offset: number; readonly variants: readonly string[]; readonly masks: readonly number[]; readonly frames: number };
 export type Clip = { readonly name: string; readonly frames: readonly number[]; readonly ms: readonly number[] };
 export type TileProp = { readonly logic: string; readonly anim?: string };
 export type PackImage = { readonly file: string; readonly w: number; readonly h: number; readonly rgba: Uint8Array };
 export type TilesetRow = { readonly file: string; readonly kind: "tileset"; readonly w: number; readonly h: number; readonly rgbaSha256: string; readonly tile: { readonly w: number; readonly h: number }; readonly grid: { readonly columns: number; readonly rows: number }; readonly terrains: readonly Terrain[]; readonly tileProps: Readonly<Record<string, TileProp>>; readonly clips: readonly Clip[] };
 export type SpriteRow = { readonly file: string; readonly kind: "sprite"; readonly name: string; readonly recipe: string; readonly w: number; readonly h: number; readonly rgbaSha256: string; readonly anchor: { readonly x: number; readonly y: number; readonly units: "px" }; readonly k: number; readonly shadow: readonly Shadow[] };
-export type Row = TilesetRow | SpriteRow;
+export type UnitRow = { readonly file: string; readonly kind: "sprite"; readonly name: string; readonly recipe: "body"; readonly from: string; readonly w: number; readonly h: number; readonly rgbaSha256: string; readonly tile: { readonly w: number; readonly h: number }; readonly grid: { readonly columns: number; readonly rows: number }; readonly anchor: { readonly x: number; readonly y: number; readonly units: "px" }; readonly clips: readonly Clip[]; readonly noMirror: boolean; readonly shadow: readonly Shadow[] };
+export type Row = TilesetRow | SpriteRow | UnitRow;
 export type Pack = { readonly images: readonly PackImage[]; readonly rows: readonly Row[] };
 const sha = (data: Uint8Array): string => createHash("sha256").update(data).digest("hex");
 function paint(t: Terrain, variant: string, mask: number, f: number): TileArt {
@@ -86,6 +90,16 @@ function spriteOf(name: string, recipe: string, made: Made): { readonly image: P
     row: { file, kind: "sprite", name, recipe, w: sprite.w, h: sprite.h, rgbaSha256: sha(rgba), anchor: { x: sprite.foot[0], y: sprite.foot[1], units: "px" }, k: made.k, shadow: made.shadow },
   };
 }
+function unitOf(u: (typeof FOLK)[number]): { readonly image: PackImage; readonly row: UnitRow } {
+  const sheet = unitSheet(u);
+  const file = `pack/${u.name}-${PACK_TILE}.png`;
+  const clips = (["down", "up", "right"] as const).map((facing, i) => ({ name: `idle-${facing}`, frames: [i], ms: [IDLE_MS] }));
+  const row: UnitRow = {
+    file, kind: "sprite", recipe: "body", name: u.name, from: u.from, w: sheet.w, h: sheet.h, rgbaSha256: sha(sheet.rgba), tile: { w: CELL.w, h: CELL.h }, grid: { columns: VIEWS.length, rows: 1 },
+    anchor: { x: CELL.foot[0], y: CELL.foot[1], units: "px" }, clips, noMirror: u.noMirror, shadow: [["e", 0, -0.3, 7, 2.4]],
+  };
+  return { image: { file, w: sheet.w, h: sheet.h, rgba: sheet.rgba }, row };
+}
 export function buildPack(): Pack {
   const ground = groundSheet();
   const images: PackImage[] = [ground.image];
@@ -95,6 +109,10 @@ export function buildPack(): Pack {
   const red = spriteOf("house-red", "house-red", bakeOne("house-red", PACK_TILE));
   images.push(oak400.image, oak417.image, red.image);
   rows.push(oak400.row, oak417.row, red.row);
+  for (const unit of FOLK.map((one) => unitOf(one))) {
+    images.push(unit.image);
+    rows.push(unit.row);
+  }
   return { images, rows };
 }
 export function packManifest(rows: readonly Row[], pngs: readonly Buffer[]): string {
