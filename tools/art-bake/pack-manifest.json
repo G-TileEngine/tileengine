@@ -12,7 +12,7 @@
    "kind": "tileset",
    "w": 512,
    "h": 1056,
-   "rgbaSha256": "3636f31bbf044ff10295cf854818ed988dc498c8d87f82a0d2a5d507f3ba9b89",
+   "rgbaSha256": "47a49aa1256d80c9b7b72eed07f290074a6ea38bc6517aba843969284c5a9162",
    "tile": {
     "w": 32,
     "h": 32
@@ -1985,8 +1985,8 @@
      ]
     }
    ],
-   "pngSha256": "ce5672570095de2200552576acb8a8816f14f7c3984bd4ad043f92d21da947ba",
-   "bytes": 68498
+   "pngSha256": "1acb525986a436a3915843ea27c6e9a55d4b1bab1acde3c5f0acfa31b85baa94",
+   "bytes": 66398
   },
   {
    "file": "pack/oak-400-32.png",
@@ -1995,7 +1995,7 @@
    "recipe": "oak",
    "w": 50,
    "h": 69,
-   "rgbaSha256": "43850bb1e76b65b7f2e645f3bb401a310b68e8710151db3fc056a53406fd55b0",
+   "rgbaSha256": "7b9560664ebf9ff00727fdb7ed1bfd0d0014f148176bd61a2c394c760832b9c4",
    "anchor": {
     "x": 25,
     "y": 66,
@@ -2011,8 +2011,8 @@
      8
     ]
    ],
-   "pngSha256": "232b222a3db18fc4e36860a93e21aa9b69d28bc30d40237035473f293eafbc19",
-   "bytes": 861
+   "pngSha256": "07aac8f7785725367c9e9f0c2b5d99a7648728c482c3957ae12ff4c3196f3140",
+   "bytes": 585
   },
   {
    "file": "pack/oak-417-32.png",
@@ -2021,7 +2021,7 @@
    "recipe": "oak",
    "w": 46,
    "h": 64,
-   "rgbaSha256": "55cce1345673e4da53be1233c2ee59e4abedd2badbdeb7cd30c39a4365cabf93",
+   "rgbaSha256": "48af965adc9d17b94c29ac98932c89703216b24ed0ca141287bf6ebb8d18e2be",
    "anchor": {
     "x": 23,
     "y": 61,
@@ -2037,8 +2037,8 @@
      7.36
     ]
    ],
-   "pngSha256": "864da076217222007d4634fd6b319c8acb31df309cd1e0d230be3238c40bfb11",
-   "bytes": 782
+   "pngSha256": "fdf4ea322976111f686abc0a10d65de279b43f380b5ec3cef6341707b4f8776d",
+   "bytes": 512
   },
   {
    "file": "pack/house-red-32.png",

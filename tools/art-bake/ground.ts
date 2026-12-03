@@ -177,33 +177,35 @@ function stoneCell(c: Ctx, x: number, y: number, u: number, v: number, mask: num
 function rockCell(c: Ctx, x: number, y: number, u: number, v: number, mask: number): readonly [string, number] {
   const X = x / c.k;
   const Y = y / c.k;
-  const g = grassCell(c, x, y);
-  const n0 = pfbm(X, Y, 8, 61, 3);
   const jit = (pfbm(X, Y, 8, 62, 2) - 0.5) * 0.12;
   const rd = -holes(mask, u, v) + jit;
-  if (rd >= 0) {
-    if (-holes(mask, u - 0.08, v - 0.1) < 0 && g[0] === "grass") return [g[0], Math.max(g[1] - 2, 0)];
-    return g;
-  }
-  const face = -holes(mask, u, v + 0.16) + jit >= 0;
-  const fL = 0.3 + 0.1 * (h(c, x, Math.floor(Y / 3), 65) - 0.5) - 0.1 * (h(c, x, 0, 66) > 0.6 ? 1 : 0) + 0.12 * (n0 - 0.5);
-  const crack = Math.abs(pv(X, Y, 4, 64) - 0.5) < 0.03;
-  const tL = 0.56 + 0.3 * (n0 - 0.5) + 3 * (n0 - pfbm(X + 1, Y + 1, 8, 61, 3)) + 0.08 * (h(c, x, y, 63) - 0.5) - (crack ? 0.28 : 0) - (rd > -0.06 ? 0.2 : 0);
-  if (face) return ["stone", band(fL, 6)];
-  return ["stone", band(tL, 6)];
+  if (rd >= 0) return grassCell(c, x, y);
+  const out = (dx: number, dy: number): boolean => -holes(mask, u + dx / c.T, v + dy / c.T) + (pfbm(X + dx / c.k, Y + dy / c.k, 8, 62, 2) - 0.5) * 0.12 >= 0;
+  if (out(1, 0) || out(-1, 0) || out(0, 1) || out(0, -1)) return ["stone", 0];
+  const crack = Math.abs(pv(X, Y, 4, 64) - 0.5) < 0.03 && pv(X, Y, 8, 67) > 0.45;
+  if (crack) return ["stone", 1];
+  if (pfbm(X, Y, 8, 66, 2) > 0.72) return ["stone", 4];
+  return ["stone", 3];
 }
+const bud = (c: Ctx, x: number, y: number, r: number): boolean => {
+  const v = h(c, x, y, 71);
+  let top = true;
+  for (let j = -r; j <= r; j++) {
+    for (let i = -r; i <= r; i++) top = top && (i === 0 && j === 0 ? true : h(c, wrap(c, x + i), wrap(c, y + j), 71) < v);
+  }
+  return top;
+};
+const flower = (c: Ctx, x: number, y: number): boolean => h(c, x, y, 71) > 1.3 - 1.4 * pfbm(x / c.k, y / c.k, 16, 70, 2) && bud(c, x, y, 1);
+const free = (c: Ctx, x: number, y: number, dx: number, dy: number): boolean => !flower(c, wrap(c, x + dx), wrap(c, y + dy)) && !flower(c, wrap(c, x + dy), wrap(c, y + dx)) && !flower(c, wrap(c, x - dy), wrap(c, y - dx));
 function bloomCell(c: Ctx, x: number, y: number): readonly [string, number] {
-  const X = x / c.k;
-  const Y = y / c.k;
-  const bi = mod(Math.floor(X / 4), 8);
-  const bj = mod(Math.floor(Y / 4), 8);
-  const dx = Math.floor(X) - Math.floor(X / 4) * 4 - 1 - Math.floor(h(c, bi, bj, 72) * 2);
-  const dy = Math.floor(Y) - Math.floor(Y / 4) * 4 - 1 - Math.floor(h(c, bi, bj, 73) * 2);
-  const on = h(c, bi, bj, 71) > 0.1 + 0.7 * pfbm(bi * 4 + 2, bj * 4 + 2, 16, 74, 2) - 0.25 && dx >= 0 && dx <= 1;
-  const petal = on && dy >= 0 && dy <= 1;
-  const leaf = 0.36 + 0.2 * (pfbm(X, Y, 16, 3, 3) - 0.5) + 0.14 * (h(c, x, y, 5) - 0.5) - (on && dy === 2 ? 0.12 : 0);
-  if (petal) return ["petal_pink", 2 - dx - dy];
-  return ["grass", band(leaf, 8)];
+  const g = grassCell(c, x, y);
+  if (g[0] !== "grass") return g;
+  if (flower(c, x, y)) return ["petal_pink", h(c, x, y, 75) > 0.75 ? 2 : 1];
+  const l = wrap(c, x - 1);
+  const u = wrap(c, y - 1);
+  if (flower(c, l, y) && bud(c, l, y, 2) && h(c, l, y, 74) > 0.6 && free(c, x, y, 1, 0)) return ["petal_pink", 1];
+  if (flower(c, x, u) && bud(c, x, u, 2) && h(c, x, u, 74) < 0.3 && free(c, x, y, 0, 1)) return ["petal_pink", 1];
+  return g;
 }
 export const blobMask = (mask: number): number => {
   let m = mask;

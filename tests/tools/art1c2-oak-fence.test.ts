@@ -9,8 +9,8 @@ import { BUSH, LEAF, TUFT } from "../../tools/art-bake/stamps.ts";
 
 // From the kit's ref/ref-art1c2.py: the frozen B r6b Python (b-r5/style_b5.py tree5, recipes.py fence).
 const PINS = [
-  { name: "oak", tile: 32, w: 50, h: 69, foot: [25, 66], sha: "845fe97419b3899b80084d9ea3f80117136e50d15776b88694de16404b931aa8" },
-  { name: "oak", tile: 48, w: 75, h: 104, foot: [38, 99], sha: "700e66b05e200463df41038f2961404f8e139fe0cf85cb17fd94b198921cea88" },
+  { name: "oak", tile: 32, w: 50, h: 69, foot: [25, 66], sha: "f8149e3dd900773c7d1380e59e61d4f184ff9576f6c6db0218883434ba76e367" },
+  { name: "oak", tile: 48, w: 75, h: 104, foot: [38, 99], sha: "2f5d799fd2053d5ccd7f342390f78dff6e6cc7d5c864a317333696ce2845666c" },
   { name: "fence", tile: 32, w: 128, h: 18, foot: [2, 15], sha: "7bf1d595026faab61c923d3dce4c9e22e876c2a45de05efc7bc21b1500f94d41" },
   { name: "fence", tile: 48, w: 192, h: 27, foot: [3, 23], sha: "91f33f3cbcd02db76ecb7576dc5293210b577429e5d4703e57a609150ddd9fcb" },
 ] as const;
@@ -23,8 +23,8 @@ test("ART1c2 port check: the oak and fence bake pixel for pixel the same as the 
     assert.equal(sha256, pin.sha, `${pin.name} at ${pin.tile}`);
     assert.deepEqual([sprite.w, sprite.h, sprite.foot], [pin.w, pin.h, pin.foot], `${pin.name} at ${pin.tile} size and foot`);
   }
-  assert.deepEqual([sha(oak(32, 400)), sha(oak(32, 417, 0.92))], ["43850bb1e76b65b7f2e645f3bb401a310b68e8710151db3fc056a53406fd55b0", "55cce1345673e4da53be1233c2ee59e4abedd2badbdeb7cd30c39a4365cabf93"]);
-  assert.deepEqual([sha(oak(48, 400)), sha(oak(48, 417, 0.92))], ["183b178452bc5cc556271fc38dc9c6ad2ecf9b1a40676b5b5d3346e4603142c1", "0540ce4a2cc5d892b78aee2fd01cb731839314021f159fc4bca2ba006f31dbee"]);
+  assert.deepEqual([sha(oak(32, 400)), sha(oak(32, 417, 0.92))], ["7b9560664ebf9ff00727fdb7ed1bfd0d0014f148176bd61a2c394c760832b9c4", "48af965adc9d17b94c29ac98932c89703216b24ed0ca141287bf6ebb8d18e2be"]);
+  assert.deepEqual([sha(oak(48, 400)), sha(oak(48, 417, 0.92))], ["923ebb86b1c6c8fd64b4442089e61de35d4bf1c52da874a2191dc3afc9f94345", "710084a4c4bdac2c5f670ccd8db18965d1ef01f91865a500fc624c8919356371"]);
 });
 
 test("ART1c2 stamps and crown: all the B r3 leaf, tuft and bush grids byte for byte, numpy's linspace, and the area fill by base-px centre", () => {

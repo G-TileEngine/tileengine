@@ -1,0 +1,12 @@
+ tests/tools/art1b2-barrel-shadows.test.ts |   4 +-
+ tests/tools/art1c2-oak-fence.test.ts      |   8 +-
+ tests/tools/art2-pack.test.ts             |   6 +-
+ tests/tools/art2-terrain-look.test.ts     | 148 ++++++++++++++++++++++++++++++
+ tests/tools/art2b1-terrains.test.ts       |  24 +----
+ tools/art-bake/ground.ts                  |  48 +++++-----
+ tools/art-bake/pack-manifest.json         |  18 ++--
+ tools/art-bake/pack/ground-32.png         | Bin 68498 -> 66398 bytes
+ tools/art-bake/pack/oak-400-32.png        | Bin 861 -> 585 bytes
+ tools/art-bake/pack/oak-417-32.png        | Bin 782 -> 512 bytes
+ tools/art-bake/recipes/oak.ts             |  58 ++++--------
+ 11 files changed, 215 insertions(+), 99 deletions(-)
