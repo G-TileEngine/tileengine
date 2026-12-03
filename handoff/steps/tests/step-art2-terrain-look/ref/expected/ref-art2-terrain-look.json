@@ -1,0 +1,153 @@
+{
+ "tiles": {
+  "32": {
+   "stone47": "6fa4228820590154b27a4ac29ef187b50dc0b8f13149379fb6d4f7b44281d3be",
+   "rock47": "b00270cd1edf10e3be58522c01d38e336be76c27de35205edae2117b0b1ab39b",
+   "bloom": "e68487a5ed736ce14f70cd323e3b9ce275a19af51dfeb1f9ad44b55b2c9e8458",
+   "rock0": "41204a1bed569aa7aace69adcdb56e7b8f23e05fa035ffa5d1dcd3b9fefc629d",
+   "bloom_seed1": "7c273e99916a3f88c2741c23acb209187272079378d17f6d47c75a069dc7928c",
+   "stone_seed1": "ef8d75225e12a45d9f8b86102ee6b7b30645aa22955dd9b1c3cc49e405b7347d"
+  },
+  "48": {
+   "stone47": "3c4d8c9e1cbd2a1ca66043fc8facfd56b7c68b7d0b2bdf4a8be16e6e99c98eee",
+   "rock47": "2946f2a3e87273e95f7a9356a604bb78c1eee8510683ee0f0bd008a54d76cbdc",
+   "bloom": "015c729c90e83beaa51d17741889cd781640e268b9c83aac1e576425a68bdf14",
+   "rock0": "8198ac8d0030954c808104b6b1b76804fc0d4ae37973964a3fd4855a1d9111fb",
+   "bloom_seed1": "5ab1efff2ddc2b592d39ef8fe82fed4b40f6f4b1b599d65124fdba7ee2b67ec4",
+   "stone_seed1": "b6d16f5b1357ac2b784d39895d31bff8b959bd91c9113eb22f8c28aa55ca7c47"
+  }
+ },
+ "cells": 520,
+ "w": 512,
+ "h": 1056,
+ "sheet": "47a49aa1256d80c9b7b72eed07f290074a6ea38bc6517aba843969284c5a9162",
+ "art2a_rows": "e7408d70e555220d5403b1c659f21db192cdd379f8c17a8ab71799a7c9cc64e2",
+ "oaks": [
+  {
+   "name": "oak",
+   "tile": 32,
+   "w": 50,
+   "h": 69,
+   "foot": [
+    25,
+    66
+   ],
+   "k": 1.08,
+   "shadow": [
+    [
+     "e",
+     11.0,
+     -3.5,
+     16.5,
+     8.0
+    ]
+   ],
+   "sha256": "f8149e3dd900773c7d1380e59e61d4f184ff9576f6c6db0218883434ba76e367"
+  },
+  {
+   "name": "oak-400",
+   "tile": 32,
+   "w": 50,
+   "h": 69,
+   "foot": [
+    25,
+    66
+   ],
+   "k": 1.08,
+   "shadow": [
+    [
+     "e",
+     11.0,
+     -3.5,
+     16.5,
+     8.0
+    ]
+   ],
+   "sha256": "7b9560664ebf9ff00727fdb7ed1bfd0d0014f148176bd61a2c394c760832b9c4"
+  },
+  {
+   "name": "oak-417",
+   "tile": 32,
+   "w": 46,
+   "h": 64,
+   "foot": [
+    23,
+    61
+   ],
+   "k": 1.08,
+   "shadow": [
+    [
+     "e",
+     10.120000000000001,
+     -3.22,
+     15.180000000000001,
+     7.36
+    ]
+   ],
+   "sha256": "48af965adc9d17b94c29ac98932c89703216b24ed0ca141287bf6ebb8d18e2be"
+  },
+  {
+   "name": "oak",
+   "tile": 48,
+   "w": 75,
+   "h": 104,
+   "foot": [
+    38,
+    99
+   ],
+   "k": 1.62,
+   "shadow": [
+    [
+     "e",
+     11.0,
+     -3.5,
+     16.5,
+     8.0
+    ]
+   ],
+   "sha256": "2f5d799fd2053d5ccd7f342390f78dff6e6cc7d5c864a317333696ce2845666c"
+  },
+  {
+   "name": "oak-400",
+   "tile": 48,
+   "w": 75,
+   "h": 104,
+   "foot": [
+    38,
+    99
+   ],
+   "k": 1.62,
+   "shadow": [
+    [
+     "e",
+     11.0,
+     -3.5,
+     16.5,
+     8.0
+    ]
+   ],
+   "sha256": "923ebb86b1c6c8fd64b4442089e61de35d4bf1c52da874a2191dc3afc9f94345"
+  },
+  {
+   "name": "oak-417",
+   "tile": 48,
+   "w": 69,
+   "h": 96,
+   "foot": [
+    35,
+    91
+   ],
+   "k": 1.62,
+   "shadow": [
+    [
+     "e",
+     10.120000000000001,
+     -3.22,
+     15.180000000000001,
+     7.36
+    ]
+   ],
+   "sha256": "710084a4c4bdac2c5f670ccd8db18965d1ef01f91865a500fc624c8919356371"
+  }
+ ]
+}
