@@ -13,11 +13,11 @@ import { colourise } from "../../tools/art-bake/sprite.ts";
 const PINS: Readonly<Record<string, string>> = {
   knight: "93eb7bb28189705e92d6adcba9c4258bfd710e1e26173dee6bee40b18e24b7ff",
   archer: "503db9995bb46f1bd6b9a4c09f603877f0adb35475eea3f2d6d9c0af3aa398a7",
-  cleric: "3dafab77e6a4d4af2e9590d65535326c4f079802475b725c65caad52c35d4e89",
+  cleric: "e25a47b895a00d12d62dbe0d8e3ac4374f61400b012931b2733d2bd058298fa0",
   villager: "ea81bc2491739d6f1f26c63eb734a295c03e61e4d4fed56d0c7bba1a0667798f",
   merchant: "a92331b74fb3bf7812bf491234df839c8f34fe3c4f4460d569d77d3fbdaa89c5",
 };
-const SILHOUETTES = "dcb628f708773a57c1b20d9a5d7b082414914182b8f751edddfdd387f56dd1c1";
+const SILHOUETTES = "e837fcc0db6f00a68addc9c6b816f0ef03f925c33139c734a869f9640d5d9b4c";
 const sha = (data: Uint8Array): string => createHash("sha256").update(data).digest("hex");
 const mask = (u: Unit, view: (typeof VIEWS)[number]): boolean[] => Array.from(colourise(unitView(u, view)).filter((_v, i) => i % 4 === 3), (a) => a > 0);
 const rows = (m: readonly boolean[]): number[] => Array.from({ length: CELL.h }, (_v, y) => m.slice(y * CELL.w, (y + 1) * CELL.w).filter(Boolean).length);
