@@ -1,0 +1,9 @@
+M	tests/tools/art2b2-folk.test.ts
+A	tests/tools/art2b3-wolf.test.ts
+M	tools/art-bake/body.ts
+M	tools/art-bake/pack-manifest.json
+M	tools/art-bake/pack.ts
+A	tools/art-bake/pack/wolf-32.png
+A	tools/art-bake/quad.ts
+M	tools/art-bake/recipes/folk.ts
+A	tools/art-bake/recipes/wolf.ts

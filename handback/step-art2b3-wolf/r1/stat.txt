@@ -1,0 +1,10 @@
+ tests/tools/art2b2-folk.test.ts   |   4 +-
+ tests/tools/art2b3-wolf.test.ts   | 112 ++++++++++++++++++++++++++++++++++++++
+ tools/art-bake/body.ts            |  27 +++++----
+ tools/art-bake/pack-manifest.json |  66 +++++++++++++++++++++-
+ tools/art-bake/pack.ts            |   3 +-
+ tools/art-bake/pack/wolf-32.png   | Bin 0 -> 617 bytes
+ tools/art-bake/quad.ts            |  34 ++++++++++++
+ tools/art-bake/recipes/folk.ts    |  12 ++--
+ tools/art-bake/recipes/wolf.ts    |   8 +++
+ 9 files changed, 244 insertions(+), 22 deletions(-)
