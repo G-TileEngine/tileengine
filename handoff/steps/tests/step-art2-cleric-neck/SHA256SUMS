@@ -1,0 +1,9 @@
+a5ce79e77ad49682d4ca4f70579d15ca39448ab5bbd2c6c98b6c3f979a9be03d  plants-art2-cleric-neck.py
+4150360f79a0d20ea5673f7087e859113c2465ee00250bfda5c70f35602b4eb7  ref/expected/cleric-32.png
+8e5bee26869901d2a1c1d3d2ca15d3ddd31e1f527ce98e6715bbeea4e291f4b4  ref/expected/ref-art2-cleric-neck.json
+41e44e6fcdfee92ee8d517e56a6eb1ec6f90406e211c3295bcc253eeae992b9b  ref/expected/silhouettes-32.png
+5900406984acae0b7a425f48c9eda7aae3496081f3678ec2d39ffa53b456701c  ref/expected/silhouettes6-32.png
+68541b7bf960d2c0ced082c1c013a8a20ee1f10c04ea7e62fe371cb353a7cec0  ref/ref-art2-cleric-neck.py
+f4e3510a66714f81d4b623a05bd65a8ecd7836e2c27f0b3c6e49a748a4eda654  tests/tools/art2-cleric-neck.test.ts
+0dc07f43ffa3a64b3fa57de9fa04af7694bf8b14a555cf286a44c8310da964a0  tests/tools/art2b2-folk.test.ts
+c2ebc39eda7913e60cbbc7d1f32905a8040c9624ebbb4099d6c2e9f47cc82c19  tests/tools/art2b3-wolf.test.ts

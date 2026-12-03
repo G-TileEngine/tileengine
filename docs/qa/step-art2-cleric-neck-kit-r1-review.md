@@ -1,0 +1,35 @@
+# QA review: ART2 Cleric-neck kit r1 (r1b lock)
+
+Verdict: **OK TO SEND.** No must-fixes.
+
+This is the r1b lock of the r1 kit. The guide is still revision r1. Against the r1 lock, the guide differs on L10 only (the box path is gone; it cites UX look r2 by sha256 only). The paste differs only in the guide sha on L4. L1–2 of the paste are unchanged. origin/main was still `0d62cef9` (tree `e16c7cda`) at this review. Product on main still equals merge `c0081995`.
+
+Base `0d62cef9`. `git am` of the trial patch (sha256 `6584a1f8…de21`) on that base gives commit `5bc308ed`, tree `e113faa2`. Guide `docs/maker/steps/step-art2-cleric-neck.md` sha256 `5cdf3574…80aa`, 231 lines, no box path. Paste sha256 `72346bcd…9ebd`, not pushed. PUSH-LIST sha256 `d37cc89c…0bf8`, 11 paths, not pushed; the push is the guide plus `handoff/steps/tests/step-art2-cleric-neck/` only. Kit SHA256SUMS sha256 `1b36c7e9…de6c`, 9/9. Box SHA256SUMS sha256 `14b6b6de…a6e4`, 22/22. Branch name in the guide is `step/step-art2-cleric-neck-r1-chatA`, from the future kit-push (docs and handoff only, code-equal to `0d62cef9`). Not ART2b4. No plan row.
+
+## What I checked
+
+- `git diff --name-status` against origin/main is exactly the six Files-list paths: A `tests/tools/art2-cleric-neck.test.ts`; M `tests/tools/art2b2-folk.test.ts`, `tests/tools/art2b3-wolf.test.ts`, `tools/art-bake/pack-manifest.json`, `tools/art-bake/pack/cleric-32.png`, `tools/art-bake/recipes/folk.ts`. Nothing in `src/` changes. Counted **98** of 400 (`89/0` new test, `2/2` folk test, `1/1` wolf test, `1/2` folk.ts). Caps match (folk 3/3, folk test 4/4, wolf test 2/2, new test 89/89). The PNG is uncounted. Manifest `+3/−3` is uncounted.
+- `folk.ts` changes only `CLERIC.rows`: the `collar` row is deleted, and the robe slab `lv` becomes `[[40, 2.6, 3.6], [37, 6, 4.4], [33.6, 7.6, 4.6], [24, 7.6, 5.4], [1.6, 14.5, 8.4]]`. Sleeves, boots, hair and hairback are unchanged. Rows are boots, robe, sleeves, hair, hairback. `Unit.rig` is still BIPED. No new `or()` or `??`. No empty catch, `Math.random`, `Date` or `performance` in the diff.
+- The two pin edits are exactly the ruled lines: folk test Cleric RGBA and SILHOUETTES `e837fcc0…`; wolf test SILHOUETTES6 `452761ca…`. All three shipped tests are byte-identical to the kit. The new test does not read `ref/`. Rule 8 holds (braceless `if (...) return` and innermost `for (...) assert` / `for (...) skin +=` only).
+- green **1268/0** (floor 1268), lint 0, check:law OK. `tsc -p tools/tsconfig.json` shows only the 3 base errors, exit 2. `grep -rnI '??' tools/art-bake` is still the same 8.
+- `node tools/art-bake/pack.ts` prints the 10 lines and leaves git clean. Cleric RGBA `e25a47b8…`, file sha256 `3cd679e2…`, 704 bytes. The other 9 pack PNGs are byte-identical to the base. Manifest changes exactly the Cleric asset's `rgbaSha256`, `pngSha256` and `bytes` (726→704). `script.sha256` is unchanged (`pack.ts` is not edited). Bake at 32/48 prints 26 lines, hash `7ae71cfa` (unchanged). A3a table (Ruling 6) matches.
+- Plants, copied out and run from the trial root; tree restored to `?? node_modules` only after each set and at the end: this kit **8/8** (N1–N5, M1, M2, Q1). ART2b3 35/35, ART2b2 69/69 (F10 dropped, as ruled), ART2b1 38/38, ART2a 34/34 (A10 and A25 dropped), ART1e 40/40, ART1d3 32/32, ART1d2 30/30, ART1d1 31/31, ART1c2 24/24, ART1c1 34/34, ART1b1 38/38, ART1b2 18/18, F2b 25/25. Guide plant-anchor quotes match the plants as CommonMark, each once, no substring pairs.
+- Pixels. Guide Example ASCII y12–17 x12–23 matches the trial on front, back and side. Yoke at y15–16 is gone. Neck skin in y14–17, jaw ±2, is 0 on all three views. Front and side y14 x16–19 are `74,58,40` (one `wall` darkest neckline under the chin), cream at x15 and x20, outline at x14 and x21. Widths 8, 10, 12 at y14–16. Back y14 is robe fill x15–20, outline only at x14 and x21: no square collar, no robe line under the hair. Base front y14 was a 2 px `74,58,40` block with neck skin beside it, plus the outlined yoke. Pixel diffs versus the base are only in the Cleric cells (front y13–18, back y14–18, side y13–19). Hands, boots and the lower robe outside the new slope do not move. Sleeves row is unchanged. Lineup 1x versus the locked ART2b3 lineup differs only in column 2 (Cleric), all three facings. Other five unit sheets, every view, colourise + mask + sheet: 20 compared, 0 diffs. Ref expected Cleric pixels equal the pack.
+- UX look r2 sha256 `6fb8825b…99ef` is the document Ruling 2 quotes. §1 is the Cleric neck must-fix, Order 1. No Cleric orb in this kit (orb is §2, later stills). Guide L10 attributes the 13:15 idle eye to the CEO via Chief Of Staff, and marks it not a pass. I did not hear the CEO.
+
+## EA rulings, judged
+
+1. Agree. UX look r2 `6fb8825b` is the right cite of the rule this kit implements. §1 is unchanged in the later look file (see note 2). No Cleric orb in this kit.
+2. Agree that open question 1 does not block the kit. Front/side y14 x16–19 `74,58,40` is the robe's 1 px neckline where it touches the chin, under the unchanged line rule (Ruling 5). It is not the old 2 px block with neck skin beside it and a separate outlined yoke. Yoke is gone. Back has no square collar and no robe line under the hair. No line-rule or `body.ts` change. Same class as ART2b3's eye open questions. **OQ 1 stays open.** UX confirms at the later eye. Do not require a line-rule change in this kit.
+3. Agree. Manifest `bytes` 726→704 is the PNG file size. A3a / Ruling 6 lists it. Bake hash and `script.sha256` unchanged. 9 other PNGs byte-identical.
+4. Agree for this kit. Sleeves and hands stay as on the base. Pixel diffs do not include the hands.
+
+## Notes (not blocking, no edit required)
+
+1. Goal L27 says "with no neck skin showing." UX Ruling 2 and the shipped test allow at most 1 px. The trial has 0, so the Goal is true of the trial and tighter than UX.
+2. After this kit was locked, the live UX look file became r3 (14:07 London, sha256 `4f7484f8…e426`, 114 lines). r3 says the Cleric-neck kit is unchanged. Its §1 still matches Ruling 2. The new body-style section is not this kit. L10's r2 cite stays correct. No edit required.
+3. PUSH-LIST's header, `tools/verify-art2-cleric-neck.sh`, `gen/assemble.py` and `gen/gen-guide.py` still name the r1 folder. They are not in the push. The guide and the handoff kit have no box path. I did not run the EA verify script.
+4. Kit `ref/expected/cleric-32.png` is not byte-identical to the committed pack PNG (encoding). Pixels are equal, which the guide requires.
+5. The four sheets (`8af4a804`, `26370f57`, `5d4ea67f`, `09cd4ff3`) are previews, not a pass, not pushed. Opaque pixels match the pack; empty pack pixels show the sage backdrop `118,134,104`. 4x is nearest-neighbour ×4 of 1x.
+6. The EA's equiv 67/0 and the EA trial log stay the EA's. The green, tsc, `??`, pack, bake, A3a, plants and 20/0 sheet equiv above are my runs on tree `e113faa2`.
+7. ART2b3 open questions 1–3 stay open. Do not add the orb, the other-humanoid neck rule, the terrain look, or walks.
