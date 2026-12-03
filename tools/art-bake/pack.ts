@@ -9,6 +9,7 @@ import { BLOB47, edgeTile, plainTile, tileRgba, type TileArt } from "./ground.ts
 import { encodePng } from "./png.ts";
 import { FOLK } from "./recipes/folk.ts";
 import { oak } from "./recipes/oak.ts";
+import { WOLF } from "./recipes/wolf.ts";
 import { colourise, type Made, type Shadow, type Tile } from "./sprite.ts";
 export const PACK_TILE: Tile = 32;
 export const COLUMNS = 16;
@@ -109,7 +110,7 @@ export function buildPack(): Pack {
   const red = spriteOf("house-red", "house-red", bakeOne("house-red", PACK_TILE));
   images.push(oak400.image, oak417.image, red.image);
   rows.push(oak400.row, oak417.row, red.row);
-  for (const unit of FOLK.map((one) => unitOf(one))) {
+  for (const unit of FOLK.map((one) => unitOf(one)).concat(unitOf(WOLF))) {
     images.push(unit.image);
     rows.push(unit.row);
   }
