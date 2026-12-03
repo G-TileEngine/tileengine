@@ -4,7 +4,7 @@
  "layout": "v1: terrain, variant, mask, frame",
  "script": {
   "file": "tools/art-bake/pack.ts",
-  "sha256": "3fc54d0d4e9936330ac7afe93e5c8694d5cdc26c3093d83c6c3e3a97ab376ff7"
+  "sha256": "d7d05382f49772eaa92d7c3847c328141f6312ba0f205bb6c7e06d41925c3f1e"
  },
  "assets": [
   {
@@ -2407,6 +2407,70 @@
    ],
    "pngSha256": "f312807f0567d90ba9098280b80e2eece35a84e12f9f86ca47714fd6e43fd6e1",
    "bytes": 830
+  },
+  {
+   "file": "pack/wolf-32.png",
+   "kind": "sprite",
+   "recipe": "body",
+   "name": "wolf",
+   "from": "new (UX)",
+   "w": 108,
+   "h": 48,
+   "rgbaSha256": "a36b5b5d6863264d67aef867ca744dd0a7eea91ef456d2aa3be9fabeb1472946",
+   "tile": {
+    "w": 36,
+    "h": 48
+   },
+   "grid": {
+    "columns": 3,
+    "rows": 1
+   },
+   "anchor": {
+    "x": 18,
+    "y": 46,
+    "units": "px"
+   },
+   "clips": [
+    {
+     "name": "idle-down",
+     "frames": [
+      0
+     ],
+     "ms": [
+      150
+     ]
+    },
+    {
+     "name": "idle-up",
+     "frames": [
+      1
+     ],
+     "ms": [
+      150
+     ]
+    },
+    {
+     "name": "idle-right",
+     "frames": [
+      2
+     ],
+     "ms": [
+      150
+     ]
+    }
+   ],
+   "noMirror": false,
+   "shadow": [
+    [
+     "e",
+     0,
+     -0.3,
+     7,
+     2.4
+    ]
+   ],
+   "pngSha256": "d31101b595bb65841f258e620b416d138a5743d46c75db125c33d859262cf33f",
+   "bytes": 617
   }
  ]
 }

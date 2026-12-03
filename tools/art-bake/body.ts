@@ -7,7 +7,8 @@ export type V3 = readonly [number, number, number];
 export type Level = readonly [number, number, number];
 export type Shape = { readonly k: "tube"; readonly a: string; readonly b: string; readonly ra: number; readonly rb: number; readonly t0?: number; readonly t1?: number } | { readonly k: "slab"; readonly lv: readonly Level[]; readonly gap?: number; readonly oz?: number; readonly notch?: number } | { readonly k: "ell"; readonly at: string; readonly dx: number; readonly dy: number; readonly rx: number; readonly ry: number; readonly rz?: number; readonly dz?: number } | { readonly k: "line"; readonly a: V3; readonly b: V3; readonly r: number };
 export type Garment = { readonly name: string; readonly layer: Layer; readonly ramp: string; readonly shape: Shape; readonly face?: "front" | "back"; readonly cast?: boolean; readonly hole?: readonly [number, number, number, number] };
-export type Unit = { readonly name: string; readonly from: string; readonly w: number; readonly skin: string; readonly visor: boolean; readonly noMirror: boolean; readonly rows: readonly Garment[] };
+export type Rig = { readonly joints: (w: number) => Readonly<Record<string, V3>>; readonly base: (u: Unit) => Garment[] };
+export type Unit = { readonly name: string; readonly from: string; readonly w: number; readonly skin: string; readonly visor: boolean; readonly noMirror: boolean; readonly rig: Rig; readonly rows: readonly Garment[] };
 export const SK = { THIGH: 6.9, SHIN: 6.9, UPPER: 6.8, FORE: 6.6, HIP_W: 4.4, SH_W: 10.2, ANKLE_Y: 3.2 } as const;
 export const SCALE = 0.8;
 export const CELL = { w: 36, h: 48, foot: [18, 46] } as const;
@@ -15,11 +16,11 @@ export const VIEWS: readonly View[] = ["front", "back", "side"];
 const ORDER = { back: 0, body: 1, under: 2, outer: 3, hat: 4, held: 5 } as const;
 type Part = { readonly group: string; readonly mat: string; readonly hi: number; readonly key: number; readonly cast: boolean; readonly hit: (x: number, y: number) => boolean };
 const or = (v: number | undefined, d: number): number => (v === undefined ? d : v);
-const bone = (a: V3, dx: number, dz: number, len: number): V3 => [at(a, 0) + dx, at(a, 1) - Math.sqrt(len * len - dx * dx - dz * dz), at(a, 2) + dz];
-function jointAt(j: Readonly<Record<string, V3>>, name: string): V3 {
+export const bone = (a: V3, dx: number, dz: number, len: number): V3 => [at(a, 0) + dx, at(a, 1) - Math.sqrt(len * len - dx * dx - dz * dz), at(a, 2) + dz];
+function jointAt(j: Readonly<Record<string, V3>>, name: string, row: string): V3 {
   const v = j[name];
   if (v === undefined) {
-    throw new Error(`art-bake: no joint "${name}"`);
+    throw new Error(`art-bake: ${row} has no joint "${name}"`);
   }
   return v;
 }
@@ -83,7 +84,7 @@ function rampOf(g: Garment): { readonly mat: string; readonly hi: number } {
 function push(out: Part[], g: Garment, side: string, key: number, mat: string, hi: number, hit: Part["hit"]): void {
   out.push({ group: g.name + side, mat, hi, key, cast: g.cast === true, hit });
 }
-function parts(u: Unit, g: Garment, view: View): Part[] {
+function parts(g: Garment, view: View, j: Readonly<Record<string, V3>>): Part[] {
   const found = rampOf(g);
   const mat = found.mat;
   const hi = found.hi;
@@ -101,16 +102,16 @@ function parts(u: Unit, g: Garment, view: View): Part[] {
   }
   const anchor = s.k === "tube" ? s.a : s.at;
   const sides = anchor.endsWith("*") ? ["L", "R"] as const : [""] as const;
-  const j = joints(u.w);
+  const row = `garment "${g.name}"`;
   for (const side of sides) {
     const key = base + (view === "side" && side === "L" ? -10 : 0) + (anchor.startsWith("sh") || anchor.startsWith("elbow") || anchor.startsWith("hand") ? 2.5 : 0);
     if (s.k === "tube") {
-      const a = lerp(jointAt(j, s.a.replace("*", side)), jointAt(j, s.b.replace("*", side)), or(s.t0, 0));
-      const b = lerp(jointAt(j, s.a.replace("*", side)), jointAt(j, s.b.replace("*", side)), or(s.t1, 1));
+      const a = lerp(jointAt(j, s.a.replace("*", side), row), jointAt(j, s.b.replace("*", side), row), or(s.t0, 0));
+      const b = lerp(jointAt(j, s.a.replace("*", side), row), jointAt(j, s.b.replace("*", side), row), or(s.t1, 1));
       push(out, g, side, key, mat, hi, (x, y) => capsule(sx(a, view), at(a, 1), sx(b, view), at(b, 1), s.ra, s.rb, x, y));
       continue;
     }
-    const c = jointAt(j, s.at.replace("*", side));
+    const c = jointAt(j, s.at.replace("*", side), row);
     const cx = sx([at(c, 0) + (side === "L" ? -s.dx : s.dx), at(c, 1), at(c, 2) + or(s.dz, 0)], view);
     const rxx = view === "side" ? or(s.rz, s.rx) : s.rx;
     const hole = view === "back" ? undefined : g.hole;
@@ -136,9 +137,11 @@ export function mannequin(u: Unit): Garment[] {
     { name: "hand", layer: "body", ramp: sk, shape: { k: "ell", at: "hand*", dx: 0, dy: -1, rx: 1.7, ry: 1.9 } },
   ];
 }
+export const BIPED: Rig = { joints, base: mannequin };
 export function unitView(u: Unit, view: View): Sprite {
-  const rows = [...mannequin(u), ...u.rows].filter((g) => g.face !== "front" || view !== "back");
-  const listed = rows.flatMap((g) => parts(u, g, view));
+  const j = u.rig.joints(u.w);
+  const rows = [...u.rig.base(u), ...u.rows].filter((g) => g.face !== "front" || view !== "back");
+  const listed = rows.flatMap((g) => parts(g, view, j));
   const ps = listed.map((p, i) => ({ p, i })).sort((a, b) => a.p.key - b.p.key || a.i - b.i).map((e) => e.p);
   const masks = ps.map((p) => Array.from({ length: CELL.h * CELL.w }, (_v, i) => p.hit((i % CELL.w + 0.5 - at(CELL.foot, 0)) / SCALE, (at(CELL.foot, 1) - Math.floor(i / CELL.w) - 0.5) / SCALE)));
   const id = Array.from({ length: CELL.w * CELL.h }, () => -1);
@@ -172,7 +175,7 @@ export function unitView(u: Unit, view: View): Sprite {
     }
   }
   if (view !== "back") {
-    const hd = jointAt(joints(u.w), "head");
+    const hd = jointAt(j, "head", `unit "${u.name}"`);
     const eyes: readonly (readonly [number, number])[] = [[-2.2, -3], [2.2, -3]];
     const visor: readonly (readonly [number, number])[] = [[-3, -0.8], [-1.8, -0.8], [-0.6, -0.8], [0.6, -0.8], [1.8, -0.8], [3, -0.8], [-0.6, -2], [0.6, -2], [-0.6, -3.2], [0.6, -3.2]];
     const sideMarks = u.visor ? [[2.4, -0.8], [3.6, -0.8], [4.8, -0.8]] as const : [[3.2, -3]] as const;
