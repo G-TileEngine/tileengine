@@ -1,0 +1,11 @@
+M	tests/tools/art1b2-barrel-shadows.test.ts
+M	tests/tools/art1c2-oak-fence.test.ts
+M	tests/tools/art2-pack.test.ts
+A	tests/tools/art2-terrain-look.test.ts
+M	tests/tools/art2b1-terrains.test.ts
+M	tools/art-bake/ground.ts
+M	tools/art-bake/pack-manifest.json
+M	tools/art-bake/pack/ground-32.png
+M	tools/art-bake/pack/oak-400-32.png
+M	tools/art-bake/pack/oak-417-32.png
+M	tools/art-bake/recipes/oak.ts
