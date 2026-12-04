@@ -9,6 +9,7 @@ import { QK, quadJoints } from "../../tools/art-bake/quad.ts";
 import { FOLK, MERCHANT } from "../../tools/art-bake/recipes/folk.ts";
 import { WOLF } from "../../tools/art-bake/recipes/wolf.ts";
 import { colourise } from "../../tools/art-bake/sprite.ts";
+import { walkSheet } from "../../tools/art-bake/walk.ts";
 
 // From the kit's ref/ref-art2b3.py: the Wolf's idle sheet (front, back, side cells) and the 6 sheets as one black-fill silhouette sheet.
 const PIN = "a36b5b5d6863264d67aef867ca744dd0a7eea91ef456d2aa3be9fabeb1472946";
@@ -85,14 +86,14 @@ test("the 6 silhouettes read apart: the black-fill sheet matches the ref and the
   }
 });
 
-test("the pack appends the Wolf after the 5 humanoids with the same unit row: one file, 3 cells, the foot anchor, the format facings, mirrorable", () => {
+test("the pack appends the Wolf after the 5 humanoids with the same unit row: one file, 4 x 5 cells, the foot anchor, the format facings, mirrorable", () => {
   const { images, rows } = buildPack();
   assert.deepEqual([images.length, rows.slice(4, 9).map((r) => r.file)], [10, FOLK.map((u) => `pack/${u.name}-32.png`)]);
   const r = at(rows, 9) as UnitRow;
   assert.deepEqual(Object.keys(r), ["file", "kind", "recipe", "name", "from", "w", "h", "rgbaSha256", "tile", "grid", "anchor", "clips", "noMirror", "shadow"]);
-  assert.deepEqual([r.file, r.kind, r.recipe, r.name, r.from, r.w, r.h, r.rgbaSha256, r.noMirror], ["pack/wolf-32.png", "sprite", "body", "wolf", "new (UX)", 108, 48, PIN, false]);
-  assert.deepEqual([r.tile, r.grid, r.anchor, r.shadow], [{ w: 36, h: 48 }, { columns: 3, rows: 1 }, { x: 18, y: 46, units: "px" }, [["e", 0, -0.3, 7, 2.4]]]);
-  assert.deepEqual(r.clips, [{ name: "idle-down", frames: [0], ms: [150] }, { name: "idle-up", frames: [1], ms: [150] }, { name: "idle-right", frames: [2], ms: [150] }]);
+  assert.deepEqual([r.file, r.kind, r.recipe, r.name, r.from, r.w, r.h, r.rgbaSha256, r.noMirror], ["pack/wolf-32.png", "sprite", "body", "wolf", "new (UX)", 144, 240, sha(walkSheet(WOLF).rgba), false]);
+  assert.deepEqual([r.tile, r.grid, r.anchor, r.shadow], [{ w: 36, h: 48 }, { columns: 4, rows: 5 }, { x: 18, y: 46, units: "px" }, [["e", 0, -0.3, 7, 2.4]]]);
+  assert.deepEqual(r.clips, [{ name: "idle-down", frames: [0], ms: [150] }, { name: "idle-up", frames: [1], ms: [150] }, { name: "idle-right", frames: [2], ms: [150] }, { name: "idle-left", frames: [3], ms: [150] }, { name: "walk-down", frames: [4, 5, 6, 7], ms: [150, 150, 150, 150] }, { name: "walk-up", frames: [8, 9, 10, 11], ms: [150, 150, 150, 150] }, { name: "walk-right", frames: [12, 13, 14, 15], ms: [150, 150, 150, 150] }, { name: "walk-left", frames: [16, 17, 18, 19], ms: [150, 150, 150, 150] }]);
 });
 
 test("bad Wolf data throws and names the row: an unknown joint, a rig with no head, a bad ramp", () => {

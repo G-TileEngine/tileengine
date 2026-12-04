@@ -1,0 +1,14 @@
+ tests/tools/art2-robe-family.test.ts |   3 +-
+ tests/tools/art2b2-folk.test.ts      |   9 +-
+ tests/tools/art2b3-wolf.test.ts      |   9 +-
+ tests/tools/art2b4-walks.test.ts     | 146 ++++++++++
+ tools/art-bake/pack-manifest.json    | 500 ++++++++++++++++++++++++++++++++---
+ tools/art-bake/pack.ts               |  12 +-
+ tools/art-bake/pack/archer-32.png    | Bin 780 -> 2456 bytes
+ tools/art-bake/pack/cleric-32.png    | Bin 759 -> 2267 bytes
+ tools/art-bake/pack/knight-32.png    | Bin 686 -> 2115 bytes
+ tools/art-bake/pack/merchant-32.png  | Bin 806 -> 2396 bytes
+ tools/art-bake/pack/villager-32.png  | Bin 717 -> 2224 bytes
+ tools/art-bake/pack/wolf-32.png      | Bin 617 -> 2401 bytes
+ tools/art-bake/walk.ts               | 103 ++++++++
+ 13 files changed, 725 insertions(+), 57 deletions(-)

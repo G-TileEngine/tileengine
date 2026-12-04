@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bakeOne } from "./bake.ts";
 import { at } from "./blocks.ts";
-import { CELL, unitSheet, VIEWS } from "./body.ts";
+import { CELL } from "./body.ts";
+import { FACINGS, FRAMES, walkSheet } from "./walk.ts";
 import { BLOB47, edgeTile, plainTile, tileRgba, type TileArt } from "./ground.ts";
 import { encodePng } from "./png.ts";
 import { FOLK } from "./recipes/folk.ts";
@@ -16,6 +17,7 @@ export const COLUMNS = 16;
 export const WATER_FRAMES = 8;
 export const WATER_MS = 150;
 export const IDLE_MS = 150;
+export const WALK_MS = 150;
 export type Terrain = { readonly name: string; readonly logic: string; readonly offset: number; readonly variants: readonly string[]; readonly masks: readonly number[]; readonly frames: number };
 export type Clip = { readonly name: string; readonly frames: readonly number[]; readonly ms: readonly number[] };
 export type TileProp = { readonly logic: string; readonly anim?: string };
@@ -92,11 +94,13 @@ function spriteOf(name: string, recipe: string, made: Made): { readonly image: P
   };
 }
 function unitOf(u: (typeof FOLK)[number]): { readonly image: PackImage; readonly row: UnitRow } {
-  const sheet = unitSheet(u);
+  const sheet = walkSheet(u);
   const file = `pack/${u.name}-${PACK_TILE}.png`;
-  const clips = (["down", "up", "right"] as const).map((facing, i) => ({ name: `idle-${facing}`, frames: [i], ms: [IDLE_MS] }));
+  const idle = FACINGS.map((facing, i) => ({ name: `idle-${facing}`, frames: [i], ms: [IDLE_MS] }));
+  const walk = FACINGS.map((facing, i) => ({ name: `walk-${facing}`, frames: Array.from({ length: FRAMES }, (_v, f) => FACINGS.length * (i + 1) + f), ms: Array.from({ length: FRAMES }, () => WALK_MS) }));
+  const clips = [...idle, ...walk];
   const row: UnitRow = {
-    file, kind: "sprite", recipe: "body", name: u.name, from: u.from, w: sheet.w, h: sheet.h, rgbaSha256: sha(sheet.rgba), tile: { w: CELL.w, h: CELL.h }, grid: { columns: VIEWS.length, rows: 1 },
+    file, kind: "sprite", recipe: "body", name: u.name, from: u.from, w: sheet.w, h: sheet.h, rgbaSha256: sha(sheet.rgba), tile: { w: CELL.w, h: CELL.h }, grid: { columns: FACINGS.length, rows: FRAMES + 1 },
     anchor: { x: CELL.foot[0], y: CELL.foot[1], units: "px" }, clips, noMirror: u.noMirror, shadow: [["e", 0, -0.3, 7, 2.4]],
   };
   return { image: { file, w: sheet.w, h: sheet.h, rgba: sheet.rgba }, row };

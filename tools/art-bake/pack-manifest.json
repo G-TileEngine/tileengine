@@ -4,7 +4,7 @@
  "layout": "v1: terrain, variant, mask, frame",
  "script": {
   "file": "tools/art-bake/pack.ts",
-  "sha256": "d7d05382f49772eaa92d7c3847c328141f6312ba0f205bb6c7e06d41925c3f1e"
+  "sha256": "d85c4156d01a33800cfc634704e20fe2c5cb7eaa47adc54c9cfb67fde495c6a5"
  },
  "assets": [
   {
@@ -2094,16 +2094,16 @@
    "recipe": "body",
    "name": "knight",
    "from": "knight5 (ART1d3)",
-   "w": 108,
-   "h": 48,
-   "rgbaSha256": "98873e823ce0050450cb3673c2516f5c0e7f5d8ae978fd426e753ad39a84db8b",
+   "w": 144,
+   "h": 240,
+   "rgbaSha256": "43bf11f2c4f65437a293b7d532af858527cfedbf0747fed17d59012f608edf7b",
    "tile": {
     "w": 36,
     "h": 48
    },
    "grid": {
-    "columns": 3,
-    "rows": 1
+    "columns": 4,
+    "rows": 5
    },
    "anchor": {
     "x": 18,
@@ -2137,6 +2137,75 @@
      "ms": [
       150
      ]
+    },
+    {
+     "name": "idle-left",
+     "frames": [
+      3
+     ],
+     "ms": [
+      150
+     ]
+    },
+    {
+     "name": "walk-down",
+     "frames": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "ms": [
+      150,
+      150,
+      150,
+      150
+     ]
+    },
+    {
+     "name": "walk-up",
+     "frames": [
+      8,
+      9,
+      10,
+      11
+     ],
+     "ms": [
+      150,
+      150,
+      150,
+      150
+     ]
+    },
+    {
+     "name": "walk-right",
+     "frames": [
+      12,
+      13,
+      14,
+      15
+     ],
+     "ms": [
+      150,
+      150,
+      150,
+      150
+     ]
+    },
+    {
+     "name": "walk-left",
+     "frames": [
+      16,
+      17,
+      18,
+      19
+     ],
+     "ms": [
+      150,
+      150,
+      150,
+      150
+     ]
     }
    ],
    "noMirror": true,
@@ -2149,8 +2218,8 @@
      2.4
     ]
    ],
-   "pngSha256": "8a309894b7a871406aa06b06ef129898a37826ea29c1beaf0a914068bb5fc846",
-   "bytes": 686
+   "pngSha256": "341db3a88e2322279a86cabf29eb69970e087d2e1470d8d2c23e3561eca14dc1",
+   "bytes": 2115
   },
   {
    "file": "pack/archer-32.png",
@@ -2158,16 +2227,16 @@
    "recipe": "body",
    "name": "archer",
    "from": "new (UX)",
-   "w": 108,
-   "h": 48,
-   "rgbaSha256": "1956defe6867d4f0f99a37c03d011c9d79d2a7dd3e89e8ef952f2350d1a8b63f",
+   "w": 144,
+   "h": 240,
+   "rgbaSha256": "34244e88ac5be26bc3eb3d2c34e1caba91e26b4bd8681d1109bd04b7370b2938",
    "tile": {
     "w": 36,
     "h": 48
    },
    "grid": {
-    "columns": 3,
-    "rows": 1
+    "columns": 4,
+    "rows": 5
    },
    "anchor": {
     "x": 18,
@@ -2201,6 +2270,75 @@
      "ms": [
       150
      ]
+    },
+    {
+     "name": "idle-left",
+     "frames": [
+      3
+     ],
+     "ms": [
+      150
+     ]
+    },
+    {
+     "name": "walk-down",
+     "frames": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "ms": [
+      150,
+      150,
+      150,
+      150
+     ]
+    },
+    {
+     "name": "walk-up",
+     "frames": [
+      8,
+      9,
+      10,
+      11
+     ],
+     "ms": [
+      150,
+      150,
+      150,
+      150
+     ]
+    },
+    {
+     "name": "walk-right",
+     "frames": [
+      12,
+      13,
+      14,
+      15
+     ],
+     "ms": [
+      150,
+      150,
+      150,
+      150
+     ]
+    },
+    {
+     "name": "walk-left",
+     "frames": [
+      16,
+      17,
+      18,
+      19
+     ],
+     "ms": [
+      150,
+      150,
+      150,
+      150
+     ]
     }
    ],
    "noMirror": true,
@@ -2213,8 +2351,8 @@
      2.4
     ]
    ],
-   "pngSha256": "30db0265d075bb8db0cf898362a401ee789e28ae61c900c18efa0c027f190dd8",
-   "bytes": 780
+   "pngSha256": "176b2fee9de999832732bc4c26a7156cee266d87359981a259aacf3a4e71cbf4",
+   "bytes": 2456
   },
   {
    "file": "pack/cleric-32.png",
@@ -2222,16 +2360,16 @@
    "recipe": "body",
    "name": "cleric",
    "from": "new (UX)",
-   "w": 108,
-   "h": 48,
-   "rgbaSha256": "197f5b077c2594833306a38d610506026ea45fccc422147ef5e4fcd939a22def",
+   "w": 144,
+   "h": 240,
+   "rgbaSha256": "b34c85d00123ac470505373e2434caf8ca9d420cc6833f3691e65bb643bea8a2",
    "tile": {
     "w": 36,
     "h": 48
    },
    "grid": {
-    "columns": 3,
-    "rows": 1
+    "columns": 4,
+    "rows": 5
    },
    "anchor": {
     "x": 18,
@@ -2263,6 +2401,75 @@
       2
      ],
      "ms": [
+      150
+     ]
+    },
+    {
+     "name": "idle-left",
+     "frames": [
+      3
+     ],
+     "ms": [
+      150
+     ]
+    },
+    {
+     "name": "walk-down",
+     "frames": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "ms": [
+      150,
+      150,
+      150,
+      150
+     ]
+    },
+    {
+     "name": "walk-up",
+     "frames": [
+      8,
+      9,
+      10,
+      11
+     ],
+     "ms": [
+      150,
+      150,
+      150,
+      150
+     ]
+    },
+    {
+     "name": "walk-right",
+     "frames": [
+      12,
+      13,
+      14,
+      15
+     ],
+     "ms": [
+      150,
+      150,
+      150,
+      150
+     ]
+    },
+    {
+     "name": "walk-left",
+     "frames": [
+      16,
+      17,
+      18,
+      19
+     ],
+     "ms": [
+      150,
+      150,
+      150,
       150
      ]
     }
@@ -2277,8 +2484,8 @@
      2.4
     ]
    ],
-   "pngSha256": "f9b4b92ab17466f94b193fc7fabf2ff036f3188988d6c308731b7c7df243b350",
-   "bytes": 759
+   "pngSha256": "943a88e4667c9547de34ab877197d565ee0bb407a972ee3dd86e6ccc85abf7af",
+   "bytes": 2267
   },
   {
    "file": "pack/villager-32.png",
@@ -2286,16 +2493,16 @@
    "recipe": "body",
    "name": "villager",
    "from": "boy (ART1d3)",
-   "w": 108,
-   "h": 48,
-   "rgbaSha256": "7a78db16baadb148faa09f07708026c8b4f7927bc27d60a04930a7b1642a9edc",
+   "w": 144,
+   "h": 240,
+   "rgbaSha256": "0809471278e7cd47029991ba0a48466196bd2d7f241723124207e83a751a84a2",
    "tile": {
     "w": 36,
     "h": 48
    },
    "grid": {
-    "columns": 3,
-    "rows": 1
+    "columns": 4,
+    "rows": 5
    },
    "anchor": {
     "x": 18,
@@ -2329,6 +2536,75 @@
      "ms": [
       150
      ]
+    },
+    {
+     "name": "idle-left",
+     "frames": [
+      3
+     ],
+     "ms": [
+      150
+     ]
+    },
+    {
+     "name": "walk-down",
+     "frames": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "ms": [
+      150,
+      150,
+      150,
+      150
+     ]
+    },
+    {
+     "name": "walk-up",
+     "frames": [
+      8,
+      9,
+      10,
+      11
+     ],
+     "ms": [
+      150,
+      150,
+      150,
+      150
+     ]
+    },
+    {
+     "name": "walk-right",
+     "frames": [
+      12,
+      13,
+      14,
+      15
+     ],
+     "ms": [
+      150,
+      150,
+      150,
+      150
+     ]
+    },
+    {
+     "name": "walk-left",
+     "frames": [
+      16,
+      17,
+      18,
+      19
+     ],
+     "ms": [
+      150,
+      150,
+      150,
+      150
+     ]
     }
    ],
    "noMirror": false,
@@ -2341,8 +2617,8 @@
      2.4
     ]
    ],
-   "pngSha256": "384ee587936640db76db532ef9d6ab94b0e088694c41e0941880c7d89dfd9639",
-   "bytes": 717
+   "pngSha256": "455dbbb90711c7fe86a709338caccc3cf37f436c00a35a8faf9ce6b00dff8ff2",
+   "bytes": 2224
   },
   {
    "file": "pack/merchant-32.png",
@@ -2350,16 +2626,16 @@
    "recipe": "body",
    "name": "merchant",
    "from": "farmer (ART1d3)",
-   "w": 108,
-   "h": 48,
-   "rgbaSha256": "292d61885b0195b834192a81893db31b2110dc58006ea38b525476fb8735564b",
+   "w": 144,
+   "h": 240,
+   "rgbaSha256": "dece1e145597ce3d48184749d38f8a5d8ae08f64d6bae7c0448ade39b9efb399",
    "tile": {
     "w": 36,
     "h": 48
    },
    "grid": {
-    "columns": 3,
-    "rows": 1
+    "columns": 4,
+    "rows": 5
    },
    "anchor": {
     "x": 18,
@@ -2393,6 +2669,75 @@
      "ms": [
       150
      ]
+    },
+    {
+     "name": "idle-left",
+     "frames": [
+      3
+     ],
+     "ms": [
+      150
+     ]
+    },
+    {
+     "name": "walk-down",
+     "frames": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "ms": [
+      150,
+      150,
+      150,
+      150
+     ]
+    },
+    {
+     "name": "walk-up",
+     "frames": [
+      8,
+      9,
+      10,
+      11
+     ],
+     "ms": [
+      150,
+      150,
+      150,
+      150
+     ]
+    },
+    {
+     "name": "walk-right",
+     "frames": [
+      12,
+      13,
+      14,
+      15
+     ],
+     "ms": [
+      150,
+      150,
+      150,
+      150
+     ]
+    },
+    {
+     "name": "walk-left",
+     "frames": [
+      16,
+      17,
+      18,
+      19
+     ],
+     "ms": [
+      150,
+      150,
+      150,
+      150
+     ]
     }
    ],
    "noMirror": false,
@@ -2405,8 +2750,8 @@
      2.4
     ]
    ],
-   "pngSha256": "8998d46f1142f7b8baeb9c1a984107fe2e307d76e3bab63e1cfe523204061a4f",
-   "bytes": 806
+   "pngSha256": "a5c0832297ce0b31f50f0daf1de2febd5246ead0c3ba4ebca1940d23c7b7894a",
+   "bytes": 2396
   },
   {
    "file": "pack/wolf-32.png",
@@ -2414,16 +2759,16 @@
    "recipe": "body",
    "name": "wolf",
    "from": "new (UX)",
-   "w": 108,
-   "h": 48,
-   "rgbaSha256": "a36b5b5d6863264d67aef867ca744dd0a7eea91ef456d2aa3be9fabeb1472946",
+   "w": 144,
+   "h": 240,
+   "rgbaSha256": "b8c0c8e76b54142cabaa3973c08e44da97f38b87fe8a393166f531b389a9f396",
    "tile": {
     "w": 36,
     "h": 48
    },
    "grid": {
-    "columns": 3,
-    "rows": 1
+    "columns": 4,
+    "rows": 5
    },
    "anchor": {
     "x": 18,
@@ -2457,6 +2802,75 @@
      "ms": [
       150
      ]
+    },
+    {
+     "name": "idle-left",
+     "frames": [
+      3
+     ],
+     "ms": [
+      150
+     ]
+    },
+    {
+     "name": "walk-down",
+     "frames": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "ms": [
+      150,
+      150,
+      150,
+      150
+     ]
+    },
+    {
+     "name": "walk-up",
+     "frames": [
+      8,
+      9,
+      10,
+      11
+     ],
+     "ms": [
+      150,
+      150,
+      150,
+      150
+     ]
+    },
+    {
+     "name": "walk-right",
+     "frames": [
+      12,
+      13,
+      14,
+      15
+     ],
+     "ms": [
+      150,
+      150,
+      150,
+      150
+     ]
+    },
+    {
+     "name": "walk-left",
+     "frames": [
+      16,
+      17,
+      18,
+      19
+     ],
+     "ms": [
+      150,
+      150,
+      150,
+      150
+     ]
     }
    ],
    "noMirror": false,
@@ -2469,8 +2883,8 @@
      2.4
     ]
    ],
-   "pngSha256": "d31101b595bb65841f258e620b416d138a5743d46c75db125c33d859262cf33f",
-   "bytes": 617
+   "pngSha256": "71a22df8baed503f528c5c12810807774ca39c986f400adda9ce025608c9e80b",
+   "bytes": 2401
   }
  ]
 }
