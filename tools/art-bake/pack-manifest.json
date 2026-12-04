@@ -2096,7 +2096,7 @@
    "from": "knight5 (ART1d3)",
    "w": 108,
    "h": 48,
-   "rgbaSha256": "93eb7bb28189705e92d6adcba9c4258bfd710e1e26173dee6bee40b18e24b7ff",
+   "rgbaSha256": "98873e823ce0050450cb3673c2516f5c0e7f5d8ae978fd426e753ad39a84db8b",
    "tile": {
     "w": 36,
     "h": 48
@@ -2149,8 +2149,8 @@
      2.4
     ]
    ],
-   "pngSha256": "1bf1c2e496c69de7a7de39da031b8201dd13cded20b45a6db522a16cad21eb21",
-   "bytes": 792
+   "pngSha256": "8a309894b7a871406aa06b06ef129898a37826ea29c1beaf0a914068bb5fc846",
+   "bytes": 686
   },
   {
    "file": "pack/archer-32.png",
@@ -2160,7 +2160,7 @@
    "from": "new (UX)",
    "w": 108,
    "h": 48,
-   "rgbaSha256": "503db9995bb46f1bd6b9a4c09f603877f0adb35475eea3f2d6d9c0af3aa398a7",
+   "rgbaSha256": "1956defe6867d4f0f99a37c03d011c9d79d2a7dd3e89e8ef952f2350d1a8b63f",
    "tile": {
     "w": 36,
     "h": 48
@@ -2213,8 +2213,8 @@
      2.4
     ]
    ],
-   "pngSha256": "d4fdf294e7d92830b3617a4d1bd9f01fd46fb5bac9743adb026d8f362af44356",
-   "bytes": 943
+   "pngSha256": "30db0265d075bb8db0cf898362a401ee789e28ae61c900c18efa0c027f190dd8",
+   "bytes": 780
   },
   {
    "file": "pack/cleric-32.png",
@@ -2224,7 +2224,7 @@
    "from": "new (UX)",
    "w": 108,
    "h": 48,
-   "rgbaSha256": "e25a47b895a00d12d62dbe0d8e3ac4374f61400b012931b2733d2bd058298fa0",
+   "rgbaSha256": "197f5b077c2594833306a38d610506026ea45fccc422147ef5e4fcd939a22def",
    "tile": {
     "w": 36,
     "h": 48
@@ -2277,8 +2277,8 @@
      2.4
     ]
    ],
-   "pngSha256": "3cd679e29fc212827b7c3961a54993a97b792cb0674ddb600203e3a3cf3708b5",
-   "bytes": 704
+   "pngSha256": "f9b4b92ab17466f94b193fc7fabf2ff036f3188988d6c308731b7c7df243b350",
+   "bytes": 759
   },
   {
    "file": "pack/villager-32.png",
@@ -2288,7 +2288,7 @@
    "from": "boy (ART1d3)",
    "w": 108,
    "h": 48,
-   "rgbaSha256": "ea81bc2491739d6f1f26c63eb734a295c03e61e4d4fed56d0c7bba1a0667798f",
+   "rgbaSha256": "7a78db16baadb148faa09f07708026c8b4f7927bc27d60a04930a7b1642a9edc",
    "tile": {
     "w": 36,
     "h": 48
@@ -2341,8 +2341,8 @@
      2.4
     ]
    ],
-   "pngSha256": "8653b9b592ed9202ce64124264257c4da9aedf34f6ca63e83adc3f500c4ebc9b",
-   "bytes": 769
+   "pngSha256": "384ee587936640db76db532ef9d6ab94b0e088694c41e0941880c7d89dfd9639",
+   "bytes": 717
   },
   {
    "file": "pack/merchant-32.png",
@@ -2352,7 +2352,7 @@
    "from": "farmer (ART1d3)",
    "w": 108,
    "h": 48,
-   "rgbaSha256": "a92331b74fb3bf7812bf491234df839c8f34fe3c4f4460d569d77d3fbdaa89c5",
+   "rgbaSha256": "292d61885b0195b834192a81893db31b2110dc58006ea38b525476fb8735564b",
    "tile": {
     "w": 36,
     "h": 48
@@ -2405,8 +2405,8 @@
      2.4
     ]
    ],
-   "pngSha256": "f312807f0567d90ba9098280b80e2eece35a84e12f9f86ca47714fd6e43fd6e1",
-   "bytes": 830
+   "pngSha256": "8998d46f1142f7b8baeb9c1a984107fe2e307d76e3bab63e1cfe523204061a4f",
+   "bytes": 806
   },
   {
    "file": "pack/wolf-32.png",

@@ -12,7 +12,7 @@ import { colourise } from "../../tools/art-bake/sprite.ts";
 
 // From the kit's ref/ref-art2b3.py: the Wolf's idle sheet (front, back, side cells) and the 6 sheets as one black-fill silhouette sheet.
 const PIN = "a36b5b5d6863264d67aef867ca744dd0a7eea91ef456d2aa3be9fabeb1472946";
-const SILHOUETTES6 = "452761ca5d09922779c959c7e67652b2ada987f8b249356c2e05e17b042ee8b5";
+const SILHOUETTES6 = "35332cb833781991a8573bb2c2ae38110ad1c26245e72b08b6124647b78d3a6b";
 const sha = (data: Uint8Array): string => createHash("sha256").update(data).digest("hex");
 const mask = (u: Unit, view: (typeof VIEWS)[number]): boolean[] => Array.from(colourise(unitView(u, view)).filter((_v, i) => i % 4 === 3), (a) => a > 0);
 const count = (m: readonly boolean[], x0: number, x1: number, y0: number, y1: number): number => m.filter((b, i) => b && i % CELL.w >= x0 && i % CELL.w < x1 && Math.floor(i / CELL.w) >= y0 && Math.floor(i / CELL.w) < y1).length;
@@ -106,7 +106,8 @@ test("bad Wolf data throws and names the row: an unknown joint, a rig with no he
 });
 
 test("a slab notch of 0 is no notch, even on a slab with a front gap (QA ART2b2 carry)", () => {
-  const coat = (notch: number): Unit => ({ ...MERCHANT, rows: MERCHANT.rows.map((g) => (g.name === "coat" && g.shape.k === "slab" ? { ...g, shape: { ...g.shape, notch } } : g)) });
-  assert.deepEqual(unitView(coat(0), "front").step, unitView(MERCHANT, "front").step);
-  assert.notDeepEqual(unitView(coat(1), "front").step, unitView(MERCHANT, "front").step);
+  const coat = (notch: { notch?: number }): Unit => ({ ...MERCHANT, rows: MERCHANT.rows.map((g) => (g.name === "coat" && g.shape.k === "slab" ? { ...g, shape: { ...g.shape, gap: 2.6, ...notch } } : g)) });
+  assert.deepEqual(unitView(coat({ notch: 0 }), "front").step, unitView(coat({}), "front").step);
+  assert.notDeepEqual(unitView(coat({ notch: 1 }), "front").step, unitView(coat({}), "front").step);
+  for (const view of ["back", "side"] as const) assert.deepEqual(unitView(coat({}), view).step, unitView(MERCHANT, view).step, `the gap is front-only: ${view}`);
 });

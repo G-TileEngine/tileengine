@@ -11,13 +11,13 @@ import { colourise } from "../../tools/art-bake/sprite.ts";
 
 // From the kit's ref/ref-art2b2.py: each unit's idle sheet (front, back, side cells), RGBA sha256, and the 5 sheets as one black-fill silhouette sheet.
 const PINS: Readonly<Record<string, string>> = {
-  knight: "93eb7bb28189705e92d6adcba9c4258bfd710e1e26173dee6bee40b18e24b7ff",
-  archer: "503db9995bb46f1bd6b9a4c09f603877f0adb35475eea3f2d6d9c0af3aa398a7",
-  cleric: "e25a47b895a00d12d62dbe0d8e3ac4374f61400b012931b2733d2bd058298fa0",
-  villager: "ea81bc2491739d6f1f26c63eb734a295c03e61e4d4fed56d0c7bba1a0667798f",
-  merchant: "a92331b74fb3bf7812bf491234df839c8f34fe3c4f4460d569d77d3fbdaa89c5",
+  knight: "98873e823ce0050450cb3673c2516f5c0e7f5d8ae978fd426e753ad39a84db8b",
+  archer: "1956defe6867d4f0f99a37c03d011c9d79d2a7dd3e89e8ef952f2350d1a8b63f",
+  cleric: "197f5b077c2594833306a38d610506026ea45fccc422147ef5e4fcd939a22def",
+  villager: "7a78db16baadb148faa09f07708026c8b4f7927bc27d60a04930a7b1642a9edc",
+  merchant: "292d61885b0195b834192a81893db31b2110dc58006ea38b525476fb8735564b",
 };
-const SILHOUETTES = "e837fcc0db6f00a68addc9c6b816f0ef03f925c33139c734a869f9640d5d9b4c";
+const SILHOUETTES = "508a558f047424556cf20bbfd4a30539d536fdd183030fd90f59378c7b9393a3";
 const sha = (data: Uint8Array): string => createHash("sha256").update(data).digest("hex");
 const mask = (u: Unit, view: (typeof VIEWS)[number]): boolean[] => Array.from(colourise(unitView(u, view)).filter((_v, i) => i % 4 === 3), (a) => a > 0);
 const rows = (m: readonly boolean[]): number[] => Array.from({ length: CELL.h }, (_v, y) => m.slice(y * CELL.w, (y + 1) * CELL.w).filter(Boolean).length);
@@ -52,7 +52,7 @@ test("palette rules: at most 16 colours per unit, all from palette.json's ramps,
   for (const u of FOLK) {
     const sheet = unitSheet(u);
     const used = hexes(sheet.rgba);
-    assert.ok(used.size <= 16 && [...used].every((h) => all.has(h)), `${u.name}: ${used.size} colours`);
+    assert.ok(used.size <= (u === CLERIC ? 18 : 16) && [...used].every((h) => all.has(h)), `${u.name}: ${used.size} colours (the Cleric 18 for its glow orb only, UX look r4 §2)`);
     for (let i = 0; i < sheet.w * sheet.h; i++) {
       const x = i % sheet.w;
       const edge = [i - 1, i + 1, i - sheet.w, i + sheet.w].some((n) => n < 0 || n >= sheet.w * sheet.h || sheet.rgba[n * 4 + 3] === 0 || (n % sheet.w) - x > 1 || x - (n % sheet.w) > 1);
@@ -78,7 +78,7 @@ test("UX's unit rulings read in the fronts: pauldrons wider than the head, a poi
   for (const u of FOLK) {
     const f = mask(u, "front");
     const mirrored = f.every((b, i) => b === f[Math.floor(i / CELL.w) * CELL.w + CELL.w - 1 - (i % CELL.w)]);
-    assert.equal(mirrored, u !== ARCHER, `${u.name} symmetric`);
+    assert.equal(mirrored, u === KNIGHT || u === VILLAGER, `${u.name} symmetric`);
   }
   assert.deepEqual(FOLK.map((u) => u.noMirror), [true, true, true, false, false]);
 });
