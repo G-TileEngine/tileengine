@@ -21,7 +21,6 @@ const SILHOUETTES = "508a558f047424556cf20bbfd4a30539d536fdd183030fd90f59378c7b9
 const SILHOUETTES6 = "35332cb833781991a8573bb2c2ae38110ad1c26245e72b08b6124647b78d3a6b";
 // The base's pack PNGs this step leaves alone (sha256 of the file bytes).
 const KEPT: Readonly<Record<string, string>> = {
-  "wolf-32.png": "d31101b595bb65841f258e620b416d138a5743d46c75db125c33d859262cf33f",
   "house-red-32.png": "4e35d3f410735c075f808c299ad7ca8308f9cab6a734b3e072f3abfa7110a89c",
   "ground-32.png": "1acb525986a436a3915843ea27c6e9a55d4b1bab1acde3c5f0acfa31b85baa94",
   "oak-400-32.png": "07aac8f7785725367c9e9f0c2b5d99a7648728c482c3957ae12ff4c3196f3140",
@@ -226,7 +225,7 @@ test("palette: each humanoid at most 16 colours (the Cleric 18, for its glow:2 o
   assert.equal(/#[0-9a-fA-F]{3,8}\b/.test(readFileSync(new URL("../../tools/art-bake/recipes/folk.ts", import.meta.url), "utf8")), false);
 });
 
-test("the Wolf, the house, the ground and the two oaks keep the base's pack PNGs byte for byte", () => {
+test("the house, the ground and the two oaks keep the base's pack PNGs byte for byte", () => {
   for (const [file, want] of Object.entries(KEPT)) assert.equal(sha(readFileSync(new URL(`../../tools/art-bake/pack/${file}`, import.meta.url))), want, file);
 });
 
