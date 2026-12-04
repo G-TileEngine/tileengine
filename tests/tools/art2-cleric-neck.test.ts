@@ -8,7 +8,7 @@ import { CLERIC, FOLK } from "../../tools/art-bake/recipes/folk.ts";
 import { colourise } from "../../tools/art-bake/sprite.ts";
 
 // From the kit's ref/ref-art2-cleric-neck.py: the Cleric's idle sheet (front, back, side cells) under UX's neck rule (CEO idle eye pass, 3 Dec 13:15 London).
-const PIN = "e25a47b895a00d12d62dbe0d8e3ac4374f61400b012931b2733d2bd058298fa0";
+const PIN = "197f5b077c2594833306a38d610506026ea45fccc422147ef5e4fcd939a22def";
 const sha = (data: Uint8Array): string => createHash("sha256").update(data).digest("hex");
 const hex = (rgba: Uint8Array, i: number): string => `#${Array.from(rgba.subarray(i * 4, i * 4 + 3), (c) => c.toString(16).padStart(2, "0")).join("")}`;
 const steps = (name: string): string[] => Object.entries(PALETTE.ramps).filter(([n]) => n === name).flatMap(([, r]) => r.map((h) => h.toLowerCase()));
@@ -16,7 +16,7 @@ const KINDS = ["skin", "wall", "hair"] as const;
 
 // Each pixel of a 1x cell as "<ramp>" or "<ramp>0" (that ramp's darkest step: a line or outline), "" when empty, "other" for any other ramp.
 function cell(view: View): string[] {
-  const rgba = colourise(unitView(CLERIC, view));
+  const rgba = colourise(unitView({ ...CLERIC, rows: CLERIC.rows.filter((g) => g.name !== "orb") }, view));
   return Array.from({ length: CELL.w * CELL.h }, (_v, i) => {
     if (rgba.subarray(i * 4 + 3, i * 4 + 4).every((a) => a === 0)) return "";
     const h = hex(rgba, i);
@@ -41,7 +41,7 @@ function neck(view: View): { readonly k: (x: number, y: number) => string; reado
 test("the Cleric's idle sheet matches the ref under the neck rule: front, back and side cells of 36 x 48, and the other four humanoids keep their rows", () => {
   const sheet = unitSheet(CLERIC);
   assert.deepEqual([sheet.w, sheet.h, sha(sheet.rgba)], [108, 48, PIN]);
-  assert.deepEqual(CLERIC.rows.map((g) => g.name), ["boots", "robe", "sleeves", "hair", "hairback"], "no collar row");
+  assert.deepEqual(CLERIC.rows.map((g) => (g.name === "orb" ? `orb ${g.ramp}` : g.name)), ["boots", "robe", "sleeves", "hair", "hairback", "orb glow:2"], "no collar row");
   assert.deepEqual(FOLK.map((u) => u.name), ["knight", "archer", "cleric", "villager", "merchant"]);
 });
 

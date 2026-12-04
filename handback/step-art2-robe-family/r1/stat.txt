@@ -1,0 +1,12 @@
+ tests/tools/art2-cleric-neck.test.ts |   6 +-
+ tests/tools/art2-robe-family.test.ts | 251 +++++++++++++++++++++++++++++++++++
+ tests/tools/art2b2-folk.test.ts      |  16 +--
+ tests/tools/art2b3-wolf.test.ts      |   9 +-
+ tools/art-bake/pack-manifest.json    |  30 ++---
+ tools/art-bake/pack/archer-32.png    | Bin 943 -> 780 bytes
+ tools/art-bake/pack/cleric-32.png    | Bin 704 -> 759 bytes
+ tools/art-bake/pack/knight-32.png    | Bin 792 -> 686 bytes
+ tools/art-bake/pack/merchant-32.png  | Bin 830 -> 806 bytes
+ tools/art-bake/pack/villager-32.png  | Bin 769 -> 717 bytes
+ tools/art-bake/recipes/folk.ts       |  47 ++++---
+ 11 files changed, 308 insertions(+), 51 deletions(-)

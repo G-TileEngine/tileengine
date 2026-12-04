@@ -1,0 +1,11 @@
+M	tests/tools/art2-cleric-neck.test.ts
+A	tests/tools/art2-robe-family.test.ts
+M	tests/tools/art2b2-folk.test.ts
+M	tests/tools/art2b3-wolf.test.ts
+M	tools/art-bake/pack-manifest.json
+M	tools/art-bake/pack/archer-32.png
+M	tools/art-bake/pack/cleric-32.png
+M	tools/art-bake/pack/knight-32.png
+M	tools/art-bake/pack/merchant-32.png
+M	tools/art-bake/pack/villager-32.png
+M	tools/art-bake/recipes/folk.ts
