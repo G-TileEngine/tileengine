@@ -1,0 +1,11 @@
+M	handoff/steps/tests/s4a-stage-paint/smoke.mjs
+M	handoff/steps/tests/s4b-stage-place/smoke.mjs
+M	handoff/steps/tests/s6a-win-rules/smoke.mjs
+M	handoff/steps/tests/s6c-checkpoint/smoke.mjs
+M	handoff/steps/tests/s9b-art-upload/smoke.mjs
+A	tests/tools/f4a-tools.test.ts
+M	tools/maker/app.css
+M	tools/maker/home.ts
+M	tools/maker/icons.ts
+M	tools/maker/stage.ts
+A	tools/maker/tool-bar.ts
