@@ -91,3 +91,12 @@ button.card.ability-add { flex-direction: column; align-items: flex-start; }
 .hero h2 { max-width: 100%; margin: 0; font-size: 1.35rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hero .eyebrow, .hero-line { margin: 0; color: var(--hero-ink); }
 .hero .btn { background: var(--surface); color: var(--ink); }
+.toolbar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
+.tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; border-radius: 14px; border: 2px solid transparent; background: transparent; color: var(--muted); font-size: 0.75rem; font-weight: 700; }
+.tool[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); border-color: var(--accent); }
+.tool:disabled, .pick:disabled { opacity: 0.45; }
+.tool-sheet { flex: none; max-height: 46vh; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--surface); border-radius: 16px 16px 0 0; box-shadow: var(--sheet-shadow); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.list-row.danger, .list-row.danger > .ico { color: var(--danger); }
+.app:has(.toolbar) .toast:not(.above) { bottom: calc(84px + env(safe-area-inset-bottom)); }
+.app:has(.tool-sheet) .toast:not(.above) { top: 16px; bottom: auto; }

@@ -36,8 +36,8 @@ try {
       await press(page, "Back to maker"); const back = await page.evaluate(() => ({ name: document.querySelector("h1")?.textContent, cells: document.querySelectorAll(".cell").length })); if (!String(back.name).includes("Demo stage") || back.cells !== 54) throw new Error(JSON.stringify(back));
     });
     await step("7 start new", async () => {
-      await tap(page, "s:fresh"); await tap(page, "s:close"); if (await tile(page, 0, 0) !== "water") throw new Error("cancel painted");
-      await tap(page, "s:fresh"); await tap(page, "s:fresh-go"); await settle(page, () => [...document.querySelectorAll(".cell")].every((b) => b.getAttribute("data-tile") === "floor")); const all = await page.evaluate(() => [...document.querySelectorAll(".cell")].every((b) => b.getAttribute("data-tile") === "floor")); if (!all) throw new Error("not floor");
+      await tap(page, "s:tool:more").then(() => tap(page, "s:more:fresh")); await tap(page, "s:close"); if (await tile(page, 0, 0) !== "water") throw new Error("cancel painted");
+      await tap(page, "s:tool:more").then(() => tap(page, "s:more:fresh")); await tap(page, "s:fresh-go"); await settle(page, () => [...document.querySelectorAll(".cell")].every((b) => b.getAttribute("data-tile") === "floor")); const all = await page.evaluate(() => [...document.querySelectorAll(".cell")].every((b) => b.getAttribute("data-tile") === "floor")); if (!all) throw new Error("not floor");
       await tap(page, "s:undo"); await settle(page, () => document.querySelector('[data-act="s:cell:0,0"]')?.getAttribute("data-tile") === "water"); if (await tile(page, 0, 0) !== "water") throw new Error("undo lost water");
     });
     await step("8 reload", async () => { await page.goto(`${origin}/maker/`, { waitUntil: "load" }); await press(page, "My game"); const a = await tile(page, 0, 0); if (a !== "water") throw new Error(String(a)); });

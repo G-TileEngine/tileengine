@@ -38,7 +38,7 @@ try {
     });
     await step("7 undo", async () => { await tap(page, "s:cell:4,0"); await tap(page, "s:delete"); await waitLabel(page, 4, 0, "Enemy", false); if (String(await label(page, 4, 0)).includes("Enemy")) throw new Error("still there"); await tap(page, "s:undo"); await waitLabel(page, 4, 0, "Enemy", true); if (!String(await label(page, 4, 0)).includes("Enemy")) throw new Error("undo lost enemy"); });
     await step("8 roam", async () => {
-      await tap(page, "s:fresh"); await tap(page, "s:fresh-go"); await waitText(page, "No enemies: free roam."); const gone = await page.evaluate(() => ({ text: document.body.innerText, pills: [...document.querySelectorAll(".pill")].map((n) => n.textContent) })); if (!gone.text.includes("No enemies: free roam.") || gone.pills.some((p) => p === "NPC" || p === "Enemy")) throw new Error(JSON.stringify(gone));
+      await tap(page, "s:tool:more").then(() => tap(page, "s:more:fresh")); await tap(page, "s:fresh-go"); await waitText(page, "No enemies: free roam."); const gone = await page.evaluate(() => ({ text: document.body.innerText, pills: [...document.querySelectorAll(".pill")].map((n) => n.textContent) })); if (!gone.text.includes("No enemies: free roam.") || gone.pills.some((p) => p === "NPC" || p === "Enemy")) throw new Error(JSON.stringify(gone));
       await tap(page, "s:test"); await page.waitForFunction(() => location.search.includes("stage=") && window.__play !== undefined, null, { timeout: 15000 });
       const end = await page.evaluate(() => { const play = window.__play, before = play.side; play.endTurn(); return { before, after: play.side, outcome: play.outcome }; });
       if (end.after !== end.before || end.outcome !== null) throw new Error(JSON.stringify(end));
