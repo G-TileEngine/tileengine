@@ -11,7 +11,8 @@ export type Cam = { readonly x: number; readonly y: number; readonly devX: numbe
 /** Fixed bands, drawn in this order. `fxGround` sits on the ground; `flash` sits over the glow. "wash" holds the night wash and stage dim (slice 31). */
 export const BANDS = ["base", "fxGround", "wash", "fxAir", "glow", "flash", "ui"] as const;
 export type Band = (typeof BANDS)[number];
-export type DrawOp = "normal" | "add";
+/** `multiply` (F3c) darkens what is under it; engine-internal, never stored (the stored `Blend` stays normal | add). */
+export type DrawOp = "normal" | "add" | "multiply";
 export type DrawCmd = { readonly band: Band; readonly sheet: string; readonly sx: number; readonly sy: number; readonly sw: number; readonly sh: number; readonly dx: number; readonly dy: number; readonly dw: number; readonly dh: number; readonly op: DrawOp; readonly flipX: boolean; readonly selfLit?: boolean; readonly rects?: readonly number[]; readonly colour?: string };
 /** A baked motion atlas: `n` poses in one row, shared by every tile of that index. */
 export type TileMotion = { readonly key: string; readonly n: number; readonly parts: readonly MotionPart[] };

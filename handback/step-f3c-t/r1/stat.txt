@@ -1,0 +1,9 @@
+ src/runtime/canvas/canvas2d.ts |   6 +--
+ src/runtime/render/types.ts    |   3 +-
+ tests/tools/f3c-trial.test.ts  |  81 ++++++++++++++++++++++++++++
+ tools/f3c-trial/build.ts       |  39 ++++++++++++++
+ tools/f3c-trial/page.ts        | 120 +++++++++++++++++++++++++++++++++++++++++
+ tools/f3c-trial/sun.ts         |  73 +++++++++++++++++++++++++
+ tools/f3c-trial/table.ts       |  24 +++++++++
+ tools/f3c-trial/world.ts       |  46 ++++++++++++++++
+ 8 files changed, 388 insertions(+), 4 deletions(-)

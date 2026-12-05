@@ -1,0 +1,8 @@
+M	src/runtime/canvas/canvas2d.ts
+M	src/runtime/render/types.ts
+A	tests/tools/f3c-trial.test.ts
+A	tools/f3c-trial/build.ts
+A	tools/f3c-trial/page.ts
+A	tools/f3c-trial/sun.ts
+A	tools/f3c-trial/table.ts
+A	tools/f3c-trial/world.ts
