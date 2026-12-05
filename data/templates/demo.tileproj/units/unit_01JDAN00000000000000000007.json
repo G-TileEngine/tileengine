@@ -4,7 +4,7 @@
   "id": "unit_01JDAN00000000000000000007",
   "rev": 1,
   "name": "Merchant",
-  "sprite": null,
+  "sprite": "asset_a5c0832297ce0b31",
   "setupIds": [],
   "stats": {
     "unit_hp": {

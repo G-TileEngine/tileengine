@@ -8,8 +8,8 @@ const esc = (t: string): string => [...t].map((ch) => {
 }).join("");
 export type Tool = "paint" | "objects" | "rules" | "more";
 export type LinkKind = keyof typeof LINK_LABEL;
-export type Chip = { readonly id: string; readonly label: string; readonly tone: string };
-export type MoreHost = { readonly gridOn: boolean; readonly size: string; readonly readOnly: boolean };
+export type Chip = { readonly id: string; readonly label: string; readonly tone: string; readonly pic: string };
+export type MoreHost = { readonly gridOn: boolean; readonly simple: boolean; readonly size: string; readonly readOnly: boolean };
 const TOOLS: readonly { readonly id: Tool; readonly glyph: IconName; readonly name: string }[] = [
   { id: "paint", glyph: "paint", name: "Paint" },
   { id: "objects", glyph: "objects", name: "Objects" },
@@ -38,7 +38,7 @@ function toolSheet(tool: Tool, title: string, inner: string): string {
   return `<div class="tool-sheet" role="dialog" data-sheet="${tool}"><div class="sheet-head"><h2>${title}</h2>${close}</div>${inner}</div>`;
 }
 export function paintSheet(chips: readonly Chip[], picked: string | null, label: string): string {
-  const items = chips.map((chip) => `<button type="button" class="pick" data-act="s:paint:${esc(chip.id)}" ${pressed(chip.id === picked)}><span class="sw t-${chip.tone}"></span>${esc(chip.label)}</button>`);
+  const items = chips.map((chip) => `<button type="button" class="pick" data-act="s:paint:${esc(chip.id)}" ${pressed(chip.id === picked)}>${chip.pic === "" ? `<span class="sw t-${chip.tone}"></span>` : chip.pic}${esc(chip.label)}</button>`);
   const line = picked === null ? "" : `<p class="sub" role="status">Painting ${esc(label)} · Tap more tiles</p>`;
   return toolSheet("paint", "Paint", `<p class="sub">Pick a ground, then tap tiles.</p><div class="chips">${items.join("")}</div>${line}`);
 }
@@ -53,7 +53,7 @@ function row(act: string, glyph: IconName, name: string, meta: string, danger: b
   return `<button type="button" class="list-row${danger ? " danger" : ""}" data-act="s:more:${act}">${icon(glyph)}<span class="grow">${name}</span>${tail}${icon("chevron")}</button>`;
 }
 export function moreSheet(host: MoreHost): string {
-  const rows = [row("art", "image", "Background art", "", false), row("view", "grid", "View", host.gridOn ? "Grid lines on" : "Grid lines off", false)];
+  const rows = [row("art", "image", "Background art", "", false), row("view", "grid", "View", `${host.gridOn ? "Grid lines on" : "Grid lines off"} · ${host.simple ? "Simple blocks on" : "Simple blocks off"}`, false)];
   if (!host.readOnly) {
     rows.push(row("fresh", "plus", "Start new", "", true), row("resize", "resize", "Resize", host.size, false), row("rename", "edit", "Rename", "", false));
   }

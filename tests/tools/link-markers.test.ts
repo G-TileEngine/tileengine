@@ -9,7 +9,7 @@ import { sourceOf } from "../../tools/play-stage/looks.ts";
 import { createMatch } from "../../tools/play-stage/match.ts";
 const opaque = (id: string): number => { const px = pixelsOf(id); if (px === undefined) return -1; let n = 0; for (let i = 3; i < px.data.length; i += 4) if ((px.data[i] ?? 0) > 0) n += 1; return n; };
 test("step 9c link markers: the shop's stairs at c1,r4 draw a marker above the floor and below the units, and it stays on while a unit is selected", () => {
-  const opened = openShop(); assert.equal(opened.error, ""); assert.notEqual(opened.docs, null); if (opened.docs === null) return;
+  const opened = openShop(); assert.equal(opened.error, 'tileSizeDefault project.json#/project/settings/tileSize {"used":16}'); assert.notEqual(opened.docs, null); if (opened.docs === null) return;
   const m = createMatch(opened.docs), fit = fitView(390 * 3, 600 * 3, m.world.grid.cols, TILE, TILE), cam = snapCamera(0, 0, fit.s);
   const link = createSceneLink(sourceOf((id) => m.pixels(id))), at = toDevice(TILE, 4 * TILE, cam, fit);
   const draw = (): ReturnType<typeof chunkedList>["cmds"] => chunkedList(link.scene(m.scene(), { tMs: 0, stepMs: 10 }), fit, cam, 0, 10).cmds;

@@ -64,7 +64,7 @@ test("place rows, moves, talk and start new", async () => {
   const talking = await stageClick("s:talk-open", STAGE, ask, io); assert.equal([...stageLine(`${"x".repeat(limit)}yy`, limit)].length, limit); stageLine("Smoke hello", limit);
   const saved = await stageClick("s:talk-save", STAGE, talking, io); assert.equal(saved.banner, null);
   const back = parseProject(saved.files); assert.equal(back.ok, true); if (!back.ok) return;
-  const load = readProject(back.files); assert.equal(load.ok && load.report.length === 0 && load.project !== null, true); if (load.project === null) return;
+  const load = readProject(back.files); assert.equal(load.ok && load.report.every((r) => r.code === "tileSizeDefault") && load.project !== null, true); if (load.project === null) return;
   assert.equal(playDocsOf(load.project).talk[`talk-${CLERIC}`], "Smoke hello");
   const setupId = `setup_${ulid(Date.parse(NOW), new Uint8Array(16).fill(1))}`, setup = back.files[`setups/${setupId}.json`]; assert.ok(isObj(setup)); if (!isObj(setup)) return; assert.equal(readSetup(setup).ok, true);
   const cleared = await stageClick("s:stand", STAGE, await stageClick("s:ask", STAGE, await stageClick("s:cell:2,8", STAGE, saved, io), io), io);

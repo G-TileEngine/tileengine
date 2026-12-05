@@ -43,11 +43,11 @@ async function saved(id: string, file: string | null, assets: Record<string, unk
   return store;
 }
 test("background refs: a missing asset is brokenRef, out-of-range depth and over 3 layers warn", () => {
-  const good = readProject(parse(withArt(PNG, [{ assetId: PNG, depth: 1, repeat: "none" }]))); assert.equal(good.ok, true); assert.deepEqual([...good.report], []);
-  const bad = readProject(parse(withArt(PNG, [{ assetId: "asset_unknownunknown1", depth: 1, repeat: "none" }]))); assert.equal(bad.ok, false); assert.equal(bad.report.length, 1);
+  const good = readProject(parse(withArt(PNG, [{ assetId: PNG, depth: 1, repeat: "none" }]))); assert.equal(good.ok, true); assert.deepEqual(good.report.map((r) => r.code), ["tileSizeDefault"]);
+  const bad = readProject(parse(withArt(PNG, [{ assetId: "asset_unknownunknown1", depth: 1, repeat: "none" }]))); assert.equal(bad.ok, false); assert.equal(bad.report.length, 2);
   assert.deepEqual(bad.report[0], { code: "brokenRef", severity: "hard", path: `${MAP}#/background/layers/0/assetId`, detail: "asset_unknownunknown1" });
   const four = readProject(parse(withArt(PNG, [{ assetId: PNG, depth: 1.5, repeat: "none" }, { assetId: PNG, depth: -0.25, repeat: "none" }, { assetId: PNG, depth: 1, repeat: "none" }, { assetId: PNG, depth: 1, repeat: "none" }])));
-  assert.equal(four.ok, true); assert.deepEqual(four.report.map((r) => [r.code, r.path, r.detail]), [["overCap", `${MAP}#/background/layers`, "4"], ["outOfRange", `${MAP}#/background/layers/0/depth`, undefined], ["outOfRange", `${MAP}#/background/layers/1/depth`, undefined]]);
+  assert.equal(four.ok, true); assert.deepEqual(four.report.map((r) => [r.code, r.path, r.detail]), [["overCap", `${MAP}#/background/layers`, "4"], ["outOfRange", `${MAP}#/background/layers/0/depth`, undefined], ["outOfRange", `${MAP}#/background/layers/1/depth`, undefined], ["tileSizeDefault", "project.json#/project/settings/tileSize", '{"used":16}']]);
 });
 test("backdropOf keeps file order, clamps depth, defaults repeat, and skips a layer with no asset", () => {
   const jpg = "asset_jpg00000000000", layers = backdropOf({ assets: { [PNG]: meta("png"), [jpg]: meta("jpg") } }, { background: { layers: [{ assetId: PNG, depth: 2, repeat: "x" }, { assetId: "asset_missing000000", depth: 1, repeat: "none" }, { assetId: jpg, fit: "stretch" }] } });
@@ -103,7 +103,7 @@ test("asset files (D29): a missing or changed file is H4 when a selected stage u
 test("advancedRenderInactive (D29): one info row per stored field while advanced render is off, and nothing is rewritten", () => {
   const offText = withArt(PNG, [{ assetId: PNG, depth: 1, repeat: "none", fit: "cover" }], {}, { advancedRender: false, camera: { pixelPerfect: false } }), offCopy = { ...offText }, offFiles = parse(offText), offClone = structuredClone(offFiles), off = readProject(offFiles);
   assert.equal(off.ok, true); assert.deepEqual(offFiles, offClone); assert.deepEqual(offText, offCopy);
-  assert.deepEqual(off.report.map((r) => [r.code, r.severity, r.path, r.detail]), [["advancedRenderInactive", "info", `${MAP}#/background/layers/0/fit`, "fit"], ["advancedRenderInactive", "info", "project.json#/project/settings/camera/pixelPerfect", "pixelPerfect"]]);
+  assert.deepEqual(off.report.map((r) => [r.code, r.severity, r.path, r.detail]), [["advancedRenderInactive", "info", `${MAP}#/background/layers/0/fit`, "fit"], ["advancedRenderInactive", "info", "project.json#/project/settings/camera/pixelPerfect", "pixelPerfect"], ["tileSizeDefault", "info", "project.json#/project/settings/tileSize", '{"used":16}']]);
   const onText = withArt(PNG, [{ assetId: PNG, depth: 1, repeat: "none", fit: "cover" }], {}, { advancedRender: true, camera: { pixelPerfect: false } }), onFiles = parse(onText), onClone = structuredClone(onFiles), on = readProject(onFiles);
-  assert.equal(on.ok, true); assert.deepEqual([...on.report], []); assert.deepEqual(onFiles, onClone); assert.equal(onText["project.json"], JSON.stringify(JSON.parse(onText["project.json"] ?? "{}")));
+  assert.equal(on.ok, true); assert.deepEqual(on.report.map((r) => r.code), ["tileSizeDefault"]); assert.deepEqual(onFiles, onClone); assert.equal(onText["project.json"], JSON.stringify(JSON.parse(onText["project.json"] ?? "{}")));
 });

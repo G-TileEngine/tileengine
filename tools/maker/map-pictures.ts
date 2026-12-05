@@ -1,6 +1,7 @@
 import type { DocText } from "../../src/editor/project/home.ts";
 import type { ProjectFiles } from "../../src/project/load/types.ts";
 import type { Sheet } from "../../src/runtime/render/types.ts";
+import { tileFor } from "../../src/editor/stage/retile.ts";
 import { pickClip } from "../../src/runtime/scene/world-scene.ts";
 import { assetOf, assetsOf, cellOf, layersOf } from "../play-stage/art.ts";
 import { readPicture } from "../play-stage/picture.ts";
@@ -10,6 +11,8 @@ type Obj = Record<string, unknown>;
 type Pic = { readonly url: string; readonly w: number; readonly h: number };
 /** app.css `.cell` is 48 CSS px; a cell's pictures scale to it. */
 const CELL_CSS = 48;
+/** app.css `.sw` is 28 CSS px (style-spec L72). */
+const SWATCH = 28;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 let pics: Readonly<Record<string, Pic>> = {};
 /** Every tileset/sprite picture the project lists, read from the store. Returns how many loaded (0: nothing to redraw). */
@@ -41,4 +44,10 @@ export function cellPictures(files: ProjectFiles, map: Obj, c: number, r: number
   const unit = unitId === null ? undefined : Object.values(files).find((d) => isObj(d) && d["id"] === unitId && typeof d["sprite"] === "string"), sprite = isObj(unit) && typeof unit["sprite"] === "string" ? unit["sprite"] : "";
   const pic = Object.hasOwn(pics, sprite) ? pics[sprite] : undefined, asset = pic === undefined ? null : assetOf(Object.hasOwn(bag, sprite) ? bag[sprite] : undefined, sprite, pic.w, pic.h, cell), pick = asset === null ? null : pickClip(asset, "idle", "S");
   return `${tiles(false)}${pick === null ? "" : draw(sprite, pick.clip?.frames[0] ?? pick.frame, "tall")}${tiles(true)}`;
+}
+/** A Paint chip's swatch in a tileset game (UX U4): the type's full tile (mask 255, frame 0) at 28 px. "" when the ground layer has no loaded tileset or no cell for the type: the chip keeps its tone fill. */
+export function chipPicture(files: ProjectFiles, map: Obj, type: string): string {
+  const id = layersOf(map).find((layer) => layer.tileset !== null)?.tileset ?? "", bag = assetsOf(files["project.json"]), meta = Object.hasOwn(bag, id) ? bag[id] : undefined;
+  const pic = Object.hasOwn(pics, id) ? pics[id] : undefined, asset = pic === undefined ? null : assetOf(meta, id, pic.w, pic.h, cellOf(files["project.json"], map)), n = tileFor(meta, type, 255);
+  return asset === null || pic === undefined || n === null ? "" : frame(pic, asset.sheet, n, SWATCH / asset.sheet.fw, SWATCH / asset.sheet.fh, "sw");
 }

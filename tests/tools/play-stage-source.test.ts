@@ -23,7 +23,12 @@ const sha = (v: unknown): string => createHash("sha256").update(JSON.stringify(v
 const slug = (text: string): string => text.replaceAll("unit_01JDAN00000000000000000001", "knight").replaceAll("unit_01JDAN00000000000000000002", "archer").replaceAll("unit_01JDAN00000000000000000003", "cleric").replaceAll("unit_01JDAN00000000000000000004", "wolf").replaceAll("unit_01JDAN00000000000000000005", "villager").replaceAll("unit_01JDAN00000000000000000006", "crate").replaceAll("unit_01JDAN00000000000000000007", "merchant");
 function readDir(rel: string): Record<string, string> {
   const out: Record<string, string> = {}, walk = (at: string, base: string): void => { for (const name of readdirSync(at)) { const path = join(at, name), next = base === "" ? name : `${base}/${name}`; if (statSync(path).isDirectory()) walk(path, next); else out[next] = readFileSync(path, "utf8"); } };
-  walk(join(root, rel), ""); return out;
+  walk(join(root, rel), "");
+  return Object.fromEntries(Object.entries(out).filter(([path]) => path.endsWith(".json")));
+}
+async function pictures(store: ReturnType<typeof memoryStore>, id: string): Promise<void> {
+  const dir = join(root, "data/templates/demo.tileproj/assets");
+  for (const name of readdirSync(dir)) await store.writeBytes(`${prefix(id)}assets/${name}`, readFileSync(join(dir, name)));
 }
 function readJson(rel: string): Record<string, unknown> {
   return Object.fromEntries(Object.entries(readDir(rel)).map(([path, text]) => [path, JSON.parse(text) as unknown]));
@@ -32,7 +37,7 @@ test("openProject on a saved demo has no demo dressing and the empty template pl
   const saved = openProject(readJson("data/templates/demo.tileproj"));
   assert.equal(saved.docs?.looks.canopy.length, 0); assert.equal(saved.docs?.looks.braziers.length, 0);
   const empty = openProject(readJson("data/templates/empty.tileproj"));
-  assert.equal(empty.docs === null, false); assert.equal(empty.error, "");
+  assert.equal(empty.docs === null, false); assert.equal(empty.error, 'tileSizeDefault project.json#/project/settings/tileSize {"used":16}');
   const demo = openBundled();
   assert.deepEqual(demo.docs?.looks.canopy, DEMO_LOOKS.canopy); assert.deepEqual(demo.docs?.looks.braziers, DEMO_LOOKS.braziers);
   const staged = openProject(loadFixture(), "stage_01JDAS00000000000000000001");
@@ -49,6 +54,7 @@ test("test-launch: Empty stays in the maker", async () => {
 test("test-launch: start throws, maker stays", async () => {
   const id = "project_01JDAP00000000000000000001", store = memoryStore(), stored = readDir("data/templates/demo.tileproj");
   for (const [path, text] of Object.entries(stored)) await store.write(`${prefix(id)}${path}`, text);
+  await pictures(store, id);
   const pushed: string[] = [], loc = globalThis as { history?: { pushState(state: null, title: string, url: string): void } }, prev = loc.history;
   loc.history = { pushState(_state, _title, url) { pushed.push(url); } };
   try {
@@ -60,6 +66,7 @@ test("test-launch: start throws, maker stays", async () => {
 test("test-launch: save fails, no launch", async () => {
   const id = "project_01JDAP00000000000000000001", store = memoryStore(), stored = readDir("data/templates/demo.tileproj");
   for (const [path, text] of Object.entries(stored)) await store.write(`${prefix(id)}${path}`, text);
+  await pictures(store, id);
   const next = { ...stored, "project.json": stored["project.json"]?.replace("\"name\": \"Demo\"", "\"name\": \"Demo 2\"") ?? "" };
   store.failOn(`${prefix(id)}project.json.tmp`);
   let started = false;
@@ -79,6 +86,7 @@ test("an unreadable project shows the error and does not launch the demo", async
 test("Test on the demo template matches the parity golden and leaves the folder byte-identical", async () => {
   const id = "project_01JDAP00000000000000000001", store = memoryStore(), stored = readDir("data/templates/demo.tileproj");
   for (const [path, text] of Object.entries(stored)) await store.write(`${prefix(id)}${path}`, text);
+  await pictures(store, id);
   const before = [...store.files.entries()].sort(([a], [b]) => (a < b ? -1 : 1));
   const got = await launchTest({ store, id, stored, next: stored, rev: 1, from: "project", now: NOW, start(docs) {
     const input = docsToInput(docs).input, win = installOne(WIN_CONDITION, {}).out, budget = installOne(ACTION_BUDGET, {}).out;

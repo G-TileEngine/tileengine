@@ -112,7 +112,7 @@ test("checkpoint win comes from the rule", () => {
 });
 test("checkpoint project loads clean", () => {
   const { next, bag } = built(), parsed = parseProject(next); if (!parsed.ok) throw new Error(parsed.path + " " + parsed.message);
-  const load = readProject(parsed.files); assert.equal(load.ok, true); assert.deepEqual([...load.report], []);
+  const load = readProject(parsed.files); assert.equal(load.ok, true); assert.deepEqual(load.report.map((r) => r.code), ["tileSizeDefault"]);
   const slice = bag["catalogue/slice.json"], ids = isObj(slice) && Array.isArray(slice["behaviours"]) ? slice["behaviours"].flatMap((row) => isObj(row) && typeof row["id"] === "string" ? [row["id"]] : []) : [];
   assert.equal(next["catalogue/slice.json"], sliceOf(BUNDLED, ids)); assert.equal(d16(bag), true);
   assert.deepEqual([...ids].sort(), ["line-shot", "terrain", "unit-roster", "win-condition", "xp-levels"].sort());

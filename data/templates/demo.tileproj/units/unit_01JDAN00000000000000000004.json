@@ -4,7 +4,7 @@
   "id": "unit_01JDAN00000000000000000004",
   "rev": 1,
   "name": "Wolf",
-  "sprite": null,
+  "sprite": "asset_71a22df8baed503f",
   "setupIds": [],
   "stats": {
     "unit_hp": {

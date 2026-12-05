@@ -2,6 +2,7 @@ import { checkName, prefix, ulid, type DocText } from "../../src/editor/project/
 import { planSave } from "../../src/editor/project/save.ts";
 import { addStage, deleteMap, deleteStage, docsIn, refsTo, renameDoc, setStart } from "../../src/editor/stage/rooms.ts";
 import { resizeMap, type Drop } from "../../src/editor/stage/resize.ts";
+import { retile } from "../../src/editor/stage/retile.ts";
 import { parseProject } from "./project-files.ts";
 import { commitWrites, readTree, type MakerStore } from "./store.ts";
 import { icon, thumb } from "./icons.ts";
@@ -132,7 +133,7 @@ export async function roomClick(act: string, host: Host, io: RoomIo): Promise<Ro
     const mapPath = pathOf(bag, "maps", sess.target), map = mapPath === null ? null : bag[mapPath]; if (mapPath === null || !isObj(map)) return kept(host, "Can't open this map");
     const sized = resizeMap(mapPath, map, docsIn(bag, "stages"), sess.cols, sess.rows);
     if (act === "r:apply" && sized.rows.length > 0) { sess.mode = "ask"; sess.lines = sized.rows.map((row) => say(row, true)); return kept(host, null); }
-    const after: Record<string, Obj> = { ...bag, [mapPath]: sized.map }; for (const stage of sized.stages) if (bag[stage.path] !== stage.doc) after[stage.path] = stage.doc;
+    const after: Record<string, Obj> = { ...bag, [mapPath]: retile(sized.map, bag["project.json"]) }; for (const stage of sized.stages) if (bag[stage.path] !== stage.doc) after[stage.path] = stage.doc;
     const hit = await save(io, host, bag, after, "Changed · Undo"); if (hit.banner === null) sess.lines = sized.rows.map((row) => say(row, false)); return hit;
   }
   return kept(host, null);

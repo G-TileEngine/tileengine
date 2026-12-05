@@ -100,3 +100,5 @@ button.card.ability-add { flex-direction: column; align-items: flex-start; }
 .list-row.danger, .list-row.danger > .ico { color: var(--danger); }
 .app:has(.toolbar) .toast:not(.above) { bottom: calc(84px + env(safe-area-inset-bottom)); }
 .app:has(.tool-sheet) .toast:not(.above) { top: 16px; bottom: auto; }
+.cell.pic-on { background: none; } .cell.pic-on > span:not([class]) { display: none; }
+i.sw { image-rendering: pixelated; }

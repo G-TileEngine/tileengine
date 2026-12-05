@@ -110,7 +110,7 @@ test("F4a Objects: Stairs, Door, Gate with no swatch, disabled with one line whe
 test("F4a More: Background art, View (Grid lines on/off), Start new in danger, Resize (cols×rows), Rename; read-only keeps the first two; each row closes More and hands on to today's sheet", async () => {
   const { host, io } = await open("f4amore", DEMO);
   let out = await step("s:tool:more", host, io);
-  assert.deepEqual(rows(stageScreen(STAGE, out)), [["art", "Background art", "", ""], ["view", "View", "Grid lines on", ""], ["fresh", "Start new", "", "danger"], ["resize", "Resize", "6×9", ""], ["rename", "Rename", "", ""]]);
+  assert.deepEqual(rows(stageScreen(STAGE, out)), [["art", "Background art", "", ""], ["view", "View", "Grid lines on · Simple blocks off", ""], ["fresh", "Start new", "", "danger"], ["resize", "Resize", "6×9", ""], ["rename", "Rename", "", ""]]);
   const map = JSON.parse(DEMO[`stages/${STAGE}.json`] ?? "{}").mapRef;
   const then: (readonly string[] | undefined)[] = [];
   for (const name of ["art", "view", "fresh", "resize", "rename"]) then.push((await step(`s:more:${name}`, out, io)).then);
@@ -118,7 +118,7 @@ test("F4a More: Background art, View (Grid lines on/off), Start new in danger, R
   assert.equal(stageScreen(STAGE, out).includes('class="tool-sheet"'), false);
   out = await step("s:grid", out, io);
   out = await step("s:tool:more", out, io);
-  assert.equal(rows(stageScreen(STAGE, out))[1]?.[2], "Grid lines off");
+  assert.equal(rows(stageScreen(STAGE, out))[1]?.[2], "Grid lines off · Simple blocks off");
   const ro = await open("f4aro", DEMO, true);
   out = await step("s:tool:more", ro.host, ro.io);
   assert.deepEqual(rows(stageScreen(STAGE, out)).map((r) => r[0]), ["art", "view"]);

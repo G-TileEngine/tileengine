@@ -50,7 +50,7 @@ test('F2a1 toggles: the On option\'s aria-label is "{label}: On", matching Off\'
   assert.deepEqual(labels(seg("On your team", true, "t:team")), [["false", "On your team: Off"], ["true", "On your team: On"]]);
   const { host, io } = await demo("f2a1seg");
   const view = stageScreen(STAGE, await stageClick("s:view", STAGE, host, io));
-  assert.deepEqual(labels(view).map(([, name]) => name), ["Grid lines: Off", "Grid lines: On"]);
+  assert.deepEqual(labels(view).map(([, name]) => name), ["Grid lines: Off", "Grid lines: On", "Simple blocks: Off", "Simple blocks: On"]);
   const smokes = ["s6a-win-rules", "s6c-checkpoint"].map((name) => readFileSync(join(root, "handoff/steps/tests", name, "smoke.mjs"), "utf8"));
   assert.deepEqual(smokes.map((text) => text.split('[aria-label="On your team: On"]').length - 1), [3, 4]);
   assert.equal(smokes.some((text) => text.includes('[aria-label="On your team"]')), false);
