@@ -1,0 +1,21 @@
+ fixtures/pictures/tiles-32.png   | Bin 0 -> 174 bytes
+ fixtures/pictures/unit-32x48.png | Bin 0 -> 156 bytes
+ tests/tools/f3a-pictures.test.ts |  93 +++++++++++++++++++++++++++++++++++++++
+ tools/maker/app.css              |   1 +
+ tools/maker/build.ts             |   9 ++--
+ tools/maker/home.ts              |  20 +++++++--
+ tools/maker/map-pictures.ts      |  44 ++++++++++++++++++
+ tools/maker/stage.ts             |   7 +--
+ tools/maker/store.ts             |   4 ++
+ tools/play-stage/art.ts          |  58 ++++++++++++++++++++++++
+ tools/play-stage/backdrop.ts     |  16 +++----
+ tools/play-stage/board.ts        |  47 +++++++++++++-------
+ tools/play-stage/build.ts        |   2 +-
+ tools/play-stage/camera-touch.ts |  22 ++++-----
+ tools/play-stage/fx.ts           |   4 +-
+ tools/play-stage/load.ts         |   2 +-
+ tools/play-stage/looks.ts        |  14 +++---
+ tools/play-stage/page.ts         |  34 ++++++++++----
+ tools/play-stage/project.ts      |   4 +-
+ tools/play-stage/touch.ts        |  10 ++---
+ 20 files changed, 320 insertions(+), 71 deletions(-)

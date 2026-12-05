@@ -2,6 +2,10 @@ import { opfsStore, type Dir } from "../effect-designer/store.ts";
 export type MakerStore = { read(path: string): Promise<string | null>; readBlob(path: string): Promise<Blob | null>; write(path: string, text: string): Promise<void>; writeBytes(path: string, bytes: Uint8Array): Promise<void>; remove(path: string): Promise<void>; list(dir: string): Promise<string[]>; rename(from: string, to: string): Promise<void> };
 export type WriteResult = { readonly ok: true } | { readonly ok: false; readonly error: "writeFailed"; readonly path: string; readonly message: string; readonly rows: readonly { readonly code: "writeFailed"; readonly severity: "hard"; readonly path: string; readonly detail: string }[] };
 export type Write = { readonly path: string; readonly text: string } | { readonly path: string; readonly bytes: Uint8Array };
+/** A template file under `<name>.tileproj/assets/` is a picture: fetched and written as bytes, never as text. */
+export const templatePicture = (path: string): boolean => /\.tileproj\/assets\/[^/]+$/.test(path);
+/** Template pictures first (sorted), so project.json stays the last write. */
+export const withPictures = (pics: Readonly<Record<string, Uint8Array>>, writes: readonly Write[]): Write[] => [...Object.entries(pics).sort(([a], [b]) => (a < b ? -1 : 1)).map(([path, bytes]) => ({ path, bytes })), ...writes];
 type Handle = { move?: (dir: Dir, name: string) => Promise<void> };
 const failed = (path: string): WriteResult => { const message = `Couldn't save ${path}. Your phone may be full. Your last save is safe.`; return { ok: false, error: "writeFailed", path, message, rows: [{ code: "writeFailed", severity: "hard", path, detail: message }] }; };
 export function memoryStore(): MakerStore & { readonly files: Map<string, string>; failOn(path: string): void } {

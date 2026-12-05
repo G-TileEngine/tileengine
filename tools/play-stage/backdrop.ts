@@ -15,17 +15,17 @@ export function backdropOf(project: unknown, map: unknown): BackLayer[] {
 }
 export type Bitmap = { readonly width: number; readonly height: number; close(): void };
 export type Loaded = { readonly miss: string | null; readonly row: { readonly sheet: { readonly id: string; readonly columns: number; readonly fw: number; readonly fh: number }; readonly depth: number; readonly repeat: BackLayer["repeat"] } | null };
-const missed = (file: string): Loaded => ({ miss: `Background picture missing: ${file}`, row: null });
-const bad = (file: string): Loaded => ({ miss: `Background picture ${file} couldn't be opened`, row: null });
-export async function loadLayer(layer: BackLayer, art: ((file: string) => Promise<Blob | null>) | undefined, open: (blob: Blob) => Promise<Bitmap>, keep: (bmp: Bitmap) => void): Promise<Loaded> {
+const missed = (file: string, what: string): Loaded => ({ miss: `${what} missing: ${file}`, row: null });
+const bad = (file: string, what: string): Loaded => ({ miss: `${what} ${file} couldn't be opened`, row: null });
+export async function loadLayer(layer: BackLayer, art: ((file: string) => Promise<Blob | null>) | undefined, open: (blob: Blob) => Promise<Bitmap>, keep: (bmp: Bitmap) => void, what = "Background picture"): Promise<Loaded> {
   const file = layer.file;
-  if (art === undefined) return missed(file);
+  if (art === undefined) return missed(file, what);
   let bmp: Bitmap | null = null;
   try {
-    const blob = await art(file); if (blob === null) return missed(file);
-    const pic = readPicture(new Uint8Array(await blob.arrayBuffer())); if (!pic.ok) return bad(file);
-    if (!fits(pic.w, pic.h)) return { miss: `Background picture ${file} is too big to open (${pic.w} × ${pic.h} px)`, row: null };
+    const blob = await art(file); if (blob === null) return missed(file, what);
+    const pic = readPicture(new Uint8Array(await blob.arrayBuffer())); if (!pic.ok) return bad(file, what);
+    if (!fits(pic.w, pic.h)) return { miss: `${what} ${file} is too big to open (${pic.w} × ${pic.h} px)`, row: null };
     bmp = await open(blob); const fw = bmp.width, fh = bmp.height; keep(bmp);
     return { miss: null, row: { sheet: { id: layer.assetId, columns: 1, fw, fh }, depth: layer.depth, repeat: layer.repeat } };
-  } catch { return bad(file); } finally { bmp?.close(); }
+  } catch { return bad(file, what); } finally { bmp?.close(); }
 }
