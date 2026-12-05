@@ -60,13 +60,13 @@ test("the C3/C4 crop: the oak's shadow overlaps the house's shadow at one alpha,
   const both = Array.from({ length: 160 * 128 }, (_, i) => [house?.data[i * 4 + 3] ?? 0, oak?.data[i * 4 + 3] ?? 0]);
   assert.deepEqual([both.some(([a, b]) => (a ?? 0) > 0 && (b ?? 0) > 0), t.unitsAt(0, false).some((u) => Math.abs(u.at.c - CROP.oak[0]) <= 3 && u.at.r === CROP.lane[1])], [true, true]);
 });
-test("the table: percentiles, drops over 12.5 ms and 25 ms, nine result rows and three memory rows (plan § (i) metrics)", () => {
+test("the table: percentiles, drops over 1.5 measured panel intervals and 25 ms, the panel line, nine result rows and three memory rows (plan § (i) metrics; F3c-T2)", () => {
   assert.deepEqual(stats([5, 1, 3, 2, 4]), { n: 5, p50: 3, p95: 5, p99: 5, max: 5 });
-  assert.deepEqual([dropped([8, 13, 26, 12.5], DROP.hz120), dropped([8, 13, 26, 25], DROP.hz60)], [2, 1]);
-  const rows = ["0", "A", "C"].flatMap((variant) => ["still", "pan", "place"].map((cond) => ({ variant, cond, ms: [1, 2], gaps: [16, 30] })));
+  assert.deepEqual([dropped([8, 13, 26, 12], DROP.panel * 8), dropped([8, 13, 26, 25], DROP.hz60)], [2, 1]);
+  const rows = ["0", "A", "C"].flatMap((variant) => ["still", "pan", "place"].map((cond) => ({ variant, cond, ms: [1, 2], gaps: [16, 16, 30], capped: false })));
   const mem = { mb: 1, layerMb: 0, builds: 2, layerBuilds: 0, heapMb: null, firstMs: 5, chunkMs: null, lost: false };
   const text = table("F3c-T · test", rows, ["0", "A", "C"].map((variant) => ({ ...mem, variant }))).split("\n");
-  assert.deepEqual([text.length, text[2], text[12], text.at(-1)?.startsWith("Android graphics memory")], [16, "0 still 2 2.0 2.0 2.0 2.0 | 2 1 of 2", "0 1.0 0.0 2 0 n/a 5.0 - no", true]);
+  assert.deepEqual([text.length, text[1], text[3], text[13], text.at(-1)?.startsWith("Android graphics memory")], [17, "panel 16.0 ms (63 Hz), the median rAF gap of 0 still; dropped = a gap over 1.5 x panel", "0 still 2 2.0 2.0 2.0 2.0 | 1 1 of 3", "0 1.0 0.0 2 0 n/a 5.0 - no", true]);
 });
 test("the phone build: one static folder with the page, JSON inlined, the ten pack PNGs byte for byte and no maker code; a non-empty folder is refused", () => {
   const dir = mkdtempSync(join(tmpdir(), "f3c-t-")), out = join(dir, "out"), names = Object.keys((JSON.parse(build(out, "a".repeat(40))) as { files: Record<string, string> }).files), pngs = names.filter((n) => n.endsWith(".png"));
