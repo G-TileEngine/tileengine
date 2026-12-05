@@ -36,12 +36,12 @@ const houseCue = (entry: { seq: number; tick: number; action: Action }, stepMs: 
   return { id: `cast:${entry.seq}`, atMs: entry.tick * stepMs, caster: action.actor, ref: HOUSE_ATTACK, ...(target === undefined ? {} : { target }) };
 };
 
-export function createPlayFx(docs?: readonly unknown[], pick?: (caster: string, ref: string) => string | undefined, builtins?: Readonly<Record<string, Readonly<Record<string, unknown>>>>) {
+export function createPlayFx(docs?: readonly unknown[], pick?: (caster: string, ref: string) => string | undefined, builtins?: Readonly<Record<string, Readonly<Record<string, unknown>>>>, cell: { readonly w: number; readonly h: number } = { w: TILE, h: TILE }) {
   const table = new Map(stock);
   for (const doc of docs ?? []) { const read = readEffect(doc); if (read.ok) table.set(read.doc.id, { rev: read.doc.rev, values: read.doc.values }); }
   if (builtins !== undefined)
     for (const [id, values] of Object.entries(builtins)) table.set(id, { rev: 1, values });
-  const engine = createCastFx({ sheetOf: () => FX_SHEET, clipOf: () => FX_CLIP, values: (ref) => table.get(ref) ?? null });
+  const sheet = { ...FX_SHEET, fw: cell.w, fh: cell.h }, engine = createCastFx({ sheetOf: () => sheet, clipOf: () => FX_CLIP, values: (ref) => table.get(ref) ?? null });
   return {
     engine,
     values: (ref: string) => table.get(ref) ?? null,

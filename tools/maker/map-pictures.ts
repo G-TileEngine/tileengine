@@ -1,0 +1,44 @@
+import type { DocText } from "../../src/editor/project/home.ts";
+import type { ProjectFiles } from "../../src/project/load/types.ts";
+import type { Sheet } from "../../src/runtime/render/types.ts";
+import { pickClip } from "../../src/runtime/scene/world-scene.ts";
+import { assetOf, assetsOf, cellOf, layersOf } from "../play-stage/art.ts";
+import { readPicture } from "../play-stage/picture.ts";
+import { parseProject } from "./project-files.ts";
+import type { MakerStore } from "./store.ts";
+type Obj = Record<string, unknown>;
+type Pic = { readonly url: string; readonly w: number; readonly h: number };
+/** app.css `.cell` is 48 CSS px; a cell's pictures scale to it. */
+const CELL_CSS = 48;
+const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
+let pics: Readonly<Record<string, Pic>> = {};
+/** Every tileset/sprite picture the project lists, read from the store. Returns how many loaded (0: nothing to redraw). */
+export async function loadPictures(store: MakerStore, folder: string, files: DocText, url: (blob: Blob) => string = (blob) => URL.createObjectURL(blob)): Promise<number> {
+  const parsed = parseProject(files), out: Record<string, Pic> = {};
+  for (const [id, meta] of Object.entries(parsed.ok ? assetsOf(parsed.files["project.json"]) : {})) {
+    if (!isObj(meta) || (meta["kind"] !== "tileset" && meta["kind"] !== "sprite") || typeof meta["ext"] !== "string") continue;
+    const blob = await store.readBlob(`${folder}assets/${id}.${meta["ext"]}`), pic = blob === null ? null : readPicture(new Uint8Array(await blob.arrayBuffer()));
+    if (blob === null || pic === null || !pic.ok) continue;
+    out[id] = { url: url(blob), w: pic.w, h: pic.h };
+  }
+  for (const old of Object.values(pics).filter((p) => p.url.startsWith("blob:"))) URL.revokeObjectURL(old.url);
+  pics = out;
+  return Object.keys(out).length;
+}
+const frame = (pic: Pic, sheet: Sheet, n: number, kx: number, ky: number, cls: string): string => {
+  const sx = (n % sheet.columns) * sheet.fw, sy = Math.floor(n / sheet.columns) * sheet.fh;
+  return `<i class="${cls}" style="width:${sheet.fw * kx}px;height:${sheet.fh * ky}px;background:url(${pic.url}) -${sx * kx}px -${sy * ky}px / ${pic.w * kx}px ${pic.h * ky}px no-repeat"></i>`;
+};
+/** One cell's pictures: ground layers' tiles (bottom-left, r27), the unit's idle-down frame (bottom-centre), then above-unit layers. "" with no picture: today's cell. */
+export function cellPictures(files: ProjectFiles, map: Obj, c: number, r: number, unitId: string | null): string {
+  if (Object.keys(pics).length === 0) return "";
+  const manifest = files["project.json"], cell = cellOf(manifest, map), kx = CELL_CSS / cell.w, ky = CELL_CSS / cell.h, bag = assetsOf(manifest), cols = typeof map["cols"] === "number" ? map["cols"] : 0;
+  const draw = (id: string, n: number | null | undefined, cls: string): string => {
+    const pic = Object.hasOwn(pics, id) ? pics[id] : undefined, asset = pic === undefined ? null : assetOf(Object.hasOwn(bag, id) ? bag[id] : undefined, id, pic.w, pic.h, cell);
+    return pic === undefined || asset === null || typeof n !== "number" ? "" : frame(pic, asset.sheet, n, kx, ky, cls);
+  };
+  const tiles = (above: boolean): string => layersOf(map).map((l) => (l.visible && l.aboveUnits === above ? draw(l.tileset ?? "", l.tiles[r * cols + c], "pic") : "")).join("");
+  const unit = unitId === null ? undefined : Object.values(files).find((d) => isObj(d) && d["id"] === unitId && typeof d["sprite"] === "string"), sprite = isObj(unit) && typeof unit["sprite"] === "string" ? unit["sprite"] : "";
+  const pic = Object.hasOwn(pics, sprite) ? pics[sprite] : undefined, asset = pic === undefined ? null : assetOf(Object.hasOwn(bag, sprite) ? bag[sprite] : undefined, sprite, pic.w, pic.h, cell), pick = asset === null ? null : pickClip(asset, "idle", "S");
+  return `${tiles(false)}${pick === null ? "" : draw(sprite, pick.clip?.frames[0] ?? pick.frame, "tall")}${tiles(true)}`;
+}

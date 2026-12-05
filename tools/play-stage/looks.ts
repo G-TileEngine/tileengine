@@ -25,7 +25,9 @@ export function frameOf(px: Pixels, f: number, fw: number, fh: number): Pixels {
 export const sourceOf = (own: (id: string) => Pixels | undefined): FrameSource => (id, f, fw, fh) => { const px = own(id); return px === undefined ? undefined : frameOf(px, f, fw, fh); };
 export const picturesOf = (own: (id: string) => Pixels | undefined, link: { pixels(id: string): Pixels | undefined }): ((id: string) => Pixels | undefined) => (id) => own(id) ?? link.pixels(id);
 export const litPlan = (lighting: { plan(world: LightWorld, lights: readonly Light[], wash: number, dim: number, res: number, fx?: FxLit): LightPlan }, looks: { readonly light: LightWorld; readonly lights: readonly Light[] }, lit: FxLit): LightPlan => lighting.plan(looks.light, looks.lights, WASH, 0, LIGHT_RES, lit);
-export const unitAsset = (id: string): SceneAsset => ({ sheet: { id: animId(id), columns: 2, fw: TILE, fh: TILE }, clips: [{ name: "idle", frames: [0, 1] }] });
+type Size = { readonly w: number; readonly h: number };
+const BASE: Size = { w: TILE, h: TILE };
+export const unitAsset = (id: string, cell: Size = BASE): SceneAsset => ({ sheet: { id: animId(id), columns: 2, fw: cell.w, fh: cell.h }, clips: [{ name: "idle", frames: [0, 1] }] });
 const animPx = (rgb: number): Pixels => {
   const one = strip([rgb]), data = new Uint8ClampedArray(TILE * 2 * TILE * 4);
   for (let y = 0; y < TILE; y += 1) { data.set(one.data.subarray(y * TILE * 4, (y + 1) * TILE * 4), (y * TILE * 2) * 4); if (y > 0) data.set(one.data.subarray((y - 1) * TILE * 4, y * TILE * 4), (y * TILE * 2 + TILE) * 4); }
@@ -42,13 +44,13 @@ export function dressPx(id: string): Pixels | undefined {
 }
 type Grid = { readonly cols: number; readonly rows: number; tileTypeAt(at: { readonly c: number; readonly r: number }): { readonly id: string } };
 const cycle = (name: string, n: number) => ({ cycle: { ramp: { name, steps: Array.from({ length: n }, (_, i) => i) } } });
-export function dress(grid: Grid, looks?: Looks, bare = false) {
+export function dress(grid: Grid, looks?: Looks, bare = false, cell: Size = BASE) {
   const n = grid.cols * grid.rows, tiles: (number | null)[] = [], blocks = new Uint8Array(n);
   for (let i = 0; i < n; i += 1) { const id = grid.tileTypeAt({ c: i % grid.cols, r: (i / grid.cols) | 0 }).id, tile = id === "water" ? 1 : id === "wall-block" ? 2 : bare ? null : 0; tiles.push(tile); if (tile === 2) blocks[i] = 1; }
   const canopy = looks === undefined ? undefined : Array.from({ length: n }, () => null as number | null);
   if (looks !== undefined && canopy !== undefined) for (const [c, r] of looks.canopy) canopy[r * grid.cols + c] = 0;
-  const assets: Record<string, SceneAsset> = { "play:ground": { sheet: { id: "play:ground", columns: 3, fw: TILE, fh: TILE }, styled: true, tileProps: { "1": { motion: cycle("water", 3) } } } };
-  if (canopy !== undefined) { assets["play:canopy"] = { sheet: { id: "play:canopy", columns: 1, fw: TILE, fh: TILE }, motion: { sway: { trunkFrom: 8 } } }; assets["play:brazier"] = { sheet: { id: "play:brazier", columns: 1, fw: TILE, fh: TILE }, styled: true, motion: cycle("fire", 3) }; }
+  const assets: Record<string, SceneAsset> = { "play:ground": { sheet: { id: "play:ground", columns: 3, fw: cell.w, fh: cell.h }, styled: true, tileProps: { "1": { motion: cycle("water", 3) } } } };
+  if (canopy !== undefined) { assets["play:canopy"] = { sheet: { id: "play:canopy", columns: 1, fw: cell.w, fh: cell.h }, motion: { sway: { trunkFrom: 8 } } }; assets["play:brazier"] = { sheet: { id: "play:brazier", columns: 1, fw: cell.w, fh: cell.h }, styled: true, motion: cycle("fire", 3) }; }
   const braziers = looks?.braziers ?? [];
   return {
     assets,
@@ -56,7 +58,7 @@ export function dress(grid: Grid, looks?: Looks, bare = false) {
     objects: braziers.map(([c, r]) => ({ assetId: "play:brazier", at: { c, r } })),
     style: { ramps: { water: [...WATER_RAMP], fire: [...FLAME_RAMP] } },
     waterTiles: { "play:ground": [1] as const },
-    light: { cols: grid.cols, rows: grid.rows, tileW: TILE, tileH: TILE, blocks },
-    lights: braziers.map(([c, r]) => ({ x: (c + 0.5) * TILE, y: (r + 0.5) * TILE, radius: 3 * TILE, colour: FLAME_RAMP[2] })),
+    light: { cols: grid.cols, rows: grid.rows, tileW: cell.w, tileH: cell.h, blocks },
+    lights: braziers.map(([c, r]) => ({ x: (c + 0.5) * cell.w, y: (r + 0.5) * cell.h, radius: 3 * cell.w, colour: FLAME_RAMP[2] })),
   };
 }
