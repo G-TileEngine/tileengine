@@ -38,12 +38,12 @@ export function canvas2d(canvas: CanvasLike, opts: Canvas2DOptions): Canvas2D {
     onto.drawImage(img, (tile % cols) * sheet.fw, Math.floor(tile / cols) * sheet.fh, sheet.fw, sheet.fh, dx, dy, dw, dh);
   };
   const paint = (img: object, sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number, op: DrawOp, flipX: boolean): void => {
-    const add = op === "add";
-    if (add) ctx.globalCompositeOperation = "lighter";
+    const mode = op === "add" ? "lighter" : op === "multiply" ? "multiply" : "";
+    if (mode !== "") ctx.globalCompositeOperation = mode;
     try {
       if (!flipX) ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
       else { ctx.save(); try { ctx.translate(dx + dw, dy); ctx.scale(-1, 1); ctx.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh); } finally { ctx.restore(); } }
-    } finally { if (add) ctx.globalCompositeOperation = "source-over"; }
+    } finally { if (mode !== "") ctx.globalCompositeOperation = "source-over"; }
   };
   const eachStatic = (box: Box, draw: (tile: number, c: number, r: number) => void): void => {
     for (let r = box.r0; r < box.r0 + box.ch; r += 1) for (let c = box.c0; c < box.c0 + box.cw; c += 1) { const tile = tileAt(box.layer, c, r); if (isStatic(box.layer, tile)) draw(tile, c, r); }

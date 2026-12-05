@@ -1,0 +1,81 @@
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+import { canvas2d } from "../../src/runtime/canvas/canvas2d.ts";
+import { fitView } from "../../src/runtime/render/index.ts";
+import { build, ENTRY } from "../../tools/f3c-trial/build.ts";
+import { A32, alpha8, INK, RINGS, screen, shade, shafts, sky, type Caster } from "../../tools/f3c-trial/sun.ts";
+import { DROP, dropped, stats, table } from "../../tools/f3c-trial/table.ts";
+import { CROP, HOUSES, OAKS, POND, PONDS, SIZE, trialWorld } from "../../tools/f3c-trial/world.ts";
+import { FakeCanvas } from "../runtime/canvas/fake-canvas.ts";
+type Obj = Record<string, unknown>;
+const ROOT = join(import.meta.dirname, "../..");
+const read = (p: string): unknown => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
+const PROJECT = read("data/templates/demo.tileproj/project.json"), MANIFEST = read("tools/art-bake/pack-manifest.json");
+const png = (b: Buffer): { w: number; h: number } => ({ w: b.readUInt32BE(16), h: b.readUInt32BE(20) }), ASSETS = Object.keys((PROJECT as { project: { assets: Obj } }).project.assets);
+const SIZES = Object.fromEntries(ASSETS.map((id) => [id, png(readFileSync(join(ROOT, `data/templates/demo.tileproj/assets/${id}.png`)))]));
+const at = (img: { w: number; data: Uint8ClampedArray }, x: number, y: number): number[] => [...img.data.subarray((y * img.w + x) * 4, (y * img.w + x) * 4 + 4)];
+const disc = (x: number, y: number, k: number, a32: number): Caster => ({ x, y, k, a32, shapes: [["e", 0, -10, 3, 3]] });
+test("multiply reaches the canvas as its own composite op and is reset after the draw; normal and add are unchanged (F3c-T)", () => {
+  const view = new FakeCanvas(), sheet = { w: 4, h: 4, px: new Uint32Array(16).fill(0xff808080) }, r = canvas2d(view, { images: () => sheet, makeCanvas: () => new FakeCanvas() });
+  r.beginFrame(fitView(8, 8, 1, 4, 4), "#000000");
+  for (const op of ["multiply", "normal", "add"] as const) r.drawImage("s", 0, 0, 4, 4, 0, 0, 4, 4, op, false);
+  r.endFrame();
+  assert.deepEqual(view.log.map((row) => row.op), ["multiply", "source-over", "lighter"]);
+  assert.equal(view.state.op, "source-over");
+});
+test("shadow shapes: foot origin, x right, y down, scaled by k; overlaps keep the larger alpha and never stack (r43, DSK D4)", () => {
+  const one = shade([disc(20, 40, 1, A32.cast)], 0, 0, 40, 60), two = shade([disc(20, 40, 2, A32.cast)], 0, 0, 40, 60);
+  assert.deepEqual([at(one, 20, 30), at(one, 20, 50)[3], at(two, 20, 20)[3], at(two, 20, 30)[3], at(two, 25, 20)[3]], [[...INK.shade, 64], 0, 64, 0, 64]);
+  const merged = shade([disc(20, 40, 1, A32.cast), disc(21, 40, 1, A32.cast), disc(20, 41, 1, A32.contact)], 0, 0, 40, 60);
+  assert.deepEqual([at(merged, 20, 27)[3], at(merged, 20, 31)[3], alpha8(A32.cast), alpha8(A32.contact)], [64, 96, 64, 96]);
+  const poly = shade([{ x: 10, y: 10, k: 1, a32: A32.cast, shapes: [["p", [[0, 0], [6, 0], [6, 4], [0, 4]]]] }], 0, 0, 20, 20);
+  assert.deepEqual([at(poly, 12, 12)[3], at(poly, 16, 12)[3], at(poly, 12, 9)[3]], [64, 0, 0]);
+  assert.equal(new Set(Array.from({ length: 40 * 60 }, (_, i) => merged.data[i * 4 + 3])).size, 3);
+});
+test("shafts, grade and vignette, and the sky band use only the ruled whole-32nd alphas (DSK D4, UX U3)", () => {
+  const sh = shafts(0, 0, 256, 4), alphas = new Set(Array.from({ length: 256 * 4 }, (_, i) => sh.data[i * 4 + 3]));
+  assert.deepEqual([[...alphas].sort((a, b) => (a ?? 0) - (b ?? 0)), at(sh, 3, 0)[3], at(sh, 129, 0)[3], at(sh, 10, 0)[3], at(sh, 11, 0)[3], at(sh, 40, 0)[3]], [[0, 16, 32], 32, 32, 16, 0, 0]);
+  const v = screen(100, 100), grade = [0, 1, 2].map((ch) => Math.round(255 * (1 - (A32.grade / 32) * (1 - (INK.grade[ch] ?? 0) / 255))));
+  assert.deepEqual([at(v, 50, 50).slice(0, 3), at(v, 50, 50)[3], RINGS.length, A32.vignette.length], [grade, 255, 3, 3]);
+  assert.equal(new Set(Array.from({ length: 100 }, (_, i) => at(v, i, 50)[0])).size, 4);
+  const band = sky(16, 32, 0, 0), rowCover = (img: typeof band, y: number): number => Array.from({ length: 16 }, (_, x) => ((at(img, x, y)[3] ?? 0) > 0 ? 1 : 0) as number).reduce((a, b) => a + b, 0);
+  assert.deepEqual([band.h, rowCover(band, 0), rowCover(band, 28), at(band, 0, 0)[3], alpha8(A32.sky)], [32, 16, 4, 48, 48]);
+  assert.deepEqual(at(sky(16, 32, 1, 0), 0, 20), at(band, 1, 20));
+  assert.notDeepEqual([0, 1, 2, 3].map((x) => at(sky(16, 32, 0, 0), x, 20)[3]), [0, 1, 2, 3].map((x) => at(sky(16, 32, 1, 0), x, 20)[3]));
+});
+test("the trial map: 40 × 40 at 32 px, 392 pond cells re-tiled with edges, 100 oaks, 10 houses and 10 walking units = 120 casters (UX U5)", () => {
+  const t = trialWorld(PROJECT, MANIFEST, SIZES), tiles = t.world.layers[0]?.tiles ?? [], names = t.world.objects.map((o) => Object.entries(t.ids).find(([, id]) => id === o.assetId)?.[0]);
+  assert.deepEqual([t.world.cols, t.world.rows, t.world.tileW, tiles.length, tiles.includes(null), PONDS.length * POND * POND], [SIZE, SIZE, 32, 1600, false, 392]);
+  assert.ok(new Set(tiles).size > 2);
+  assert.deepEqual([names.filter((n) => n?.startsWith("oak")).length, names.filter((n) => n === "house-red-32").length, t.unitsAt(0, false).length, OAKS, HOUSES.length], [100, 10, 10, 100, 10]);
+  const oak = t.casterOf({ assetId: t.ids["oak-400-32"] ?? "", at: { c: 1, r: 1 } }), units = t.unitsAt(0, false), unit = t.contactOf(units[0] ?? { id: "", sprite: "", at: { c: 0, r: 0 }, offset: null, facing: null, alive: true });
+  assert.deepEqual([oak.x, oak.y, oak.k, oak.a32, oak.shapes.length, unit.k, unit.a32, unit.shapes[0]?.[0]], [48, 64, 1.08, A32.cast, 1, 1, A32.contact, "e"]);
+  assert.deepEqual([t.unitsAt(500, true)[0]?.at.r, t.unitsAt(500, false)[0]?.at.r, t.unitsAt(500, false)[0]?.action], [CROP.lane[1] + 1, CROP.lane[1], "walk"]);
+});
+test("the C3/C4 crop: the oak's shadow overlaps the house's shadow at one alpha, and a unit walks beside them (UX U5)", () => {
+  const t = trialWorld(PROJECT, MANIFEST, SIZES), [house, oak] = ([["house-red-32", HOUSES[0]], ["oak-400-32", CROP.oak]] as const).map(([n, [c, r]]) => shade([t.casterOf({ assetId: t.ids[n] ?? "", at: { c, r } })], 576, 32, 160, 128));
+  const both = Array.from({ length: 160 * 128 }, (_, i) => [house?.data[i * 4 + 3] ?? 0, oak?.data[i * 4 + 3] ?? 0]);
+  assert.deepEqual([both.some(([a, b]) => (a ?? 0) > 0 && (b ?? 0) > 0), t.unitsAt(0, false).some((u) => Math.abs(u.at.c - CROP.oak[0]) <= 3 && u.at.r === CROP.lane[1])], [true, true]);
+});
+test("the table: percentiles, drops over 12.5 ms and 25 ms, nine result rows and three memory rows (plan § (i) metrics)", () => {
+  assert.deepEqual(stats([5, 1, 3, 2, 4]), { n: 5, p50: 3, p95: 5, p99: 5, max: 5 });
+  assert.deepEqual([dropped([8, 13, 26, 12.5], DROP.hz120), dropped([8, 13, 26, 25], DROP.hz60)], [2, 1]);
+  const rows = ["0", "A", "C"].flatMap((variant) => ["still", "pan", "place"].map((cond) => ({ variant, cond, ms: [1, 2], gaps: [16, 30] })));
+  const mem = { mb: 1, layerMb: 0, builds: 2, layerBuilds: 0, heapMb: null, firstMs: 5, chunkMs: null, lost: false };
+  const text = table("F3c-T · test", rows, ["0", "A", "C"].map((variant) => ({ ...mem, variant }))).split("\n");
+  assert.deepEqual([text.length, text[2], text[12], text.at(-1)?.startsWith("Android graphics memory")], [16, "0 still 2 2.0 2.0 2.0 2.0 | 2 1 of 2", "0 1.0 0.0 2 0 n/a 5.0 - no", true]);
+});
+test("the phone build: one static folder with the page, JSON inlined, the ten pack PNGs byte for byte and no maker code; a non-empty folder is refused", () => {
+  const dir = mkdtempSync(join(tmpdir(), "f3c-t-")), out = join(dir, "out"), names = Object.keys((JSON.parse(build(out, "a".repeat(40))) as { files: Record<string, string> }).files), pngs = names.filter((n) => n.endsWith(".png"));
+  writeFileSync(join(dir, "x"), "");
+  assert.deepEqual([names.includes("tools/f3c-trial/page.js"), names.includes("data/templates/demo.tileproj/project.json.js"), names.some((n) => n.includes("tools/maker")), pngs.length, pngs.every((n) => readFileSync(join(out, n)).equals(readFileSync(join(ROOT, n))))], [true, true, false, 10, true]);
+  assert.match(readFileSync(join(out, "index.html"), "utf8"), /src="\.\/tools\/f3c-trial\/page\.js"/);
+  assert.throws(() => build(dir, "a".repeat(40)), /not empty/);
+  mkdirSync(dirname(join(dir, "r", ENTRY)), { recursive: true });
+  writeFileSync(join(dir, "r", ENTRY), 'import "../maker/home.ts";\n');
+  assert.throws(() => build(join(dir, "o"), "a".repeat(40), join(dir, "r")), /build: tools\/maker\/home\.ts/);
+  rmSync(dir, { recursive: true, force: true });
+});
