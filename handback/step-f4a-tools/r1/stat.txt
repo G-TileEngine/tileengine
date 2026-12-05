@@ -1,0 +1,15 @@
+git diff --numstat 66ea746 -- . ':!handback/**' ':!package-lock.json'
+
+2	2	handoff/steps/tests/s4a-stage-paint/smoke.mjs
+1	1	handoff/steps/tests/s4b-stage-place/smoke.mjs
+4	4	handoff/steps/tests/s6a-win-rules/smoke.mjs
+1	1	handoff/steps/tests/s6c-checkpoint/smoke.mjs
+3	3	handoff/steps/tests/s9b-art-upload/smoke.mjs
+146	0	tests/tools/f4a-tools.test.ts
+9	0	tools/maker/app.css
+4	0	tools/maker/home.ts
+2	0	tools/maker/icons.ts
+76	11	tools/maker/stage.ts
+61	0	tools/maker/tool-bar.ts
+
+309 additions, 22 deletions, counted 331. Caps sum 343. Hard gate 400.
