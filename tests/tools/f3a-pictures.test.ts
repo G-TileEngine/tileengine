@@ -36,8 +36,8 @@ test("tile size: map.tile, then settings.tileSize, then DSK A3's 16 (the demo ha
   assert.deepEqual(cellOf(settings(48), { tile: { w: 32, h: 24 } }), { w: 32, h: 24, from: "map" });
   assert.deepEqual(cellOf(settings(48), { tile: null }), { w: 48, h: 48, from: "settings" });
   assert.deepEqual(cellOf(settings(0), { tile: { w: 32 } }), { w: 16, h: 16, from: "fallback" });
-  for (const dir of ["fixtures", "data/templates"]) assert.deepEqual(cellOf(read(dir, "project.json"), read(dir, MAP)), { w: 16, h: 16, from: "fallback" }, dir);
-  assert.deepEqual(readdirSync(join(ROOT, "data/templates/demo.tileproj")).includes("assets"), false);
+  assert.deepEqual(cellOf(read("fixtures", "project.json"), read("fixtures", MAP)), { w: 16, h: 16, from: "fallback" });
+  assert.deepEqual(cellOf(read("data/templates", "project.json"), read("data/templates", MAP)), { w: 32, h: 32, from: "settings" });
 });
 test("no pictures: the demo's Test is today's (16 px cells, today's placeholder pixels and layers, nothing to load)", () => {
   const docs = demoDocs(), play = createPlay(docs), scene = play.scene();
@@ -79,7 +79,7 @@ test("maker map: cells draw tile and sprite pictures scaled to the 48 px cell, t
 test("templates are binary-safe: the build copies a picture byte for byte, and a new project writes it as bytes before project.json", async () => {
   const src = mkdtempSync(join(tmpdir(), "f3a-src-")), out = mkdtempSync(join(tmpdir(), "f3a-out-"));
   for (const dir of ["src", "tools", "data", "fixtures", "behaviour-library"]) cpSync(join(ROOT, dir), join(src, dir), { recursive: true });
-  mkdirSync(join(src, "data/templates/demo.tileproj/assets"));
+  mkdirSync(join(src, "data/templates/demo.tileproj/assets"), { recursive: true });
   cpSync(join(ROOT, "fixtures/pictures/tiles-32.png"), join(src, `data/templates/demo.tileproj/assets/${T}.png`));
   build(out, "a".repeat(40), src);
   const stamp = readdirSync(join(out, "maker")).find((n) => n !== "index.html") ?? "", key = `templates/demo.tileproj/assets/${T}.png`;

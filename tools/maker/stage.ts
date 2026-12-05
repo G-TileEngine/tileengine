@@ -2,6 +2,7 @@ import { badge, stageFor } from "../../src/editor/unit/panel.ts";
 import { prefix, ulid, type DocText } from "../../src/editor/project/home.ts";
 import { planSave } from "../../src/editor/project/save.ts";
 import { paintCells, startNew } from "../../src/editor/stage/paint.ts";
+import { retile } from "../../src/editor/stage/retile.ts";
 import { addEnemy, addNeutral, addSpawn, attachTalk, infoText, moveEntry, placeRows, refuse, removeEntry, standHere, type PlaceList } from "../../src/editor/stage/place.ts";
 import { addLink, linkOn, removeLink, setAutosave } from "../../src/editor/stage/links.ts";
 import { closedType, sheetRows, typeLabel, type SheetRow } from "../../src/editor/stage/sheet.ts";
@@ -13,7 +14,7 @@ import { rulesOpen, rulesSheet } from "./rules-panel.ts";
 import { askSheet, goesSheet, LINK_LABEL, moveChip, placeButtons, talkSheet, unitButtons, unitPicker } from "./stage-sheets.ts";
 import { commitWrites, readTree, type MakerStore } from "./store.ts";
 import { icon } from "./icons.ts";
-import { cellPictures } from "./map-pictures.ts";
+import { cellPictures, chipPicture } from "./map-pictures.ts";
 import { seg } from "./widgets.ts";
 import { aimOf, moreSheet, objectsSheet, paintSheet, toolBar, toolOf, type LinkKind, type Tool } from "./tool-bar.ts";
 type Obj = Record<string, unknown>;
@@ -28,8 +29,8 @@ const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !
 const list = (v: unknown): readonly unknown[] => (Array.isArray(v) ? v : []);
 const amp = String.fromCharCode(38);
 const esc = (t: string): string => t.replace(/[&<>"']/g, (ch) => ch === amp ? amp + "amp;" : ch === "<" ? amp + "lt;" : ch === ">" ? amp + "gt;" : ch === '"' ? amp + "quot;" : amp + "#39;");
-type Sess = { id: string; project: string; draft: Obj | null; path: string | null; stagePath: string | null; painting: string | null; label: string; stack: unknown[]; gridOn: boolean; sheet: Cell | null; view: boolean; confirm: boolean; note: string | null; sel: Cell | null; moving: Spot | null; pick: PlaceList | null; ask: number | null; talking: boolean; line: string; tool: Tool | null; aim: LinkKind | null; link: "stairs" | "door" | "gate" | null };
-const blank = (id: string, project: string): Sess => ({ id, project, draft: null, path: null, stagePath: null, painting: null, label: "", stack: [], gridOn: true, sheet: null, view: false, confirm: false, note: null, sel: null, moving: null, pick: null, ask: null, talking: false, line: "", link: null, tool: null, aim: null });
+type Sess = { id: string; project: string; draft: Obj | null; path: string | null; stagePath: string | null; painting: string | null; label: string; stack: unknown[]; gridOn: boolean; simple: boolean; sheet: Cell | null; view: boolean; confirm: boolean; note: string | null; sel: Cell | null; moving: Spot | null; pick: PlaceList | null; ask: number | null; talking: boolean; line: string; tool: Tool | null; aim: LinkKind | null; link: "stairs" | "door" | "gate" | null };
+const blank = (id: string, project: string): Sess => ({ id, project, draft: null, path: null, stagePath: null, painting: null, label: "", stack: [], gridOn: true, simple: false, sheet: null, view: false, confirm: false, note: null, sel: null, moving: null, pick: null, ask: null, talking: false, line: "", link: null, tool: null, aim: null });
 let sess: Sess = blank("", ""), skeleton: Obj | null = null;
 export function bindStage(id: string, project: string): void { if (sess.id !== id || sess.project !== project) sess = blank(id, project); }
 export const dropUndo = (): void => { sess.stack = []; };
@@ -106,12 +107,12 @@ function linkable(got: Got, placed: readonly Mark[], cell: Cell): boolean {
 }
 function toolHtml(got: Got, host: Host, others: boolean): string {
   if (sess.tool === "paint") {
-    const chips = sheetRows(got.slice, false).map((row) => ({ id: row.id, label: row.label, tone: tone(row.id) }));
+    const chips = sheetRows(got.slice, false).map((row) => ({ id: row.id, label: row.label, tone: tone(row.id), pic: chipPicture(got.parsed, got.map, row.id) }));
     return paintSheet(chips, sess.painting, sess.label);
   }
   if (sess.tool === "objects") return objectsSheet(sess.aim, others);
   if (sess.tool !== "more") return "";
-  return moreSheet({ gridOn: sess.gridOn, size: `${String(got.map["cols"])}×${String(got.map["rows"])}`, readOnly: host.readOnly });
+  return moreSheet({ gridOn: sess.gridOn, simple: sess.simple, size: `${String(got.map["cols"])}×${String(got.map["rows"])}`, readOnly: host.readOnly });
 }
 function tone(id: string): string { return id === "floor" || id === "water" ? id : id === "wall-block" ? "wall" : "other"; }
 function cellsHtml(map: Obj, slice: Obj, stage: Obj, placed: readonly Mark[], sel: Cell | null, files: ProjectFiles): string {
@@ -122,7 +123,8 @@ function cellsHtml(map: Obj, slice: Obj, stage: Obj, placed: readonly Mark[], se
     const hit = list(stage["links"]).find((link) => isObj(link) && isObj(link["at"]) && link["at"]["c"] === c && link["at"]["r"] === r), word = isObj(hit) && hit["type"] === "stairs" ? "Stairs" : isObj(hit) && hit["type"] === "door" ? "Door" : isObj(hit) && hit["type"] === "gate" ? "Gate" : "", glyph = word === "Stairs" ? "S↗" : word === "Door" ? "D↗" : word === "Gate" ? "G↗" : "", text = glyph !== "" && mark === null ? glyph : mark !== null || label.length > 5 ? label.slice(0, 1) : label, on = sel !== null && sel.c === c && sel.r === r ? " on" : "";
     const who = mark === null ? "" : `<span class="who">${esc(mark.letter)}</span><span class="pill">${esc(mark.pill)}</span>`;
     const star = mark !== null && mark.n >= 1 ? `<span class="star">✦${mark.n}</span>` : "";
-    html += `<button type="button" class="cell t-${tone(id)}${on}" data-act="s:cell:${c},${r}" data-tile="${esc(id)}" aria-label="${esc(label)}${mark === null ? "" : `, ${mark.name}, ${mark.pill}`}${word === "" ? "" : `, ${word}`}">${cellPictures(files, map, c, r, mark === null ? null : mark.id)}<span>${esc(text)}</span>${who}${star}</button>`;
+    const pics = sess.simple ? "" : cellPictures(files, map, c, r, mark === null ? null : mark.id), bare = pics !== "" && glyph === "" ? " pic-on" : "";
+    html += `<button type="button" class="cell t-${tone(id)}${on}${bare}" data-act="s:cell:${c},${r}" data-tile="${esc(id)}" aria-label="${esc(label)}${mark === null ? "" : `, ${mark.name}, ${mark.pill}`}${word === "" ? "" : `, ${word}`}">${pics}<span>${esc(text)}</span>${who}${star}</button>`;
   }
   return `${html}</div>`;
 }
@@ -174,7 +176,7 @@ export function stageScreen(stageId: string, host: Host): string {
   const title = linkType !== null ? `${esc(LINK_LABEL[linkType])} to ${esc(typeof linked?.["to"] === "string" ? names.find((row) => row.id === linked["to"])?.name ?? "Stage" : "")}` : mark === null ? "Add here" : `${esc(mark.name)} · ${esc(teamOf(mark.pill))}`;
   const where = mark === null && cell !== null ? `<p class="sub">Tile ${cell.c},${cell.r}</p>` : "";
   const sheet = host.readOnly || cell === null || sess.tool !== null ? "" : `<div class="scrim"><div class="sheet" role="dialog"><h2>${title}</h2>${where}${stood}${place}${linkBtns}${group("Ground")}${group("Terrain")}<button type="button" class="btn ghost" data-act="s:close">Close</button></div></div>`;
-  const view = sess.view ? `<div class="scrim"><div class="sheet" role="dialog"><h2>View</h2>${seg("Grid lines", sess.gridOn, "s:grid")}<button type="button" class="btn ghost" data-act="s:close">Close</button></div></div>` : "";
+  const view = sess.view ? `<div class="scrim"><div class="sheet" role="dialog"><h2>View</h2>${seg("Grid lines", sess.gridOn, "s:grid")}${seg("Simple blocks", sess.simple, "s:simple")}<button type="button" class="btn ghost" data-act="s:close">Close</button></div></div>` : "";
   const confirm = !host.readOnly && sess.confirm ? `<div class="scrim"><div class="sheet" role="dialog"><h2>Start new</h2><p>Every tile goes back to Floor, and every NPC and enemy is removed. Your team's start tiles stay. You can Undo this.</p><button type="button" class="btn danger" data-act="s:fresh-go">Start new</button><button type="button" class="btn ghost" data-act="s:close">Cancel</button></div></div>` : "";
   const noted = sess.note === null ? "" : `<p class="sub">${esc(sess.note)}</p>`;
   const painting = sess.painting === null ? "" : `<div class="chip" role="status"><span>Painting ${esc(sess.label)} · Tap more tiles</span><button type="button" class="btn ghost" data-act="s:done">Done</button></div>`;
@@ -227,6 +229,10 @@ export async function stageClick(act: string, stageId: string, host: Host, io: I
   if (act === "s:close") { sess.sheet = null; sess.view = false; sess.confirm = false; sess.pick = null; sess.ask = null; sess.talking = false; sess.link = null; return kept(host); }
   if (act === "s:view") { sess.view = true; sess.sheet = null; sess.confirm = false; return kept(host); }
   if (act === "s:grid") { sess.gridOn = !sess.gridOn; return kept(host); }
+  if (act === "s:simple") {
+    sess.simple = !sess.simple;
+    return kept(host);
+  }
   if (act.startsWith("s:tool:")) return pickTool(toolOf(act.slice(7)), stageId, host, io);
   if (act.startsWith("s:more:")) return moreRow(act.slice(7), stageId, host);
   if (host.readOnly) return kept(host);
@@ -254,7 +260,7 @@ export async function stageClick(act: string, stageId: string, host: Host, io: I
     const fresh = startNew(map, got.stage);
     sess.stack = push(sess.stack, { map: structuredClone(map), stage: structuredClone(got.stage) });
     sess.painting = null; sess.label = ""; sess.sheet = null; sess.confirm = false; sess.note = null; sess.moving = null; sess.draft = null; sess.pick = null; sess.ask = null; sess.talking = false;
-    return saveDocs(io, host, { [sess.path]: fresh.map, [sess.stagePath]: fresh.stage });
+    return saveDocs(io, host, { [sess.path]: retile(fresh.map, got.parsed["project.json"]), [sess.stagePath]: fresh.stage });
   }
   if (act === "s:done") {
     const map = live(host.files); if (map === null) return { ...host, banner: "Can't open this map", leave: false, test: false };
@@ -279,7 +285,7 @@ export async function stageClick(act: string, stageId: string, host: Host, io: I
       if (sess.draft === null) {
         sess.stack = push(sess.stack, structuredClone(map) as Obj);
       }
-      sess.draft = paintCells(map, [cell], sess.painting); sess.note = null; sess.sel = cell; sess.sheet = null;
+      sess.draft = retile(paintCells(map, [cell], sess.painting), got.parsed["project.json"]); sess.note = null; sess.sel = cell; sess.sheet = null;
       return { ...host, dirty: true, leave: false, test: false };
     }
     if (sess.tool !== null) return aimTool(got, placed, cell, host);
@@ -303,7 +309,7 @@ export async function stageClick(act: string, stageId: string, host: Host, io: I
     if (row === undefined || sess.sheet === null) return kept(host);
     const map = live(host.files); if (map === null) return { ...host, banner: "Can't open this map", leave: false, test: false };
     if (sess.painting === null) sess.stack = push(sess.stack, structuredClone(map) as Obj);
-    sess.painting = row.id; sess.label = row.label; sess.draft = paintCells(map, [sess.sheet], row.id); sess.note = null; sess.sel = sess.sheet; sess.sheet = null;
+    sess.painting = row.id; sess.label = row.label; sess.draft = retile(paintCells(map, [sess.sheet], row.id), got.parsed["project.json"]); sess.note = null; sess.sel = sess.sheet; sess.sheet = null;
     return { ...host, dirty: true, leave: false, test: false };
   }
   const here = (): Mark | null => sess.sheet === null ? null : placed.find((item) => sess.sheet !== null && same(item, sess.sheet)) ?? null;

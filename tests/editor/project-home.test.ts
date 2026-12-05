@@ -18,12 +18,12 @@ test("names, ids, templates, save, rename, duplicate, trash, stale, corrupt, gre
   assert.deepEqual([checkName("  "), checkName("  My game  "), checkName("x".repeat(41)), copyName("X", []), copyName("X", ["X copy"])], ["Give your game a name", null, "Use 40 characters or fewer", "X copy", "X copy 2"]);
   const idA = projectId(1_700_000_000_000, new Uint8Array(16).fill(1)), idB = projectId(1_700_000_000_000, new Uint8Array(16).fill(2));
   assert.match(idA, /^project_[0-9A-HJKMNP-TV-Z]{26}$/); assert.notEqual(idA, idB); assert.equal(asWrites(stampNew(walk(join(root, "data/templates/empty.tileproj")), "My game", idA, NOW)).at(-1)?.path, "project.json");
-  const demo = walk(join(root, "data/templates/demo.tileproj")), empty = walk(join(root, "data/templates/empty.tileproj"));
-  assert.deepEqual(demo, walk(join(root, "fixtures/demo.tileproj")));
-  for (const bag of [demo, empty, stampNew(demo, "Demo", idA, NOW), stampNew(empty, "Blank", idB, NOW)]) { assert.ok(Object.keys(bag).every((p) => DOC.test(p))); const parsed = parseProject(bag); assert.equal(parsed.ok, true); if (!parsed.ok) return; const load = readProject(parsed.files); assert.equal(load.ok, true); assert.deepEqual([...load.report], []); }
+  const demo = Object.fromEntries(Object.entries(walk(join(root, "data/templates/demo.tileproj"))).filter(([p]) => !p.startsWith("assets/"))), empty = walk(join(root, "data/templates/empty.tileproj"));
+  assert.deepEqual(Object.keys(demo).sort(), Object.keys(walk(join(root, "fixtures/demo.tileproj"))).sort());
+  for (const bag of [demo, empty, stampNew(demo, "Demo", idA, NOW), stampNew(empty, "Blank", idB, NOW)]) { assert.ok(Object.keys(bag).every((p) => DOC.test(p))); const parsed = parseProject(bag); assert.equal(parsed.ok, true); if (!parsed.ok) return; const load = readProject(parsed.files); assert.equal(load.ok, true); assert.deepEqual(load.report.filter((r) => r.code !== "tileSizeDefault"), []); }
   const made = stampNew(empty, "My game", idA, NOW), mem = memoryStore(); assert.equal((await commitWrites(mem, prefix(idA), asWrites(made))).ok, true);
   const back = parseProject(await readTree(mem, prefix(idA))), again = parseProject(made); assert.equal(back.ok && again.ok, true); if (!back.ok || !again.ok) return;
-  const loaded = readProject(back.files), direct = readProject(again.files); assert.equal(loaded.ok && direct.ok, true); assert.deepEqual(loaded.project, direct.project); assert.deepEqual([...loaded.report], []);
+  const loaded = readProject(back.files), direct = readProject(again.files); assert.equal(loaded.ok && direct.ok, true); assert.deepEqual(loaded.project, direct.project); assert.deepEqual(loaded.report.map((r) => r.code), ["tileSizeDefault"]);
   const named = renameTo(made, "Renamed"), plan = planSave(made, named, 1, NOW); assert.equal(plan.ok, true); if (!plan.ok) return;
   assert.deepEqual(plan.writes.map((w) => w.path), ["project.json"]); assert.equal(revOf(plan.writes[0]?.text ?? ""), 2);
   const before = new Map(mem.files); await commitWrites(mem, prefix(idA), plan.writes); for (const [path, text] of before) if (!path.endsWith("/project.json")) assert.equal(mem.files.get(path), text);

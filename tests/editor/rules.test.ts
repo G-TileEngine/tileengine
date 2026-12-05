@@ -56,7 +56,7 @@ test("first rule edit re-cuts the slice", () => {
   assert.ok(isObj(setup) && isObj(setup["answers"])); if (!isObj(setup) || !isObj(setup["answers"])) return;
   assert.deepEqual(setup["answers"]["wipe_wins"], { source: "user", value: false, rev: 1 });
   for (const [key, row] of Object.entries(setup["answers"])) if (key !== "wipe_wins") assert.deepEqual(row, { source: "default" });
-  const load = readProject(got.bag); assert.equal(load.ok, true); assert.deepEqual([...load.report], []);
+  const load = readProject(got.bag); assert.equal(load.ok, true); assert.deepEqual(load.report.map((r) => r.code), ["tileSizeDefault"]);
 });
 test("win rule reaches Test", () => {
   const demo = bagOf("fixtures/demo.tileproj"), got = setStageRule(demo, skel(), STAGE, "setup_01RULE0000000000000000001A", "win-condition", "wipe_wins", false, BUNDLED);
@@ -83,7 +83,7 @@ test("wired win knob changes the adapter", () => {
   assert.equal(played(got.bag).docs.win?.wipe, false); assert.equal(played(got.bag).docs.win?.mutual, "last-actor-loses"); assert.equal(rulesHtml(got.bag, STAGE, false).includes("k:toggle:wipe_wins"), true); assert.equal(rulesHtml(got.bag, STAGE, false).includes("mutual_wipe"), false);
   const back = resetStageRule(got.bag, STAGE, "win-condition", "wipe_wins"); assert.equal(back.mode, "wrote"); if (back.mode !== "wrote") return; assert.equal(played(back.bag).docs.win?.wipe, true);
 });
-test("empty template plays", () => { const opened = openProject(bagOf("data/templates/empty.tileproj")); assert.notEqual(opened.docs, null); assert.equal(opened.error, ""); });
+test("empty template plays", () => { const opened = openProject(bagOf("data/templates/empty.tileproj")); assert.notEqual(opened.docs, null); assert.equal(opened.error, 'tileSizeDefault project.json#/project/settings/tileSize {"used":16}'); });
 test("empty board asks for a unit", async () => {
   const id = "project_01JDEM00000000000000000001", store = memoryStore(), stored = walk("data/templates/empty.tileproj");
   for (const [path, text] of Object.entries(stored)) await store.write(`${prefix(id)}${path}`, text);

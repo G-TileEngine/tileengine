@@ -14,7 +14,7 @@ test("mapEntryDropped: warns, skips in memory, writes nothing back", () => {
   map["logic"]["edges"] = [{ c: 0, r: 0, side: "e" }, { c: 99, r: 1, side: "n" }];
   const before = structuredClone(files), got = readProject(files);
   assert.equal(got.ok, true); assert.equal(got.report.some((row) => row.severity === "hard"), false);
-  assert.deepEqual(got.report.map((row) => [row.code, row.severity, row.path, row.detail]), [["mapEntryDropped", "warning", `${MAP}#/logic/edges/1`, "outsideMap"]]);
+  assert.deepEqual(got.report.map((row) => [row.code, row.severity, row.path, row.detail]), [["mapEntryDropped", "warning", `${MAP}#/logic/edges/1`, "outsideMap"], ["tileSizeDefault", "info", "project.json#/project/settings/tileSize", '{"used":16}']]);
   const opened = openProject(files); assert.notEqual(opened.docs, null); if (opened.docs === null) return;
   const world = createWorld(docsToInput(opened.docs).input);
   assert.equal(world.notices.some((note) => note.code === "edgeOffMap" && note.at?.c === 99 && note.at.r === 1), true);

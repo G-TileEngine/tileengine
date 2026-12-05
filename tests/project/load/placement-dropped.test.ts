@@ -16,7 +16,7 @@ test("placementDropped: warns, skips in memory, writes nothing back", () => {
   const before = structuredClone(files), got = readProject(files);
   assert.equal(got.ok, true); assert.equal(got.report.some((row) => row.severity === "hard"), false);
   assert.deepEqual(got.report.map((row) => [row.code, row.severity, row.path, row.detail]), [
-    ["placementDropped", "warning", `${STAGE}#/enemyPool/entries/0`, "closedCell"],
+    ["tileSizeDefault", "info", "project.json#/project/settings/tileSize", '{"used":16}'], ["placementDropped", "warning", `${STAGE}#/enemyPool/entries/0`, "closedCell"],
     ["placementDropped", "warning", `${STAGE}#/playerSpawns/1`, "outsideMap"],
   ]);
   const opened = openProject(files); assert.notEqual(opened.docs, null); if (opened.docs === null) return;

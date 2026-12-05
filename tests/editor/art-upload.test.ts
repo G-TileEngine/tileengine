@@ -92,7 +92,7 @@ test("play stage layer loader: missing, too big and undecodable files are each n
   assert.deepEqual([opened, closed], [2, 2]);
 });
 test("scene identity: the scene keeps one assets object between frames, and a new one only after bare() changes the looks", () => {
-  const opened = openCheckpoint(); assert.equal(opened.error, ""); assert.notEqual(opened.docs, null); if (opened.docs === null) return;
+  const opened = openCheckpoint(); assert.equal(opened.error, 'tileSizeDefault project.json#/project/settings/tileSize {"used":16}'); assert.notEqual(opened.docs, null); if (opened.docs === null) return;
   const match = createMatch(opened.docs), first = match.scene(), second = match.scene();
   assert.equal(first.assets, second.assets); match.bare(); const third = match.scene(); assert.notEqual(third.assets, first.assets); assert.equal(third.assets, match.scene().assets);
 });

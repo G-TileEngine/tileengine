@@ -4,7 +4,7 @@
   "id": "unit_01JDAN00000000000000000003",
   "rev": 1,
   "name": "Cleric",
-  "sprite": null,
+  "sprite": "asset_943a88e4667c9547",
   "setupIds": [],
   "stats": {
     "unit_hp": {

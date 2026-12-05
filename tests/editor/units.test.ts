@@ -24,7 +24,7 @@ test("units", () => {
   assert.match(id, /^unit_[0-9A-HJKMNP-TV-Z]{26}$/); assert.notEqual(id, other); assert.equal(unitNameError("  "), "Give your unit a name"); assert.equal(unitNameError("Scout"), null);
   const skel = JSON.parse(text("data/templates/unit.json")) as Record<string, unknown>, made = newUnit(skel, id, "Scout");
   assert.equal(made["id"], id); assert.equal(made["name"], "Scout"); const demo = bag("fixtures/demo.tileproj"), files = { ...demo, [`units/${id}.json`]: made };
-  const loaded = readProject(files); assert.equal(loaded.ok && loaded.report.length === 0 && loaded.project !== null, true);
+  const loaded = readProject(files); assert.equal(loaded.ok && loaded.report.every((r) => r.code === "tileSizeDefault") && loaded.project !== null, true);
   const renamed = renameUnit(made, "Guide"); assert.equal(renamed["id"], id); assert.deepEqual(rest(renamed), rest(made)); assert.equal(`units/${String(renamed["id"])}.json`, `units/${id}.json`);
   const role = applyRole(made, { unit_hp: 6, unit_atk: 2, board_cols: 8 }, new Set(["unit_hp", "unit_atk"])); const stats = role["stats"] as Record<string, { value?: number }>;
   assert.equal(stats["unit_hp"]?.value, 6); assert.equal(stats["unit_atk"]?.value, 2); assert.equal(stats["board_cols"], undefined);

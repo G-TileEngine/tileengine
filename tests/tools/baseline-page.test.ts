@@ -13,7 +13,7 @@ const disk = (at: string, base: string): string[] => { const out: string[] = [];
 const tree = (at: string, base: string): string[] => { const out: string[] = []; for (const name of readdirSync(at)) { const path = join(at, name), rel = base === "" ? name : `${base}/${name}`; if (statSync(path).isDirectory()) out.push(...tree(path, rel)); else out.push(rel); } return out; };
 test("baseline page opens the checkpoint project", () => {
   assert.deepEqual(Object.keys(checkpointFiles()).sort(), disk(DIR, "").sort());
-  const opened = openCheckpoint(); assert.equal(opened.error, ""); assert.notEqual(opened.docs, null); if (opened.docs === null) return;
+  const opened = openCheckpoint(); assert.equal(opened.error, 'tileSizeDefault project.json#/project/settings/tileSize {"used":16}'); assert.notEqual(opened.docs, null); if (opened.docs === null) return;
   const match = createMatch(opened.docs, 0); assert.equal(match.world.grid.cols, 6); assert.equal(match.world.grid.rows, 6); assert.equal(match.sides.contest, true); assert.equal(match.view().outcome, null);
   const page = readFileSync("tools/baseline/page.ts", "utf8"); assert.match(page, /from "\.\.\/play-stage\/page\.ts"/); assert.match(page, /startMatch\(opened\.docs\)/); assert.match(page, /baseline: the checkpoint did not open/); assert.match(page, /prev = -1/); assert.equal((page.match(/requestAnimationFrame/g) ?? []).length, 2);
   const hits = disk("tools/baseline", "tools/baseline").filter((rel) => BAD.test(readFileSync(rel, "utf8"))); assert.deepEqual(hits, []);

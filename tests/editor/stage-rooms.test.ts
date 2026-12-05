@@ -24,7 +24,7 @@ test("stages and maps", () => {
   const empty = bagOf("data/templates/empty.tileproj"), skelS = docsIn(empty, "stages")[0], skelM = docsIn(empty, "maps")[0];
   if (skelS === undefined || skelM === undefined) throw new Error("skeleton");
   const added = addStage(empty, skelS.doc, skelM.doc, "stage_NEW", "map_NEW", "Stage 2", "Stage 2 map"), made = readProject(added);
-  assert.equal(made.ok && made.report.length === 0, true);
+  assert.equal(made.ok && made.report.every((r) => r.code === "tileSizeDefault"), true);
   assert.deepEqual(proj(added)["stages"], ["stage_01JDEM00000000000000000003", "stage_NEW"]);
   const born = added["stages/stage_NEW.json"], bornMap = added["maps/map_NEW.json"];
   assert.ok(isObj(born) && isObj(bornMap)); if (!isObj(born) || !isObj(bornMap)) return;

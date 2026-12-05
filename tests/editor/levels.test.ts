@@ -30,7 +30,7 @@ test("turn on levels re-cuts the slice", () => {
   const answers = setup(got.bag), cut = got.bag["catalogue/slice.json"], rows = isObj(cut) && Array.isArray(cut["behaviours"]) ? cut["behaviours"] : [], hit = rows.find((item) => isObj(item) && item["id"] === "xp-levels");
   const knobs = isObj(hit) && Array.isArray(hit["knobs"]) ? hit["knobs"].flatMap((knob) => isObj(knob) && typeof knob["id"] === "string" && Object.hasOwn(knob, "default") ? [knob["id"]] : []) : [];
   assert.ok(knobs.length >= 3 && knobs.every((id) => JSON.stringify(answers[id]) === "{\"source\":\"default\"}") && Object.keys(answers).length === knobs.length);
-  const load = readProject(got.bag); assert.equal(load.ok, true); assert.deepEqual([...load.report], []);
+  const load = readProject(got.bag); assert.equal(load.ok, true); assert.deepEqual(load.report.map((r) => r.code), ["tileSizeDefault"]);
   assert.equal(curveOf(got.bag)?.n, 9); assert.equal(curveOf(got.bag)?.total, 112);
 });
 test("threshold edit stores the whole list", () => {

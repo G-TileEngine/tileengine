@@ -36,7 +36,7 @@ test("rev case same: add re-cuts the slice", () => {
   const keys = (Array.isArray(want) ? want : []).flatMap((knob) => isObj(knob) && typeof knob["id"] === "string" && Object.hasOwn(knob, "default") && !(typeof knob["no_default_reason"] === "string" && knob["no_default_reason"] !== "") ? [knob["id"]] : []);
   assert.deepEqual(Object.keys(setup["answers"]).sort(), [...keys].sort());
   for (const key of keys) assert.deepEqual(setup["answers"][key], { source: "default" });
-  const load = readProject(got.bag); assert.equal(load.ok, true); assert.deepEqual([...load.report], []); assert.equal(load.project !== null, true); if (load.project === null) return;
+  const load = readProject(got.bag); assert.equal(load.ok, true); assert.deepEqual(load.report.map((r) => r.code), ["tileSizeDefault"]); assert.equal(load.project !== null, true); if (load.project === null) return;
   assert.equal(playDocsOf(load.project).rules.abilities?.[KNIGHT]?.[0]?.reach, 3);
 });
 test("rev case older: offer first, no rev-B entry", () => {
@@ -50,7 +50,7 @@ test("rev case older: offer first, no rev-B entry", () => {
   const project = wrote.bag["project.json"]; assert.ok(isObj(project) && isObj(project["project"])); if (!isObj(project) || !isObj(project["project"])) return;
   assert.equal(project["project"]["catalogueRev"], B);
   for (const [path, doc] of Object.entries(wrote.bag)) if (path.startsWith("setups/") && isObj(doc) && isObj(doc["catalogue"])) assert.equal(doc["catalogue"]["rev"], B);
-  const load = readProject(wrote.bag); assert.deepEqual([...load.report], []);
+  const load = readProject(wrote.bag); assert.deepEqual(load.report.map((r) => r.code), ["tileSizeDefault"]);
 });
 test("rev case newer: add is off", () => {
   assert.equal(revCase(B + 1, B), "newer");
@@ -75,7 +75,7 @@ test("missing goal goes to Other", () => {
   const cards: AddEntry[] = [{ id: "basic-attack", name: "Basic", summary: "hit", goal: "attack" }, { id: "bare", name: "Bare", summary: "none", goal: "" }, { id: "flyer", name: "Flyer", summary: "air", goal: "flying" }];
   const bins = byGoal(cards); assert.equal(bins.at(-1)?.title, "Other abilities"); assert.equal(bins[0]?.title, "Attack");
   assert.deepEqual(bins.at(-1)?.cards.map((card) => card.id), ["bare", "flyer"]); assert.equal(bins.length, 2);
-  const load = readProject(demo()); assert.deepEqual([...load.report], []);
+  const load = readProject(demo()); assert.deepEqual(load.report.map((r) => r.code), ["tileSizeDefault"]);
 });
 test("only wired primaries are offered", () => {
   const bag = demo(), unit = bag[`units/${KNIGHT}.json`]; assert.ok(isObj(unit)); if (!isObj(unit)) return;

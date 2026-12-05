@@ -4,7 +4,7 @@
   "id": "unit_01JDAN00000000000000000005",
   "rev": 1,
   "name": "Villager",
-  "sprite": null,
+  "sprite": "asset_455dbbb90711c7fe",
   "setupIds": [],
   "stats": {
     "unit_hp": {

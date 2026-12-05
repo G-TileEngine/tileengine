@@ -39,7 +39,7 @@ test("stage editor paints, clears, lists rows, undoes and keeps a failed save", 
   for (const [path, body] of Object.entries(text)) await store.write(`${prefix(id)}${path}`, body);
   assert.equal((await commitWrites(store, prefix(id), plan.writes)).ok, true);
   const back = parseProject(await readTree(store, prefix(id))); assert.equal(back.ok, true); if (!back.ok) return;
-  const load = readProject(back.files); assert.equal(load.ok && load.report.length === 0 && load.project !== null, true); if (load.project === null) return;
+  const load = readProject(back.files); assert.equal(load.ok && load.report.every((r) => r.code === "tileSizeDefault") && load.project !== null, true); if (load.project === null) return;
   const played = playDocsOf(load.project), playedMap = played.map as Obj; assert.deepEqual(logic(playedMap)["terrain"], logic(painted)["terrain"]);
   const slice = parsed.files["catalogue/slice.json"] as Obj, rows = sheetRows(slice, false);
   assert.deepEqual(rows.map((row) => row.label), ["Floor", "Water", "Wall block"]); assert.deepEqual(rows.map((row) => row.id), ["floor", "water", "wall-block"]);

@@ -4,7 +4,7 @@
   "id": "unit_01JDAN00000000000000000002",
   "rev": 1,
   "name": "Archer",
-  "sprite": null,
+  "sprite": "asset_176b2fee9de99983",
   "setupIds": [
     "setup_01JDAT00000000000000000004",
     "setup_01JDAT00000000000000000005"
