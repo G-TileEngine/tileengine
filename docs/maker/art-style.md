@@ -13,7 +13,7 @@ Evidence (team share, not in the repo): `/workspace/share/maker-look/art0/styles
 - Both checkpoints are frozen. Later rounds go in new folders.
 
 ## 1. Fixed for every tile and sprite
-- **Grid:** square tiles. Every recipe takes the tile size as an input. The baseline is baked at 48 px (the main bake) and at 32 px. The plan default stays 32 px unless the CEO rules a different size. F3a moves the map and Test to 32 px from `map.tile`, and Test draws 16 px until then. F3b only brings the pack in.
+- **Grid:** square tiles. Every recipe takes the tile size as an input. The baseline is baked at 48 px (the main bake) and at 32 px. The plan default stays 32 px unless the CEO rules a different size. The map and Test read the tile size from `map.tile`, else `settings.tileSize`, else 16 (F3a). F3b sets `settings.tileSize: 32` in the demo template, so the demo map and Test draw the pack at 32 px; projects without the setting keep 16.
 - **Camera:** three-quarter top-down on a square grid, with no isometric diamonds. The ground tile stays square. Things that stand up (walls, trees, houses, units) show their front face and grow up into the tile above.
 - **Light:** one sun from the top-left (`LIGHT` in `common.py`). Lit sides face up-left, and cast shadows fall short to the lower right. The same light applies to every tile, sprite and frame.
 - **Baked from recipes, not live 3D:** the maker and the bake tool run the same JavaScript recipes to make PNGs. The phone only draws pictures. No WebGL, 3D library or AI service ships, and nothing goes online.
