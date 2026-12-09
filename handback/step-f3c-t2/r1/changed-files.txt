@@ -1,0 +1,5 @@
+A	tests/tools/f3c-t2.test.ts
+M	tests/tools/f3c-trial.test.ts
+M	tools/f3c-trial/page.ts
+M	tools/f3c-trial/sun.ts
+M	tools/f3c-trial/table.ts

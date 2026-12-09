@@ -41,6 +41,25 @@ export function shade(casters: readonly Caster[], x0: number, y0: number, w: num
   }
   return out;
 }
+/** A world-px rect [x0, y0, x1, y1), end exclusive (F3c-T2 dirty rects). */
+export type Rect = readonly [number, number, number, number];
+/** A caster's world-px box: the union of its shapes' boxes, padded 1 px. No shapes gives an empty rect. */
+export function boxOf(c: Caster): Rect {
+  const bs = c.shapes.map((s) => box(c, s));
+  if (bs.length === 0) return [0, 0, 0, 0];
+  return [Math.min(...bs.map((b) => b[0])) - 1, Math.min(...bs.map((b) => b[1])) - 1, Math.max(...bs.map((b) => b[2])) + 1, Math.max(...bs.map((b) => b[3])) + 1];
+}
+/** The chunks a rect touches on a square map of mapPx world px cut into chunkPx chunks: [cx, cy, dx, dy, dw, dh], the rect clipped to each chunk in chunk px. */
+export function dirtyRects(r: Rect, mapPx: number, chunkPx: number): (readonly [number, number, number, number, number, number])[] {
+  const n = Math.ceil(mapPx / chunkPx), all = Array.from({ length: n * n }, (_, i) => [i % n, Math.floor(i / n)] as const);
+  return all.map(([cx, cy]) => {
+    const x0 = cx * chunkPx, y0 = cy * chunkPx, dx = Math.max(r[0], x0) - x0, dy = Math.max(r[1], y0) - y0;
+    return [cx, cy, dx, dy, Math.min(r[2], x0 + chunkPx, mapPx) - x0 - dx, Math.min(r[3], y0 + chunkPx, mapPx) - y0 - dy] as const;
+  }).filter((d) => d[4] > 0 && d[5] > 0);
+}
+/** True when any of the caster's shape boxes meets rect r (world px, end exclusive). */
+const overlap = (a: Rect, b: Rect): boolean => a[2] > b[0] && a[0] < b[2] && a[3] > b[1] && a[1] < b[3];
+export const meets = (c: Caster, r: Rect): boolean => c.shapes.some((s) => overlap(box(c, s), r));
 /** The add layer: diagonal sun shafts on world px, a 4/32 core and a 2/32 checker-dithered edge. */
 export function shafts(x0: number, y0: number, w: number, h: number): Rgba {
   const out = blank(w, h);
