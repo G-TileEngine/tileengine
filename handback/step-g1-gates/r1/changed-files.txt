@@ -1,0 +1,15 @@
+M	.dependency-cruiser.cjs
+M	BUILD_GUIDE.md
+M	package.json
+A	scripts/check-diff.ts
+A	scripts/check-floor.ts
+M	scripts/check-law.sh
+A	tests/FLOOR
+A	tests/check-diff.test.ts
+A	tests/check-floor.test.ts
+M	tests/gates.test.ts
+A	tests/tools/debug-globals.test.ts
+M	tests/tools/play-stage-p19.test.ts
+M	tools/apk/build.ts
+A	tools/export/debug-globals.ts
+M	tools/play-stage/build.ts

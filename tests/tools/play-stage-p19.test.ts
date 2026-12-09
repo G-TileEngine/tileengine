@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { buildWeb, debugGlobals, listFiles } from "../../tools/apk/build.ts";
 import { boardBox, fit, HUD_FOOT, HUD_TOP, PLATE_H, ROW_FOOT, TILE } from "../../tools/play-stage/board.ts";
 import { DEV_ONLY, release } from "../../tools/play-stage/build.ts";
+import { debugGlobal } from "../../tools/export/debug-globals.ts";
 import { createCam, seatCam } from "../../tools/play-stage/camera-touch.ts";
 import { docsToInput } from "../../tools/play-stage/load.ts";
 import { demoDocs } from "./demo-fixture.ts";
@@ -42,7 +43,7 @@ test("export audit: a release www drops every DEV path (define + dead-code remov
     for (const name of listFiles(rel)) assert.ok(!readFileSync(join(rel, name), "utf8").includes("Object.assign(window"), name);
     assert.deepEqual(debugGlobals(dev), ["tools/play-stage/dev.js", "tools/play-stage/page.js"]);
     const page = readFileSync(join(dev, "tools/play-stage/page.js"), "utf8");
-    for (const g of ["__play", "__driver", "__cam", "__hud", "__fx", "__link"]) assert.ok(page.includes(g), g);
+    assert.ok(page.split("\n").some((line) => line.endsWith(DEV_ONLY) && debugGlobal(line.slice(0, -DEV_ONLY.length))), "the dev page keeps its tagged hook line");
     writeFileSync(join(rel, "planted.js"), "globalThis.__link = 1;\n");
     assert.deepEqual(debugGlobals(rel), ["planted.js"]);
   } finally { rmSync(rel, { recursive: true, force: true }); rmSync(dev, { recursive: true, force: true }); }

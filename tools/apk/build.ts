@@ -6,11 +6,13 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gameZip } from "../export/game.ts";
 import { unzipStore } from "../export/zip.ts";
+import { debugLines, DEV_ONLY } from "../export/debug-globals.ts";
 import { build, refuse, ROOT } from "../play-stage/build.ts";
 
 export const APP_ID = "com.tileengine.play", APP_NAME = "TileEngine", MIN_SDK = 26;
 export const CAP = { core: "6.2.0", app: "6.0.3", android: "6.2.0", cli: "6.2.0" } as const;
-export const DEBUG_GLOBALS = ["__play", "__driver", "__cam", "__hud", "__fx", "__link", "DEV", "// dev-only"] as const;
+/** What a release www may never hold besides a debug global (debug-globals.ts): the DEV flag or a dev-only tag left behind. */
+export const DEV_MARKS = ["DEV", DEV_ONLY] as const;
 const FORBIDDEN = ["editor", "effect-designer", "painter-proto", "ui-shell"];
 const NET = /(?:https?|wss?):\/\/[^\s"'`<>\\]+/gi;
 const MAIN = `package ${APP_ID};
@@ -58,7 +60,7 @@ export function writeMeta(file: string, commit: string, wwwSha256: string): void
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, `${JSON.stringify({ commit, wwwSha256, playOnly: true, appId: APP_ID, minSdk: MIN_SDK, androidScheme: "https" }, null, 2)}\n`);
 }
-export const debugGlobals = (dir: string): string[] => listFiles(dir).filter((name) => { const text = readFileSync(join(dir, name), "utf8"); return DEBUG_GLOBALS.some((g) => text.includes(g)); });
+export const debugGlobals = (dir: string): string[] => listFiles(dir).filter((name) => { const text = readFileSync(join(dir, name), "utf8"); return DEV_MARKS.some((g) => text.includes(g)) || debugLines(text).length > 0; });
 export function buildWeb(out: string, commit: string, root: string = ROOT, dev = false): string { return build(out, commit, root, dev); }
 export function patchMainActivity(android: string): string {
   const dest = join(android, "app/src/main/java", ...APP_ID.split("."), "MainActivity.java");

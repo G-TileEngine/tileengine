@@ -14,8 +14,10 @@
     "deps": "depcruise src --config .dependency-cruiser.cjs",
     "check:state": "sh scripts/check-state.sh",
     "check:law": "sh scripts/check-law.sh",
+    "check:floor": "node scripts/check-floor.ts",
+    "check:diff": "node scripts/check-diff.ts",
     "sim": "node scripts/sim.ts",
-    "green": "npm test && npm run typecheck && npm run lint && npm run deps && npm run check:state && npm run check:law"
+    "green": "npm run check:floor && npm run typecheck && npm run lint && npm run deps && npm run check:state && npm run check:law && npm run check:diff"
   },
   "devDependencies": {
     "@types/node": "24.19.2",

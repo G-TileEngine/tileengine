@@ -15,6 +15,7 @@ module.exports = {
     { name: "nothing-imports-sim", severity: "error", from: { path: "^src/(?!sim)" }, to: { path: "^src/sim" } },
     { name: "no-btf-folder", severity: "error", from: {}, to: { path: "(g-tile-engine|towerchess)" } },
     { name: "no-tests-in-src", severity: "error", from: { path: "^src" }, to: { path: "^tests" } },
+    { name: "no-tools-in-src", severity: "error", from: { path: "^src" }, to: { path: "^tools" } },
   ],
   options: {
     doNotFollow: { path: "node_modules" },
