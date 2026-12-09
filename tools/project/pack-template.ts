@@ -3,6 +3,7 @@ import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "n
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { retile } from "../../src/editor/stage/retile.ts";
+import { readShadow } from "../../src/project/read/shadow.ts";
 type Obj = Record<string, unknown>;
 /** The F3b demo template: the fixture demo plus the ART2 pack (DSK A1–A3; project-format r42 D2, D3). Writes only the files listed by `packTemplate`. */
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -11,6 +12,7 @@ export const OUT = "data/templates/demo.tileproj";
 const PACK = "tools/art-bake";
 const MAP = "maps/map_01JDAM00000000000000000001.json";
 const CREDIT = { author: "RaiKynn", license: "LicenseRef-TileEngine-Own", source: "own, procedural", aiGenerated: false };
+const ROW_K_MISSING = 1;
 const KNOWN: readonly string[] = ["ground-32", "oak-400-32", "oak-417-32", "house-red-32", "knight-32", "archer-32", "cleric-32", "villager-32", "merchant-32", "wolf-32"];
 const PAINT: Readonly<Record<string, string>> = { grass: "floor", pond: "water", rock: "wall-block" };
 const UNITS: Readonly<Record<string, string>> = { "units/unit_01JDAN00000000000000000001.json": "knight-32", "units/unit_01JDAN00000000000000000002.json": "archer-32", "units/unit_01JDAN00000000000000000003.json": "cleric-32", "units/unit_01JDAN00000000000000000004.json": "wolf-32", "units/unit_01JDAN00000000000000000005.json": "villager-32", "units/unit_01JDAN00000000000000000007.json": "merchant-32" };
@@ -48,6 +50,13 @@ function anim(clips: readonly unknown[], at: number, frames: number, logic: stri
   need(isObj(clip) && typeof clip["name"] === "string", `no ${frames}-frame clip starts at ${at}`);
   return { logic, anim: clip["name"] };
 }
+/** r43 import (CN-030): a sprite row's shadow shapes with every number times the row's k, unrounded. A row with no k (unit rows) uses ROW_K_MISSING. A bad shape is refused. */
+function shadowOf(row: Obj): unknown[] {
+  const read = readShadow({ kind: row["kind"], shadow: row["shadow"] });
+  need(!read.bad, `${String(row["file"])}: bad shadow`);
+  const k = typeof row["k"] === "number" ? row["k"] : ROW_K_MISSING;
+  return read.shapes.map((s) => (s[0] === "e" ? ["e", s[1] * k, s[2] * k, s[3] * k, s[4] * k] : ["p", s[1].map(([x, y]) => [x * k, y * k])]));
+}
 function asset(root: string, row: unknown): readonly [string, Obj, Buffer] {
   need(isObj(row) && typeof row["file"] === "string" && KNOWN.includes(stem(row["file"])), `unknown manifest row ${String(isObj(row) ? row["file"] : row)}`);
   const name = stem(row["file"]), png = readFileSync(join(root, PACK, row["file"]));
@@ -56,7 +65,7 @@ function asset(root: string, row: unknown): readonly [string, Obj, Buffer] {
   need(row["kind"] === "tileset" || row["kind"] === "sprite", `${name}: kind ${String(row["kind"])}`);
   const tiles = (): Obj => ({ tile: row["tile"], grid: row["grid"], tileProps: props(row), clips: row["clips"] });
   const frame = isObj(row["tile"]) ? row["tile"] : { w: row["w"], h: row["h"] };
-  const sprite = { frame, ...(row["grid"] === undefined ? {} : { grid: row["grid"] }), anchor: row["anchor"], ...(row["clips"] === undefined ? {} : { clips: row["clips"] }), ...(row["noMirror"] === undefined ? {} : { noMirror: row["noMirror"] }) };
+  const sprite = { frame, ...(row["grid"] === undefined ? {} : { grid: row["grid"] }), anchor: row["anchor"], ...(row["shadow"] === undefined ? {} : { shadow: shadowOf(row) }), ...(row["clips"] === undefined ? {} : { clips: row["clips"] }), ...(row["noMirror"] === undefined ? {} : { noMirror: row["noMirror"] }) };
   return [`asset_${sha(png).slice(0, 16)}`, { ...head, ...(row["kind"] === "tileset" ? tiles() : sprite) }, png];
 }
 export function packTemplate(root: string = ROOT): Map<string, Buffer> {

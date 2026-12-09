@@ -15,7 +15,7 @@ P = [
  ("G6 the pond loses its anim clip", "tools/project/pack-template.ts", 'return { logic, anim: clip["name"] };', "return { logic };"),
  ("G7 path, stone and bloom get logic", "tools/project/pack-template.ts", 'const PAINT: Readonly<Record<string, string>> = { grass: "floor", pond: "water", rock: "wall-block" };', 'const PAINT: Readonly<Record<string, string>> = { grass: "floor", path: "floor", pond: "water", rock: "wall-block" };'),
  ("G8 the Crate gets a sprite", "tools/project/pack-template.ts", '"units/unit_01JDAN00000000000000000007.json": "merchant-32" };', '"units/unit_01JDAN00000000000000000007.json": "merchant-32", "units/unit_01JDAN00000000000000000006.json": "merchant-32" };'),
- ("G9 the shadow key is stored", "tools/project/pack-template.ts", 'anchor: row["anchor"],', 'anchor: row["anchor"], shadow: row["shadow"],'),
+ ("G9 the shadow key is not stored", "tools/project/pack-template.ts", '...(row["shadow"] === undefined ? {} : { shadow: shadowOf(row) }), ', ""),
  ("D1a tileSizeDefault raised with tileSize stored", "src/project/load/read-project.ts", 'Object.hasOwn(settings, "tileSize") ? [] :', "false ? [] :"),
  ("D1b tileSizeDefault detail changed", "src/project/load/read-project.ts", "'{\"used\":16}'", "'{\"used\":32}'"),
  ("H1 the ground tileset is not a used id", "tools/maker/asset-check.ts", '  for (const layer of layers) used.add(isObj(layer) && typeof layer["tileset"] === "string" ? layer["tileset"] : "");\n', ""),
