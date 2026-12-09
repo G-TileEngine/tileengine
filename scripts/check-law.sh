@@ -4,10 +4,14 @@
 ROOT="${1:-src}"
 command -v rg >/dev/null 2>&1 || { echo "check:law: ripgrep (rg) is required" >&2; exit 2; }
 fail=0
+scan() { # name, dir, rg args... (rg exit: 0 = hits, 1 = clean, anything else = an rg error, never read as clean)
+  name="$1"; dir="$2"; shift 2
+  out=$(rg -n "$@" "$dir")
+  case $? in 0) echo "check:law FAIL [$name]:"; echo "$out"; fail=1;; 1) ;; *) echo "check:law: rg error in [$name] on $dir" >&2; exit 2;; esac
+}
 gate() { # name, rg args...
   name="$1"; shift
-  out=$(rg -n -g '*.ts' -g '*.tsx' "$@" "$ROOT" 2>/dev/null)
-  if [ -n "$out" ]; then echo "check:law FAIL [$name]:"; echo "$out"; fail=1; fi
+  scan "$name" "$ROOT" -g '*.ts' -g '*.tsx' "$@"
 }
 # One clock: no timer or wall-clock source anywhere in src/.
 gate one-clock -e '\b(setInterval|setTimeout|queueMicrotask)\b' -e '\bperformance\.now\b' -e '\bDate\.now\b' -e '\bnew Date\b'
@@ -27,15 +31,12 @@ gate no-btf-path -e 'g-tile-engine' -e 'towerchess'
 gate no-card-types -g '!**/types/core-types.ts' -e '\b\w*(Card|Deck)(s|[A-Z]\w*)?\b'
 # Core: no game rules (ENGINE.md "Do not") and no phase logic (MODES-v1 M2).
 if [ -d "$ROOT/core" ]; then
-  out=$(rg -n -i -g '*.ts' -e '\b(hp|maxhp|mana|cost|deck|damage|cards?|phase\w*)\b' "$ROOT/core")
-  if [ -n "$out" ]; then echo "check:law FAIL [core-no-rules-no-phase]:"; echo "$out"; fail=1; fi
-  out=$(rg -n -g '*.ts' -e 'from\s+["\x27][^"\x27]*/(state|rules|project|runtime|btf-adapters)/' "$ROOT/core")
-  if [ -n "$out" ]; then echo "check:law FAIL [core-imports-nothing-above]:"; echo "$out"; fail=1; fi
+  scan core-no-rules-no-phase "$ROOT/core" -i -g '*.ts' -e '\b(hp|maxhp|mana|cost|deck|damage|cards?|phase\w*)\b'
+  scan core-imports-nothing-above "$ROOT/core" -g '*.ts' -e 'from\s+["\x27][^"\x27]*/(state|rules|project|runtime|btf-adapters)/'
 fi
 # Paint layer (CN-008): integer maths only (no **, pow, trig, exp, log, hypot), no wall time or locale, no game-rule words.
 if [ -d "$ROOT/paint" ]; then
-  out=$(rg -n -g '*.ts' -e '[\w)\]]\s*\*\*' -e '\bMath\.(pow|sin|cos|tan|asin|acos|atan|atan2|sinh|cosh|tanh|asinh|acosh|atanh|exp|expm1|log|log2|log10|log1p|hypot)\b' -e '\b(Date|Intl|performance)\b' -e '\b(hp|maxhp|mana|cost|damage)\b' "$ROOT/paint")
-  if [ -n "$out" ]; then echo "check:law FAIL [paint-integer-only]:"; echo "$out"; fail=1; fi
+  scan paint-integer-only "$ROOT/paint" -g '*.ts' -e '[\w)\]]\s*\*\*' -e '\bMath\.(pow|sin|cos|tan|asin|acos|atan|atan2|sinh|cosh|tanh|asinh|acosh|atanh|exp|expm1|log|log2|log10|log1p|hypot)\b' -e '\b(Date|Intl|performance)\b' -e '\b(hp|maxhp|mana|cost|damage)\b'
 fi
 [ "$fail" -eq 0 ] && echo "check:law OK ($ROOT)"
 exit "$fail"

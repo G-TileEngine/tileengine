@@ -5,6 +5,7 @@ import { stripTypeScriptTypes } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
 import { posix } from "node:path";
 import { fileURLToPath } from "node:url";
+import { debugGlobal, DEV_ONLY, releaseHook } from "../export/debug-globals.ts";
 export const ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 export const ENTRY = "tools/play-stage/page.ts", PAGE = "tools/play-stage/index.html", SCRIPT = ['src="./page.ts"', 'src="./tools/play-stage/page.js"'] as const;
 export const toHtml = (html: string): string => html.replace(SCRIPT[0], SCRIPT[1]).replace("</title>", '</title><link rel="icon" href="data:,">');
@@ -18,9 +19,12 @@ export function toJs(rel: string, src: string, dep: (rel: string) => void): stri
   const bad = /(?:from\s+|import\s+)"([^."][^"]*)"/.exec(out); if (bad !== null) throw new Error(`build: non-relative import ${bad[1] ?? ""} in ${rel}`); return out;
 }
 export const refuse = (head: string, asked: string | undefined, dirty: string): string | null => dirty !== "" ? "build: the checkout has uncommitted changes; build.json must name a real commit" : asked !== undefined && asked !== head ? `build: ${asked} is not the checked-out commit ${head}; check it out first` : null;
-export const DEV_ONLY = "// dev-only";
+export { DEV_ONLY };
 export function release(src: string, rel = ""): string {
-  return src.split("\n").filter((line) => {
+  return src.split("\n").filter((line, i) => {
+    if (debugGlobal(line) && !releaseHook(rel, line)) {
+      throw new Error(`release: ${rel}:${i + 1} untagged debug global (tag the line ${DEV_ONLY} or name that exact line in RELEASE_HOOKS)`);
+    }
     const cut = line.trimEnd(), code = cut.endsWith(DEV_ONLY) ? cut.slice(0, -DEV_ONLY.length).trimEnd() : null;
     if (code !== null) { if (code !== 'import { DEV } from "./dev.ts";' && !/^if \(DEV\)/.test(code)) throw new Error(`release: ${rel} dev-only line must be an if (DEV) statement`); return false; }
     if (/(^|[^A-Za-z0-9_])DEV([^A-Za-z0-9_]|$)/.test(line)) throw new Error(`release: ${rel} DEV is used outside a dev-only line`);

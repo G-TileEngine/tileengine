@@ -25,7 +25,7 @@ Priority order (CEO, 2026-11-09), never reordered: **1. grid tactics** (Fire Emb
 9. **Presentation is a swappable module.** Menu vs cards lives outside core and rules. Core and rules never mention hand, deck or card.
 10. **Maximum user freedom: warn, don't block.** Where the data allows an alternative, the engine accepts it and returns a warning (`notices`), not an exception. Throw only where the game truly can't run (a hard error) or on a programming error.
 11. **Own entry and pack.** Engine code lives in this repo with its own entry (`src/index.ts`). No imports from game, editor or BTF code.
-12. **No silent defaults.** Every constant, timeout, size or ordering you choose that the step didn't give is named in the Decisions note with its value and reason.
+12. **No silent defaults.** Every constant, timeout, size or ordering you choose that the step didn't give is named in the Decisions note with its value and reason. On changed lines, `npm run check:diff` also rejects a bare literal (number, string, template, array or object) right of `??`: name it as a constant (`null` and `undefined` are allowed).
 13. **Bounded runtime memory.** In `src/runtime/**` every cache or memo has a bound the step states (one slot, or an entry or byte cap), and nothing retained grows with frames or edits. Anything you replace or dispose is released: canvases shrunk to 0×0, buffers dropped, listeners removed. State the bound in the Decisions note. (Unbounded growth was a QA finding in s30 F-1, s31 F-2 and build A, and s32 F-1.)
 
 ### 2.1 Modes Designer constraints M1–M9 (MODES-v1; also engine law)
@@ -104,10 +104,12 @@ export function xGo(from: Phase, event: Event): Phase
 | `npm run lint` | `eslint --max-warnings 0 .` |
 | `npm run deps` | `depcruise src --config .dependency-cruiser.cjs` |
 | `npm run check:state` | `sh scripts/check-state.sh` — QA's xGo grep, verbatim |
-| `npm run check:law` | `sh scripts/check-law.sh` — one clock, seeded RNG, offline, no storage, no eslint-disable, no BTF paths, core has no rules or phase words |
-| `npm run green` | all six above, in that order |
+| `npm run check:law` | `sh scripts/check-law.sh` — one clock, seeded RNG, offline, no storage, no eslint-disable, no BTF paths, core has no rules or phase words; an `rg` error exits 2 |
+| `npm run check:floor` | `node scripts/check-floor.ts` — the one test run: pass ≥ `tests/FLOOR`, and fail, cancelled, skipped and todo all 0; no test marked only, skip or todo in `tests/` |
+| `npm run check:diff` | `node scripts/check-diff.ts` — Rule 8 (§7) and law 12's `??` check on the lines this branch adds against its merge-base with `origin/main` |
+| `npm run green` | `check:floor` (in place of `npm test`), typecheck, lint, deps, check:state, check:law and check:diff, in that order |
 
-**Green = every command above exits 0, `npm test` reports 0 failed, 0 skipped and 0 todo, and no test was added with `.only`/`.skip`/`.todo`.** Run `npm ci` first in a fresh checkout. `rg` (ripgrep) must be installed for the two check scripts.
+**Green = every command above exits 0, `npm test` reports 0 failed, 0 skipped and 0 todo, and no test was added with `.only`/`.skip`/`.todo`.** `tests/FLOOR` (one integer) only goes up: each step raises it to its own pass count. Run `npm ci` first in a fresh checkout. `rg` (ripgrep) must be installed for the two check scripts.
 
 Allowed dev dependencies (exact versions; anything else needs a Change Notice): `typescript 6.0.3`, `eslint 10.14.0`, `typescript-eslint 8.72.2`, `dependency-cruiser 18.7.2`, `@types/node 24.19.2`. No runtime dependencies.
 
@@ -120,6 +122,7 @@ Allowed dev dependencies (exact versions; anything else needs a Change Notice): 
 - Never treat a suggestion as a ticket. The optional "next step" in your hand-back is a proposal only.
 - Never invent a type the core-types file or the step already defines.
 - Never add a dependency, a network call, storage, a timer, a second clock, `Math.random`, or a game rule word in core.
+- **Rule 8: one statement per line.** No second statement, chained `for`/`if` header, braced body on a header's line or one-line braced arrow body; only an innermost `for (…) one;` or a braceless `if (…) return …;` / `if (…) continue;` may share a line. An edited line may not gain a statement. `npm run check:diff` checks the lines a step adds (`src/`, `tools/`, `scripts/`, `tests/`); legacy lines are not retrofitted.
 - **Size and caps (the one rule).** A step is 150–400 changed lines (insertions plus deletions; `handback/` and the lockfile excluded; the shipped tests you copy in count). Up to 400 is normal; 400–500 needs a written reason (in Decisions); over 500 is rejected. Each file's cap is the proto's line count plus 4, written in the step's Files list. A re-based cap gives its reason in the step file. Never trim a test to fit.
 
 ## 8. How a step works (details in the step file and `handoff/HAND-BACK.md`)
