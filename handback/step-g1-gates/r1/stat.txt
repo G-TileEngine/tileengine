@@ -1,0 +1,16 @@
+ .dependency-cruiser.cjs            |   1 +
+ BUILD_GUIDE.md                     |  11 ++-
+ package.json                       |   4 +-
+ scripts/check-diff.ts              | 158 +++++++++++++++++++++++++++++++++++++
+ scripts/check-floor.ts             |  36 +++++++++
+ scripts/check-law.sh               |  17 ++--
+ tests/FLOOR                        |   1 +
+ tests/check-diff.test.ts           |  36 +++++++++
+ tests/check-floor.test.ts          |  26 ++++++
+ tests/gates.test.ts                |  54 +++++++++++++
+ tests/tools/debug-globals.test.ts  |  23 ++++++
+ tests/tools/play-stage-p19.test.ts |   3 +-
+ tools/apk/build.ts                 |   6 +-
+ tools/export/debug-globals.ts      |  15 ++++
+ tools/play-stage/build.ts          |   8 +-
+ 15 files changed, 381 insertions(+), 18 deletions(-)
