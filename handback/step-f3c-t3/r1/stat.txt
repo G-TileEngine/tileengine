@@ -1,0 +1,7 @@
+ tests/FLOOR                |  2 +-
+ tests/tools/f3c-t3.test.ts | 57 ++++++++++++++++++++++++++++
+ tools/f3c-trial/page.ts    | 45 ++++++++++++++---------
+ tools/f3c-trial/rebuild.ts | 92 ++++++++++++++++++++++++++++++++++++++++++++++
+ tools/f3c-trial/table.ts   |  5 ++-
+ tools/f3c-trial/world.ts   | 10 ++++-
+ 6 files changed, 191 insertions(+), 20 deletions(-)
