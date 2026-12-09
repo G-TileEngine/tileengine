@@ -118,7 +118,7 @@ UX and the EA write this **placement card** before any step guide is written. Co
 6–7. ~~Locked set and interim swatches~~: **ruled 03:53: "wait for art to be done first".** No interim swatches or discs, and the locked 9 Nov set is not used as the default (it stays as a reference). The map gets pictures only when the new art is done (F3b after ART2). Until then it keeps today's look under the F1 kit.
 8. ~~APK export~~: **ruled 27 Nov 09:40 (via CoS); follow-ups confirmed 13:57 London.** No APK export from the official engine: Build game (step 36) gives a browser / io-site zip and a store wrap-it-yourself guide; TileEngine never builds, signs or uploads an APK, AAB or IPA. Offline includes opening `index.html` from disk, so the export must be self-contained. The 11b debug APK and a private maker APK (A1/A3) stay internal for the CEO's phone tests, never shipped. Import B1 and backup B2 move to step 36. This is about the engine not exporting APKs, not about the engine app's own store build.
 
-**Still open:** 9. **F3c method (r9): open, for the CEO.** The EA, UX and DSK back C, the cached hybrid, and Modes has no objection, pending the F3c-T phone trial and UX's look gates (§ (i)). The tile size (r6b's main bake is 48 px, the plan says 32 px) stays at 32 px unless the CEO rules otherwise.
+**Ruled, was open:** 9. **F3c method (r9): C, the cached hybrid, ruled by the CEO** (placement card, 5 Dec 2026 20:09 London; Chief Of Staff holds his typed confirmation). The EA, UX and DSK backed C and Modes had no objection. Merging F3c-a is gated on the F3c-T2 phone tables passing the rebuild gate (§ (i)). The tile size (r6b's main bake is 48 px, the plan says 32 px) stays at 32 px unless the CEO rules otherwise.
 
 ## (g) Art quality overhaul: ART0–ART2, before F3b (CEO rulings 27 Nov 03:28 and 03:34)
 **Goal:** a **high-quality default art style, made by code**, for the engine and the games made with it.
@@ -224,7 +224,7 @@ The CEO said his F3c call "could be a wrong judgement" and to prioritise what wo
 - Device numbers: the builder ships the trial page; the CEO runs it on the S21 Ultra and Red Magic 9 Pro via CoS and pastes the table; QA checks it against the thresholds. A desktop proxy run goes in the handback labelled "proxy only".
 - Draw order to try: the layer over the composed map (as staged). Ground shadows between ground and standing things (so shadows never darken unit sprites) is a trial variable needing one more draw command at `chunk-plan.ts` L35–L36, not a design.
 
-The CEO rules after F3c-T and the look gates.
+The CEO ruled C on 5 Dec 2026 20:09 London (placement card; Chief Of Staff holds his typed confirmation). Merging F3c-a is gated on the F3c-T2 phone tables passing the rebuild gate; UX's look gates still apply to F3c-b.
 
 ## (j) Wording fixes for docs that contradict § (h) (r9; proposals)
 1. `docs/maker/art-style.md` L62 (UX owns it; propose, don't edit here). Today: "The port stays in `tools/art-bake/` with its own `package.json`. No bake code or library reaches the root `package.json`, the engine or games." Proposed: "During the port (ART1a–ART2) the recipes stay in `tools/art-bake/` with its own `package.json`, and no bake code reaches the root `package.json`, the engine or games. Moving the recipes into the engine is a later, separate step (roadmap row RE, plan § (h)), with its own guide."
