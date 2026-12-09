@@ -1,0 +1,13 @@
+ data/templates/demo.tileproj/project.json       | 109 +++++++++++++++++++-
+ handoff/steps/tests/step-f3b-pack/SHA256SUMS    |   2 +-
+ handoff/steps/tests/step-f3b-pack/plants-f3b.py |   2 +-
+ src/project/load/read-project.ts                |   6 ++
+ src/project/read/shadow.ts                      |  34 +++++++
+ src/runtime/render/index.ts                     |   1 +
+ src/runtime/render/shadow.ts                    |  50 ++++++++++
+ src/runtime/scene/world-scene.ts                |  41 +++++++-
+ tests/FLOOR                                     |   2 +-
+ tests/tools/f3c-a.test.ts                       | 127 ++++++++++++++++++++++++
+ tools/play-stage/art.ts                         |   4 +-
+ tools/project/pack-template.ts                  |  11 +-
+ 12 files changed, 377 insertions(+), 12 deletions(-)
