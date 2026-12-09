@@ -1,0 +1,7 @@
+7d11c6da7d415291e35e68d341afa7a48959d2dfc226bb2b13955139dd96278e  handback-paths.py
+1310c110ec91adac3cc08da3911471ed8262ac4cb24dbe215be680a328d018ac  plants-g1.py
+7fdf7c168547dfa03debff62ea43cb45ec5dcfd98cfd6e969b3ce39985a6935a  tests/check-diff.test.ts
+4b351ea60f18df23066e487e6404f11a9d41fc8a409b0e338201eb4d26cbce06  tests/check-floor.test.ts
+2d33137c08232669fed49f774803db98ade349c54db3ea4e977cb005c63e9855  tests/gates.test.ts
+b65409ce5a4c6d427411325199e93204d5579201a14db16cc3d6c182eb5ffd0b  tests/tools/debug-globals.test.ts
+e489392780220b2e904935272b04b27bd4b01c103c1212d9d1bf511b61d63d2a  tests/tools/play-stage-p19.test.ts
