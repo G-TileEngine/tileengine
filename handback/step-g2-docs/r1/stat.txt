@@ -1,0 +1,10 @@
+ BUILD_GUIDE.md                |  4 ++--
+ docs/host-guide.md            | 36 ++++++++++++++++++------------------
+ docs/qa/handback-checklist.md |  6 +++---
+ handoff/HAND-BACK.md          |  2 +-
+ scripts/doc-cites.ts          | 30 ++++++++++++++++++++++++++++++
+ scripts/step-size.sh          | 24 ++++++++++++++++++++++++
+ tests/FLOOR                   |  2 +-
+ tests/docs-cites.test.ts      | 25 +++++++++++++++++++++++++
+ tests/step-size.test.ts       | 43 +++++++++++++++++++++++++++++++++++++++++++
+ 9 files changed, 147 insertions(+), 25 deletions(-)

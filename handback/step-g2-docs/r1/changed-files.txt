@@ -1,0 +1,9 @@
+M	BUILD_GUIDE.md
+M	docs/host-guide.md
+M	docs/qa/handback-checklist.md
+M	handoff/HAND-BACK.md
+A	scripts/doc-cites.ts
+A	scripts/step-size.sh
+M	tests/FLOOR
+A	tests/docs-cites.test.ts
+A	tests/step-size.test.ts
