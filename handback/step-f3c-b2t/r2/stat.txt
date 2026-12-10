@@ -1,0 +1,3 @@
+ tools/f3c-b-trial/build.ts |  31 +++++++++++++
+ tools/f3c-b-trial/trial.ts | 110 +++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 141 insertions(+)
