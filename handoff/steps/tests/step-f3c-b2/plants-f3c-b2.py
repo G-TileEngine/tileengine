@@ -1,31 +1,37 @@
 #!/usr/bin/env python3
-"""F3c-b2 plants. Each edit alone must make tests/runtime/render/sun-driver.test.ts, sun.test.ts or sun-gate.test.ts fail. Run from the repo root on a clean F3c-b2 tree;
+"""F3c-b2 r3 plants. Each edit alone must make tests/runtime/render/sun-driver.test.ts, sun.test.ts or sun-gate.test.ts fail. Run from the repo root on a clean F3c-b2 tree;
 it must print N/N caught and exit 0. Every file is restored after each plant. F3c-b1's 35 plants (grade constants, chain, mask, rounding, sky band) stay in step-f3c-b1/plants-f3c-b1.py.
-D = the driver wiring, U = UX addendum (2) (the HUD drawn ungraded), C = r2 QA must-fix 1 (the LOOK_BYTES_MAX budget), P = r2 QA must-fix 1 (the packed tables),
-S = r2 QA must-fix 2 (builds sliced by FIT_BUILD_SLICE_MS), K = r1 QA must-fix 3 (the unchanged-frame skip), M = QA's F3c-b1 note (one reused, bounded Set for the mask, not a Set per call)."""
+The shader itself runs only in a browser, so its chain is held by the kit smoke (GL against the JS reference, 0 px off by more than 2); here the fake GL runs the JS reference on what the driver uploads.
+D = the driver wiring and named defaults, U = UX addendum (2) (the HUD drawn ungraded), F = the named ungraded fallback (said once, context lost and restored), H = highp,
+A = the look applied once, K = r1 QA must-fix 3 (the unchanged-frame skip), M = Law 13 (one bounded mask buffer, two textures, one reused Set: QA's F3c-b1 note)."""
 import subprocess, sys
-S = "src/runtime/render/sun.ts"; D = "src/runtime/host/raf-driver.ts"
+S = "src/runtime/render/sun.ts"; D = "src/runtime/host/raf-driver.ts"; G = "src/runtime/canvas/sun-gl.ts"
 P = [
- ("D1 tables are never kept, so they rebuild every drawn frame", D, "      fits.set(key, tables);\n", ""),
- ("D2 tables ignore a tile size change", D, "key = `${w}x${h}@${scene.tileW}x${scene.tileH}`;", "key = `${w}x${h}`;"),
- ("D3 the sun default is on", D, "export const SUN_DEFAULT = false;", "export const SUN_DEFAULT = true;"),
+ ("D1 the sun default is on", D, "export const SUN_DEFAULT = false;", "export const SUN_DEFAULT = true;"),
+ ("D2 Test's sky band is off", D, "export const SUN_SKY = true;", "export const SUN_SKY = false;"),
+ ("D3 the sky switch never reaches the shader", G, "g.uniform1i(sky, on ? 1 : 0);", "g.uniform1i(sky, 0);"),
+ ("D4 VIEW_B 14 -> 10 (the textures are not counted)", D, "export const VIEW_B = 14;", "export const VIEW_B = 10;"),
  ("U1 the HUD is graded (HUD_BAND names no band, so the ui band stays in the world list)", D, 'export const HUD_BAND = "ui";', 'export const HUD_BAND = "hud";'),
  ("U2 the HUD is not drawn after the look", D, "      present(hudPen, fit1, hud, clear);\n", ""),
- ("C1 the budget is ignored (nothing is ever evicted)", D, "while (total() > LOOK_BYTES_MAX && old.length > 0)", "while (false && old.length > 0)"),
- ("C2 the most recently used fit leaves first", D, "fits.delete(old.shift() ?? keep)", "fits.delete(old.pop() ?? keep)"),
- ("C3 LOOK_BYTES_MAX 8 MiB -> 9 MiB", D, "export const LOOK_BYTES_MAX = 8 * 2 ** 20;", "export const LOOK_BYTES_MAX = 9 * 2 ** 20;"),
- ("C4 the art view's buffers are not counted", D, "fitTo(key, w * h * VIEW_B);", "fitTo(key, 0);"),
- ("P1 the packed vignette's low bits are shifted wrong", S, "((vig * QUANT) % LOW) * FIELD", "((vig * QUANT) % LOW) * LOW"),
- ("P2 the packed flags are read one bit off", S, "b >>> (BITS + UP), top);", "b >>> (BITS + UP + 1), top);"),
- ("P3 SUN_PACK_B 8 -> 33 (the r1 tables' bytes)", S, "export const SUN_PACK_B = 8;", "export const SUN_PACK_B = 33;"),
- ("S1 builds are not sliced (a whole build in one frame)", D, "() => now() - t0 >= FIT_BUILD_SLICE_MS", "() => false"),
- ("S2 a build counts before it is complete", D, "sunStats.builds += tables === undefined ? 0 : 1;", "sunStats.builds += 1;"),
- ("S3 on a zoom nothing holds (the frame draws ungraded while the new fit builds)", D, "    } else if (shown === `${fit.devW}x${fit.devH}`) {", "    } else if (false) {"),
- ("S4 a build in progress restarts every frame", D, "pending?.key === key ? pending :", "false ? pending :"),
- ("S5 FIT_BUILD_SLICE_MS 4 -> 8", D, "export const FIT_BUILD_SLICE_MS = 4;", "export const FIT_BUILD_SLICE_MS = 8;"),
- ("K1 the skip is off (every drawn frame is read and graded)", D, "const same = tables !== undefined && sig === graded", "const same = false && sig === graded"),
+ ("F1 a failed pass still draws the GL canvas over the frame (no ungraded fallback)", D, "      if (graded1 && lookC !== null) {", "      if (lookC !== null) {"),
+ ("F2 no WebGL2 is not said", G, '    if (g === null) return fail("no WebGL2");', "    if (g === null) return null;"),
+ ("F3 a lost context is not heard", G, '  canvas.addEventListener?.("webglcontextlost", (e) => (e?.preventDefault(), (gl = fail("context lost"))));\n', ""),
+ ("F4 a restored context is not heard", G, '"webglcontextrestored"', '"webglcontextrestored-not"'),
+ ("F5 a restored context asks for no redraw", G, "((gl = init()), wake())", "(gl = init())"),
+ ("F6 a failed link is not checked", G, "    if (g.getProgramParameter(p, g.LINK_STATUS) !== true) {", "    if (false) {"),
+ ("H1 the shader drops to mediump", G, "precision highp float;", "precision mediump float;"),
+ ("H2 the highp check is dropped", G, "?? NO_BITS) < SUN_GL.highpBits) return", "?? NO_BITS) < NO_BITS) return"),
+ ("H3 highpBits 23 -> 10", G, "highpBits: 23 }", "highpBits: 10 }"),
+ ("A1 the look is applied twice (the graded frame is graded again)", D, "        artG.drawImage(lookC, 0, 0, w, h, 0, 0, w, h);\n", "        artG.drawImage(lookC, 0, 0, w, h, 0, 0, w, h);\n        look.apply(artC, top, w, h, scene.tileW, scene.tileH, SUN_SKY);\n        artG.drawImage(lookC, 0, 0, w, h, 0, 0, w, h);\n"),
+ ("A2 two GL passes per graded frame", D, "const graded1 = on && look.apply(artC, top, w, h, scene.tileW, scene.tileH, SUN_SKY);", "const graded1 = on && look.apply(artC, top, w, h, scene.tileW, scene.tileH, SUN_SKY) && look.apply(artC, top, w, h, scene.tileW, scene.tileH, SUN_SKY);"),
+ ("A3 a compile still running is never polled again (no AGAIN)", D, "return on || !look.wait ? list.dueMs : AGAIN;", "return list.dueMs;"),
+ ("K1 the skip is off (every drawn frame is uploaded and graded)", D, "const same = sig === graded &&", "const same = false && sig === graded &&"),
  ("K2 the skip ignores a changed draw list", D, "|${JSON.stringify(list.cmds)}`;", "`;"),
- ("M1 the reused standing Set is not cleared, so the last frame's marks stay", S, "  stand.clear();\n", ""),
+ ("K3 the skip ignores the look state (an ungraded frame is kept once the pass is ready)", D, "|${on}|", "|"),
+ ("M1 the mask buffer is made again every frame", D, "top = top.length === w * h ? top : new Uint8Array(w * h);", "top = new Uint8Array(w * h);"),
+ ("M2 the mask is unbounded (four bytes per art px)", D, "top = top.length === w * h ? top : new Uint8Array(w * h);", "top = top.length === w * h * 4 ? top : new Uint8Array(w * h * 4);"),
+ ("M3 a new texture every pass", G, "      g.activeTexture(g.TEXTURE0);\n      g.texImage2D(", "      g.activeTexture(g.TEXTURE0);\n      g.bindTexture(g.TEXTURE_2D, g.createTexture());\n      g.texImage2D("),
+ ("M4 the reused standing Set is not cleared, so the last frame's marks stay", S, "  stand.clear();\n", ""),
 ]
 TESTS = ["tests/runtime/render/sun-driver.test.ts", "tests/runtime/render/sun.test.ts", "tests/runtime/render/sun-gate.test.ts"]
 def run():

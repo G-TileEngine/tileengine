@@ -1,182 +1,141 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createClock } from "../../../src/core/clock/index.ts";
-import { createDriver, FIT_BUILD_SLICE_MS, LOOK_BYTES_MAX, SUN_DEFAULT, SUN_READ, VIEW_B, type DriverOptions, type HostEnv } from "../../../src/runtime/host/raf-driver.ts";
-import { SUN_PACK_B, sunApply, sunApplyPacked, sunPackRows, sunPackStart, sunTables, sunTop, type DrawCmd, type RenderScene } from "../../../src/runtime/render/index.ts";
+import { createDriver, HUD_BAND, SUN_DEFAULT, SUN_SKY, VIEW_B, type DriverOptions, type HostEnv } from "../../../src/runtime/host/raf-driver.ts";
+import { SUN_FS, SUN_GL, SUN_GL_FALLBACK } from "../../../src/runtime/canvas/sun-gl.ts";
+import { sunApply, sunTables, sunTop, type DrawCmd, type RenderScene } from "../../../src/runtime/render/index.ts";
 import { FakeCanvas } from "../canvas/fake-canvas.ts";
-
-/** A sun driver on a fake board of w x h CSS px; run(n) draws n forced frames. */
-const rig = (Canvas: typeof FakeCanvas, w: number, h: number, view: DriverOptions["view"], more: Partial<DriverOptions> & { dpr?: number; now?: () => number } = {}) => {
-  const queue: ((ts: number) => void)[] = [], board = Object.assign(new Canvas(), { clientWidth: w, clientHeight: h });
-  const env = { requestAnimationFrame: (cb: (ts: number) => void) => queue.push(cb), cancelAnimationFrame: () => undefined, devicePixelRatio: more.dpr ?? 1, document: { visibilityState: "visible", addEventListener: () => undefined, removeEventListener: () => undefined, createElement: () => new Canvas() }, OffscreenCanvas: Canvas, ...(more.now === undefined ? {} : { now: more.now }) } as unknown as HostEnv;
-  const driver = createDriver({ sun: true, ...more, env, canvas: board, clock: createClock(), view, load: () => Promise.reject(new Error("none")) });
-  let ts = 0;
-  driver.start();
-  const run = (n: number): void => {
-    for (let i = 0; i < n; i += 1) queue.shift()?.((ts += 16, driver.touch(), ts));
+type Mode = { gl: boolean; bits: number; link: boolean; polls: number };
+const OK: Mode = { gl: true, bits: 23, link: true, polls: 0 }, NAMES = ["TEXTURE_2D", "RGBA", "R8", "RED", "UNSIGNED_BYTE", "NEAREST", "CLAMP_TO_EDGE", "TEXTURE_MIN_FILTER", "TEXTURE_MAG_FILTER", "TEXTURE_WRAP_S", "TEXTURE_WRAP_T", "UNPACK_ALIGNMENT", "UNPACK_COLORSPACE_CONVERSION_WEBGL", "NONE", "VERTEX_SHADER", "FRAGMENT_SHADER", "LINK_STATUS", "HIGH_FLOAT", "TRIANGLES"];
+/** A fake WebGL2 whose one draw runs the JS reference (sunTables + sunApply) on what was uploaded, so the driver's wiring is checked in node; the real shader is checked against the same reference in Chrome (kit smoke). */
+const fakeGl = (c: FakeCanvas, mode: Mode, log: GlLog): object | null => {
+  log.canvas = c;
+  if (!mode.gl) return null;
+  const k: Record<string, number> = { ...Object.fromEntries(NAMES.map((n, i) => [n, i + 1])), TEXTURE0: 100 }, u: Record<string, number[]> = {}, tex: unknown[] = [];
+  let unit = 0, polls = mode.polls;
+  const live = (): boolean => (log.lost ? ((log.afterLost += 1), false) : true);
+  return {
+    ...k, getExtension: () => (mode.polls > 0 ? {} : null), getShaderPrecisionFormat: () => ({ precision: mode.bits }), isContextLost: () => log.lost,
+    createShader: () => ({}), shaderSource: () => undefined, compileShader: () => undefined, createProgram: () => ({}), attachShader: () => undefined, linkProgram: () => undefined, useProgram: () => undefined,
+    getProgramParameter: (_: object, n: number) => (n === k.LINK_STATUS ? mode.link : (polls -= 1) < 0),
+    getUniformLocation: (_: object, name: string) => name, uniform1i: (at: string, v: number) => (u[at] = [v]), uniform2f: (at: string, a: number, b: number) => (u[at] = [a, b]),
+    createTexture: () => ((log.textures += 1), {}), bindTexture: () => undefined, texParameteri: () => undefined, pixelStorei: () => undefined, viewport: () => undefined,
+    activeTexture: (v: number) => (unit = v - (k.TEXTURE0 ?? 0)),
+    texImage2D: (...a: unknown[]) => live() && ((tex[unit] = a.length === 6 ? a[5] : a[8]), unit === 0 ? (log.uploads += 1) : log.masks.push(a[8] as Uint8Array)),
+    drawArrays: () => {
+      if (!live()) return;
+      const src = tex[0] as FakeCanvas, [w, h] = [src.width, src.height], [tw, th] = u.tile ?? [], rgba = new Uint8ClampedArray(w * h * 4);
+      src.px.forEach((p, i) => rgba.set([(p >>> 16) & 255, (p >>> 8) & 255, p & 255, 255], i * 4));
+      sunApply(rgba, sunTables(w, h, tw ?? 1, th ?? 1, u.sky?.[0] === 1), tex[1] as Uint8Array);
+      [c.width, c.height] = [w, h];
+      c.px.forEach((_, i) => (c.px[i] = ((255 << 24) | ((rgba[i * 4] ?? 0) << 16) | ((rgba[i * 4 + 1] ?? 0) << 8) | (rgba[i * 4 + 2] ?? 0)) >>> 0));
+      log.draws += 1;
+    },
   };
-  return { driver, board, run };
 };
-const SCENE: RenderScene = { cols: 6, rows: 4, tileW: 16, tileH: 16, mapSeed: 1, ground: [], above: [], standing: [], overlays: [] };
+type GlLog = { canvas?: FakeCanvas; mode: Mode; draws: number; uploads: number; textures: number; masks: Uint8Array[]; lost: boolean; afterLost: number };
+const glLog = (mode: Mode = OK): GlLog => ({ mode, draws: 0, uploads: 0, textures: 0, masks: [], lost: false, afterLost: 0 });
 
-test("F3c-b2: the driver's look defaults are named (Law 12)", () => {
-  assert.deepEqual([SUN_DEFAULT, SUN_READ, LOOK_BYTES_MAX, VIEW_B, SUN_PACK_B, FIT_BUILD_SLICE_MS], [false, { willReadFrequently: true }, 8 * 2 ** 20, 9, 8, 4]);
-});
-
-test("F3c-b2: the look tables rebuild only when the view or tile size changes, never for a placement (QA 5)", () => {
-  const sheet = { id: "s", columns: 1, fw: 8, fh: 8 };
-  let scene = SCENE;
-  const { driver, board, run } = rig(FakeCanvas, 96, 64, () => ({ scene, x: 0, y: 0, s: 1 }));
-  run(3);
-  for (let c = 0; c < 5; c += 1) {
-    scene = { ...scene, standing: [...scene.standing, { kind: "object", sheet, c, r: 2 }] };
-    run(2);
-  }
-  assert.equal(driver.sun.builds, 1, "ten placement frames, one build");
-  board.clientWidth = 128;
-  run(2);
-  scene = { ...scene, tileW: 32, tileH: 32 };
-  run(2);
-  assert.equal(driver.sun.builds, 3);
-  driver.dispose();
-});
-
-/** A fake canvas whose context also reads and writes pixels (FakeCanvas keeps 0xAARRGGBB words). */
-class ReadCanvas extends FakeCanvas {
-  static reads = 0;
-  constructor(w?: number, h?: number) {
-    super();
-    this.width = w ?? this.width;
-    this.height = h ?? this.height;
-  }
-  override getContext(id: "2d"): ReturnType<FakeCanvas["getContext"]> {
-    const ctx = super.getContext(id), px = (): Uint32Array => this.px, w = (): number => this.width;
-    const read = (x0: number, y0: number, cw: number, ch: number): { data: Uint8ClampedArray } => {
-      ReadCanvas.reads += 1;
-      const data = new Uint8ClampedArray(cw * ch * 4);
-      for (let i = 0; i < cw * ch; i += 1) {
-        const p = px()[(y0 + Math.floor(i / cw)) * w() + x0 + (i % cw)] ?? 0;
-        data.set([(p >>> 16) & 255, (p >>> 8) & 255, p & 255, p >>> 24], i * 4);
-      }
-      return { data };
-    };
-    const write = (img: { data: Uint8ClampedArray }): void => {
-      for (let i = 0; i * 4 < img.data.length; i += 1) px()[i] = (((img.data[i * 4 + 3] ?? 0) << 24) | ((img.data[i * 4] ?? 0) << 16) | ((img.data[i * 4 + 1] ?? 0) << 8) | (img.data[i * 4 + 2] ?? 0)) >>> 0;
-    };
-    return ctx === null ? null : Object.assign(ctx, { getImageData: read, putImageData: write, createImageData: (cw: number, ch: number) => ({ data: new Uint8ClampedArray(cw * ch * 4) }) });
-  }
-}
-
-test("F3c-b2: the HUD band is drawn after the look, byte-identical with the look on and off; the world under it is graded (UX addendum 2)", () => {
-  const ink = new Uint8ClampedArray(8 * 8 * 4).map((_, i) => [100, 150, 200, 255][i % 4] ?? 0), sheet = { id: "hud", columns: 1, fw: 8, fh: 8 };
-  const scene: RenderScene = { ...SCENE, overlays: [{ band: "ui", sheet, x: 8, y: 8 }, { band: "flash", sheet, x: 40, y: 8 }] };
-  const frame = (sun: boolean): Uint32Array => {
-    const { driver, board, run } = rig(ReadCanvas, 96, 64, () => ({ scene, x: 0, y: 0, s: 1 }), { pixels: (id) => (id === "hud" ? { w: 8, h: 8, data: ink } : undefined), sun });
-    run(3);
-    driver.dispose();
-    return board.px.slice();
-  };
-  const on = frame(true), off = frame(false), at = (px: Uint32Array, x: number, y: number): number => px[y * 96 + x] ?? 0;
-  assert.equal(at(off, 10, 10), 0xff6496c8, "the HUD sprite as drawn");
-  for (let y = 8; y < 16; y += 1) {
-    for (let x = 8; x < 16; x += 1) assert.equal(at(on, x, y), at(off, x, y), `HUD px ${x},${y} is ungraded`);
-  }
-  assert.notEqual(at(on, 42, 10), at(off, 42, 10), "the same sprite in a world band is graded");
-});
-
-test("F3c-b2: kept look tables are reused while they fit LOOK_BYTES_MAX, so a return to a zoom level never rebuilds (QA must-fix 1)", () => {
-  let s = 1;
-  const { driver, run } = rig(FakeCanvas, 96, 64, () => ({ scene: SCENE, x: 0, y: 0, s }));
-  const zoom = (to: number): number => (s = to, run(2), driver.sun.builds);
-  assert.deepEqual([1, 2, 3, 2, 1, 3, 4, 1, 2].map(zoom), [1, 2, 3, 3, 3, 3, 4, 4, 4], "four small fits, each built once, then reused");
-  assert.equal(driver.sun.bytes, [97 * 65, 49 * 33, 33 * 22, 25 * 17].reduce((n, px) => n + px * SUN_PACK_B, 49 * 33 * VIEW_B));
-  driver.dispose();
-});
-
-/** A board whose own pixels are not kept (phone-sized boards in fake pixels would be slow). */
-class QuietCanvas extends FakeCanvas {
-  override getContext(id: "2d"): ReturnType<FakeCanvas["getContext"]> {
-    const ctx = super.getContext(id);
-    return ctx === null ? null : Object.assign(ctx, { drawImage: () => undefined, fillRect: () => undefined });
-  }
-}
-
-test("F3c-b2: over LOOK_BYTES_MAX the least recently used fit leaves first, never the current one (QA must-fix 1)", () => {
-  let s = 2;
-  const { driver, run } = rig(QuietCanvas, 680, 680, () => ({ scene: SCENE, x: 0, y: 0, s }));
-  const zoom = (to: number): number => (s = to, run(2), driver.sun.builds);
-  assert.deepEqual([2, 3, 1, 3, 2].map(zoom), [1, 2, 3, 3, 4], "s 1's build evicts s 2 (least recently used), not s 3");
-  assert.equal(driver.sun.bytes, (341 * 341 + 227 * 227 + 681 * 681) * SUN_PACK_B + 341 * 341 * VIEW_B);
-  driver.dispose();
-});
-
-test("F3c-b2: at every zoom Test allows (pinch floor ceil(44 dpr / cell) to ceil(6 dpr)), 16 and 48 px cells on phone boards, the look stays within LOOK_BYTES_MAX (QA must-fix 1)", () => {
-  for (const [w, h] of [[390, 664], [360, 800]] as const) {
-    for (const cell of [16, 48]) {
-      const dpr = 3, lo = Math.ceil((44 * dpr) / cell), hi = Math.ceil(6 * dpr), walk = [...Array(hi - lo + 1).keys()].map((k) => hi - k);
-      let s = hi, most = 0;
-      const { driver, run } = rig(QuietCanvas, w, h, () => ({ scene: { ...SCENE, cols: 40, rows: 60, tileW: cell, tileH: cell }, x: 0, y: 0, s }), { dpr });
-      for (const to of [...walk, ...walk.reverse().slice(1)]) {
-        const built = (s = to, run(1), driver.sun.builds);
-        assert.equal((run(1), driver.sun.builds), built, `s ${to}: the current fit is kept`);
-        assert.ok(driver.sun.bytes <= LOOK_BYTES_MAX, `${w}x${h} cell ${cell} s ${to}: ${driver.sun.bytes} B`);
-        most = Math.max(most, driver.sun.bytes);
-      }
-      assert.ok(most >= (Math.floor((w * dpr) / lo) + 1) * (Math.floor((h * dpr) / lo) + 1) * (VIEW_B + SUN_PACK_B), "the floor's view and its tables were held");
-      driver.dispose();
+/** A sun driver on a fake board of w x h CSS px whose canvases also answer "webgl2" with the fake GL; run(n) draws n forced frames. */
+const rig = (w: number, h: number, view: DriverOptions["view"], more: Partial<DriverOptions> & { log?: GlLog; warn?: (m: string) => void } = {}) => {
+  const log = more.log ?? glLog(), made: FakeCanvas[] = [];
+  class Canvas extends FakeCanvas {
+    constructor(w?: number, h?: number) {
+      super();
+      [this.width, this.height] = [w ?? this.width, h ?? this.height];
+      made.push(this);
+    }
+    override getContext(id: "2d"): ReturnType<FakeCanvas["getContext"]> {
+      if ((id as string) === SUN_GL.context) return fakeGl(this, log.mode, log) as ReturnType<FakeCanvas["getContext"]>;
+      const ctx = super.getContext(id), px = (): Uint32Array => this.px;
+      /** Sprites from `pixels` are written once into their own canvas. */
+      const put = (img: { data: Uint8ClampedArray }): void => img.data.forEach((_, i) => (i % 4 === 0 ? (px()[i / 4] = (((img.data[i + 3] ?? 0) << 24) | ((img.data[i] ?? 0) << 16) | ((img.data[i + 1] ?? 0) << 8) | (img.data[i + 2] ?? 0)) >>> 0) : 0));
+      return ctx === null ? null : Object.assign(ctx, { putImageData: put, createImageData: (cw: number, ch: number) => ({ data: new Uint8ClampedArray(cw * ch * 4) }) });
     }
   }
+  const queue: ((ts: number) => void)[] = [], board = Object.assign(new Canvas(), { clientWidth: w, clientHeight: h });
+  const env = { requestAnimationFrame: (cb: (ts: number) => void) => queue.push(cb), cancelAnimationFrame: () => undefined, devicePixelRatio: 1, document: { visibilityState: "visible", addEventListener: () => undefined, removeEventListener: () => undefined, createElement: () => new Canvas() }, OffscreenCanvas: Canvas, ...(more.warn === undefined ? {} : { warn: more.warn }) } as unknown as HostEnv;
+  const driver = createDriver({ sun: true, ...more, env, canvas: board, clock: createClock(), view, load: () => Promise.reject(new Error("none")) });
+  let ts = (driver.start(), 0);
+  const run = (n: number, touch = true): Uint32Array => {
+    for (let i = 0; i < n; i += 1) queue.shift()?.((ts += 16, touch ? driver.touch() : undefined, ts));
+    return board.px.slice();
+  };
+  return { driver, board, run, log, made };
+};
+const SCENE: RenderScene = { cols: 6, rows: 4, tileW: 16, tileH: 16, mapSeed: 1, ground: [], above: [], standing: [], overlays: [] };
+const INK = new Uint8ClampedArray(8 * 8 * 4).map((_, i) => [100, 150, 200, 255][i % 4] ?? 0), SHEET = { id: "hud", columns: 1, fw: 8, fh: 8 };
+const HUDDED: RenderScene = { ...SCENE, overlays: [{ band: HUD_BAND, sheet: SHEET, x: 8, y: 8 }, { band: "flash", sheet: SHEET, x: 40, y: 8 }] };
+const pixels = (): { w: number; h: number; data: Uint8ClampedArray } => ({ w: 8, h: 8, data: INK });
+/** The look-off frame of `scene` on a 96 x 64 board at s 1 (the ungraded art view's visible part). */
+const offFrame = (scene: RenderScene): Uint32Array => {
+  const r = rig(96, 64, () => ({ scene, x: 0, y: 0, s: 1 }), { pixels, sun: false }), px = r.run(3);
+  return (r.driver.dispose(), px);
+};
+/** The JS reference on the look-off frame: the 97 x 65 art view (one px past each edge, black), the mask 1 off the map. */
+const reference = (off: Uint32Array, sky: boolean): Uint32Array => {
+  const [w, h] = [97, 65], rgba = new Uint8ClampedArray(w * h * 4), top = new Uint8Array(w * h).map((_, i) => (i % w >= 96 || i >= 64 * w ? 1 : 0)), out = new Uint32Array(96 * 64);
+  for (let i = 0; i < w * h; i += 1) rgba.set(i % w < 96 && i < 64 * w ? [((off[Math.floor(i / w) * 96 + (i % w)] ?? 0) >>> 16) & 255, ((off[Math.floor(i / w) * 96 + (i % w)] ?? 0) >>> 8) & 255, (off[Math.floor(i / w) * 96 + (i % w)] ?? 0) & 255, 255] : [0, 0, 0, 255], i * 4);
+  sunApply(rgba, sunTables(w, h, 16, 16, sky), top);
+  out.forEach((_, i) => (out[i] = ((255 << 24) | ((rgba[(Math.floor(i / 96) * w + (i % 96)) * 4] ?? 0) << 16) | ((rgba[(Math.floor(i / 96) * w + (i % 96)) * 4 + 1] ?? 0) << 8) | (rgba[(Math.floor(i / 96) * w + (i % 96)) * 4 + 2] ?? 0)) >>> 0));
+  return out;
+};
+const inHud = (i: number): boolean => i % 96 >= 8 && i % 96 < 16 && i >= 8 * 96 && i < 16 * 96;
+test("F3c-b2: the look's defaults are named (Law 12) and the shader asks for highp", () => {
+  assert.deepEqual([SUN_DEFAULT, SUN_SKY, VIEW_B, HUD_BAND, SUN_GL_FALLBACK, SUN_GL.context, SUN_GL.highpBits], [false, true, 14, "ui", "ungraded", "webgl2", 23]);
+  assert.deepEqual(SUN_FS.split("\n").slice(0, 3), ["#version 300 es", "precision highp float;", "precision highp int;"]);
 });
-
-test("F3c-b2: a new fit's tables build over frames, at most FIT_BUILD_SLICE_MS plus one row each, the ungraded frame at boot and the last graded frame on a zoom showing meanwhile (QA must-fix 2)", () => {
-  const ink = new Uint8ClampedArray(8 * 8 * 4).map((_, i) => [100, 150, 200, 255][i % 4] ?? 0), scene: RenderScene = { ...SCENE, overlays: [{ band: "flash", sheet: { id: "x", columns: 1, fw: 8, fh: 8 }, x: 40, y: 8 }] };
-  let t = 0, s = 1;
-  const make = (more: Partial<DriverOptions> & { now?: () => number }) => rig(ReadCanvas, 96, 64, () => ({ scene, x: 0, y: 0, s }), { pixels: () => ({ w: 8, h: 8, data: ink }), ...more });
-  const sliced = make({ now: () => (t += 1) }), off = make({ sun: false }), whole = make({});
-  [off, whole, sliced].forEach((r) => r.run(1));
-  assert.deepEqual(sliced.board.px, off.board.px, "at boot the frame shows ungraded");
-  let frames = 1;
-  for (; sliced.driver.sun.builds === 0 && frames < 200; frames += 1) {
-    assert.ok(sliced.driver.sun.sliceMs <= FIT_BUILD_SLICE_MS + 1, `slice ${sliced.driver.sun.sliceMs} ms`);
-    sliced.run(1);
+test("F3c-b2: one GL pass grades the world exactly as the JS reference does, once; the HUD is drawn after it, ungraded (UX addendum 2)", () => {
+  const off = offFrame(HUDDED), ref = reference(offFrame({ ...HUDDED, overlays: HUDDED.overlays.filter((o) => o.band !== HUD_BAND) }), SUN_SKY), r = rig(96, 64, () => ({ scene: HUDDED, x: 0, y: 0, s: 1 }), { pixels }), on = r.run(3);
+  assert.equal(off[10 * 96 + 10], 0xff6496c8, "the HUD sprite as drawn");
+  on.forEach((p, i) => assert.equal(p, inHud(i) ? off[i] : ref[i], `px ${i % 96},${Math.floor(i / 96)}: ${inHud(i) ? "the HUD, ungraded" : "the world, graded once"}`));
+  assert.deepEqual([r.driver.sun.passes, r.driver.sun.bytes], [r.log.draws, 97 * 65 * VIEW_B]);
+  r.driver.dispose();
+});
+test("F3c-b2: without WebGL2, without highp or with a failed link the frame draws ungraded, and the fallback is said once", () => {
+  const off = offFrame(HUDDED);
+  for (const [mode, why] of [[{ ...OK, gl: false }, "no WebGL2"], [{ ...OK, bits: 10 }, "no highp float"], [{ ...OK, link: false }, "shader link"]] as const) {
+    const said: string[] = [], r = rig(96, 64, () => ({ scene: HUDDED, x: 0, y: 0, s: 1 }), { pixels, log: glLog(mode), warn: (m) => said.push(m) });
+    assert.deepEqual([r.run(10), r.driver.sun.passes, r.log.draws, said], [off, 0, 0, [`sunny look ${SUN_GL_FALLBACK}: ${why}`]]);
+    r.driver.dispose();
   }
-  assert.ok(frames > 10, `${frames} frames`);
-  whole.run(1);
-  assert.deepEqual(sliced.board.px, whole.board.px, "the sliced tables grade as the whole build does");
-  const graded = sliced.board.px.slice(), reads = ReadCanvas.reads;
-  s = 2;
-  sliced.run(3);
-  assert.deepEqual([sliced.board.px, ReadCanvas.reads], [graded, reads], "on a zoom the last graded frame holds while the new fit builds");
-  [sliced, off, whole].forEach((r) => r.driver.dispose());
 });
-
-test("F3c-b2: the packed tables (SUN_PACK_B bytes per art px), whole or sliced row by row, grade byte for byte as sunTables does (QA must-fix 1)", () => {
-  const [w, h, cell] = [391, 665, 48], whole = sunPackStart(w, h, cell, cell, true), rows = sunPackStart(w, h, cell, cell, true);
-  let seed = 7, slices = 1;
-  const rnd = (): number => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31, a = new Uint8ClampedArray(w * h * 4).map(() => Math.floor(rnd() * 256)), b = a.slice(), top = new Uint8Array(w * h).map(() => (rnd() < 0.3 ? 1 : 0));
-  sunPackRows(whole, () => false);
-  for (; !sunPackRows(rows, () => true); slices += 1);
-  assert.deepEqual([slices, rows.v.byteLength, rows.v], [h, w * h * SUN_PACK_B, whole.v], "row by row, one row per slice, as whole");
-  sunApply(a, sunTables(w, h, cell, cell, true), top);
-  sunApplyPacked(b, whole, top, new Float64Array(3));
-  assert.ok(a.every((v, i) => v === b[i]), "the s 3 view of a 48 px cell on a 1170 x 1992 board");
+test("F3c-b2: a lost context draws ungraded with no GL call until it is restored; a compile still running draws ungraded too", () => {
+  const off = offFrame(HUDDED), said: string[] = [], r = rig(96, 64, () => ({ scene: HUDDED, x: 0, y: 0, s: 1 }), { pixels, log: glLog({ ...OK, polls: 3 }), warn: (m) => said.push(m) });
+  assert.deepEqual([r.run(2), r.log.draws], [off, 0], "parallel compile: ungraded until done");
+  const graded = r.run(4, false), gl = r.log.canvas;
+  assert.ok(r.log.draws > 0 && gl !== undefined);
+  [r.log.lost] = [true, gl.fire("webglcontextlost")];
+  assert.deepEqual([r.run(5), r.log.afterLost, said], [off, 0, [`sunny look ${SUN_GL_FALLBACK}: context lost`]]);
+  [r.log.lost] = [false, gl.fire("webglcontextrestored")];
+  assert.deepEqual([r.run(6, false), said.length], [graded, 1], "restored (compiled again, no forced redraw): graded, nothing more said");
+  r.driver.dispose();
 });
-
-test("F3c-b2: a drawn frame equal to the last graded one reuses its image: no read, no grade (QA must-fix 3)", () => {
-  let scene = SCENE;
-  const { driver, board, run } = rig(ReadCanvas, 96, 64, () => ({ scene, x: 0, y: 0, s: 1 }));
-  const frames = (n: number): number => (run(n), ReadCanvas.reads);
-  const first = frames(2), held = frames(5);
-  assert.equal(held, first, "five forced redraws of the same frame read nothing");
-  assert.ok(driver.sun.skips >= 5, `skips ${driver.sun.skips}`);
-  const before = board.px.slice();
-  frames(2);
-  assert.deepEqual(board.px, before, "the reused image is the graded one");
-  scene = { ...scene, overlays: [{ band: "flash", sheet: { id: "x", columns: 1, fw: 8, fh: 8 }, x: 8, y: 8 }] };
-  assert.ok(frames(2) > held, "a changed draw list is read and graded again");
-  driver.dispose();
+test("F3c-b2: a drawn frame equal to the last graded one reuses its image: no upload, no GL pass (QA must-fix 3)", () => {
+  let scene = HUDDED;
+  const r = rig(96, 64, () => ({ scene, x: 0, y: 0, s: 1 }), { pixels }), first = r.run(2), uploads = r.log.uploads;
+  assert.deepEqual([r.run(5), r.log.uploads, r.log.draws], [first, uploads, uploads], "five forced redraws: same image, nothing uploaded or drawn");
+  assert.ok(r.driver.sun.skips >= 5);
+  scene = { ...scene, overlays: [...scene.overlays, { band: "flash", sheet: SHEET, x: 24, y: 24 }] };
+  r.run(2);
+  assert.ok(r.log.uploads > uploads, "a changed draw list is uploaded and graded again");
+  r.driver.dispose();
 });
-
+test("F3c-b2: the mask is one byte per art px of the view, one reused buffer and one texture, at every zoom (Law 13)", () => {
+  let s = 1, n = 0;
+  /** Each frame moves a flash, so every frame is graded (no skip) and its mask uploaded. */
+  const r = rig(96, 64, () => ({ scene: { ...SCENE, overlays: [{ band: "flash", sheet: SHEET, x: 8 * (n++ % 4), y: 8 }] }, x: 0, y: 0, s }));
+  for (const to of [1, 2, 3, 1, 3, 2]) {
+    const n0 = r.log.masks.length;
+    s = to;
+    r.run(3);
+    const w = Math.floor(96 / to) + 1, h = Math.floor(64 / to) + 1, last = r.log.masks.at(-1);
+    assert.deepEqual([last?.length, r.driver.sun.bytes], [w * h, w * h * VIEW_B], `s ${to}`);
+    assert.ok(r.log.masks.length >= n0 + 2 && r.log.masks.slice(n0).every((m) => m === last), "one buffer while the view holds");
+  }
+  assert.equal(r.log.textures, 2, "the art view's texture and the mask's, made once");
+  r.driver.dispose();
+});
 test("F3c-b2: the on-top mask refills one reused Set, never holding more than this list's standing cmds (QA's F3c-b1 note)", () => {
   const draw = (dx: number): DrawCmd => ({ band: "base", sheet: "u", sx: 0, sy: 0, sw: 4, sh: 4, dx, dy: 0, dw: 4, dh: 4, op: "normal", flipX: false });
   const out = new Uint8Array(24 * 4), stand = new Set([0, 2, 4]);
