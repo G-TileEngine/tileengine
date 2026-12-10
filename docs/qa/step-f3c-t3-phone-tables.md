@@ -55,3 +55,13 @@ Verdict: **FAIL** (Ruling 10). The worst chunkRebuildMs is over 4 ms on both pho
 - Against T2 (Red Magic worst 14.1, 11.5 and 6.1 ms), this is a large improvement, but it is still not under the limit.
 - F3c-a (PR #143) stays held.
 - Whether to accept or do a T4 is the CEO's decision, with input from Engine Architect. QA does not design the fix.
+
+## Addendum, 2026-12-10 03:23 London: CEO accepts T3
+EA and CoS recommended accepting T3 and proposed new Ruling 10 wording: "Worst chunk rebuild ≤ 4 ms on each phone, judged over repeated runs. A single over-limit run passes only if that phone's repeat run is clean. No rebuild may ever exceed 8 ms (half a frame)." The CEO replied in the QA chat: "Accept T3 under that wording and merge F3c-a".
+
+QA re-reads the tables under the new wording, and the gate passes:
+- Red Magic: one over-limit run, plain run 2 at 5.2 ms. Its repeat runs (plain 3 and 4, and both capped runs) are clean.
+- S21: one over-limit run, capped run 1 at 6.1 ms. Its repeat (capped run 2) is clean, at 0.8 ms.
+- No rebuild on either phone exceeded 8 ms.
+
+F3c-a (PR #143) is released from hold. It still needs its FLOOR re-summed to 1339, a green rerun, and a fresh QA OK TO MERGE.
