@@ -16,7 +16,7 @@ export const panK = (elMs: number, panMs: number): number => ((elMs / panMs) % 2
 /** The measured panel interval: the median rAF gap of the 0 still row (the first row when 0 was not run). */
 export const panelMs = (rows: readonly Row[]): number => stats((rows.find((r) => r.variant === "0" && r.cond === "still") ?? rows[0])?.gaps ?? []).p50;
 export type Row = { readonly variant: string; readonly cond: string; readonly ms: readonly number[]; readonly gaps: readonly number[]; readonly capped: boolean };
-export type Mem = { readonly variant: string; readonly mb: number; readonly layerMb: number; readonly builds: number; readonly layerBuilds: number; readonly heapMb: number | null; readonly firstMs: number; readonly chunkMs: number | null; readonly lost: boolean };
+export type Mem = { readonly variant: string; readonly mb: number; readonly layerMb: number; readonly builds: number; readonly layerBuilds: number; readonly heapMb: number | null; readonly firstMs: number; readonly chunkMs: number | null; readonly coldMs?: number | null; readonly warmMs?: number | null; readonly lost: boolean };
 export function stats(ms: readonly number[]): Stats {
   const s = [...ms].sort((a, b) => a - b), at = (q: number): number => s[Math.min(s.length - 1, Math.floor(s.length * q))] ?? 0;
   return { n: s.length, p50: at(0.5), p95: at(0.95), p99: at(0.99), max: s[s.length - 1] ?? 0 };
@@ -31,6 +31,9 @@ export function table(head: string, rows: readonly Row[], mems: readonly Mem[]):
   }
   lines.push("variant canvasMB layerMB builds layerBuilds heapMB firstDrawMs chunkRebuildMs contextLost");
   for (const m of mems) lines.push(`${m.variant} ${f1(m.mb)} ${f1(m.layerMb)} ${m.builds} ${m.layerBuilds} ${m.heapMb === null ? "n/a" : f1(m.heapMb)} ${f1(m.firstMs)} ${m.chunkMs === null ? "-" : f1(m.chunkMs)} ${m.lost ? "yes" : "no"}`);
+  for (const m of mems.filter((v): v is Mem & { readonly coldMs: number; readonly warmMs: number } => typeof v.coldMs === "number" && typeof v.warmMs === "number")) {
+    lines.push(`${m.variant} rebuild: cold ${f1(m.coldMs)} ms (first placement), worst warm ${f1(m.warmMs)} ms (the rest); chunkRebuildMs is the worst of all (F3c-T3)`);
+  }
   lines.push("Android graphics memory: read it from the phone's developer options (not visible to a page)");
   return lines.join("\n");
 }
