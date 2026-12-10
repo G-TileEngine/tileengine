@@ -26,7 +26,8 @@ export type SceneDot = { readonly band: Exclude<Band, "base" | "ui">; readonly x
 /** A map background picture. `depth` 1 scrolls with the map; 0 stays on screen. Drawn at native size, never scaled. */
 export type Backdrop = { readonly sheet: Sheet; readonly depth: number; readonly repeat: "none" | "x" | "y" | "both" };
 export type RenderScene = { readonly cols: number; readonly rows: number; readonly tileW: number; readonly tileH: number; readonly mapSeed: number; readonly ground: readonly TileLayer[]; readonly above: readonly TileLayer[]; readonly standing: readonly Standing[]; readonly overlays: readonly Overlay[]; readonly dots?: readonly SceneDot[]; readonly dueMs?: number; readonly backdrop?: readonly Backdrop[] };
-export type DrawList = { readonly cmds: readonly DrawCmd[]; readonly dueMs: number };
+/** `stand` (F3c-b) lists the cmds that draw a standing object or unit, for the sun shafts' "on top" mask; engine-internal, never stored. */
+export type DrawList = { readonly cmds: readonly DrawCmd[]; readonly dueMs: number; readonly stand?: readonly number[] };
 /** The draw adapter (ARCH §12.4). Canvas2D (step 28) and WebGL2 (later) implement it; the test backend lives in tests/. */
 export interface Renderer {
   beginFrame(fit: Fit, clear: string): void;
