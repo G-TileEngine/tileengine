@@ -1,7 +1,7 @@
 # Grok Build hand-back QA checklist (per step)
 
 Owner: QA & Build Guard. Asked by: Chief Of Staff (CEO GO on handoff), 2026-11-09. Nothing public.
-Applies to every step in `/workspace/tileengine/handoff/steps/`. Based on `handoff/00-grok-build-workflow-answer.md`; must be re-checked against BUILD_GUIDE.md, STATES.md and the step template once the Architect finishes them (see §5).
+Applies to every step kit in `handoff/steps/`. Based on Grok Build's workflow answer (not kept in this repo); must be re-checked against BUILD_GUIDE.md, STATES.md and the step template once the Architect finishes them (see §5).
 
 ## 0. Inputs I need with every hand-back
 1. Step id + the step file it answers.
@@ -23,7 +23,7 @@ Run from a fresh clone of https://github.com/G-TileEngine/tileengine, checked ou
 | G4 | Interfaces match quotes exactly | normalise and diff each "Interfaces to match" block against the code's export | byte-equal after whitespace normalisation; names, param order, param types, return type, optionality, readonly, generics all identical |
 | G5 | Do-not-touch respected | `git diff --name-only <base>..<handback>` vs the step's Do-not-touch list | no listed path (or glob) appears in the diff, incl. renames/deletes |
 | G6 | Scope = step's file list | diff names vs "Files to create or change" | no file outside the list, except lockfile changes caused by declared deps; any extra file must be named and justified in the Decisions note, or REJECT |
-| G7 | Step size cap | `git diff --numstat <base>..HEAD -- . ':!handback/' ':!package-lock.json'` (insertions + deletions; shipped tests copied in count; generated files, test fixtures and the hash-pinned verbatim `core-types.ts` excluded) | 150–400 changed lines is normal and every file is within its step cap (proto + 4, or the step's stated re-base). 400–500 = accept only with a written reason in Decisions; > 500 = REJECT (split the step). Over a file cap = must-fix (never trim a test to fit); under 150 = flag. *(BUILD_GUIDE §7 guide-3 eb3ccab0, CN-016)* |
+| G7 | Step size cap | `sh scripts/step-size.sh <base>`, or `git diff --numstat <base>..HEAD -- . ':!handback/' ':!package-lock.json'` (changed lines per step = insertions + deletions; a binary file such as a PNG counts 0; shipped tests copied in count; generated files, test fixtures and the hash-pinned verbatim `core-types.ts` excluded) | 150–400 changed lines is normal and every file is within its cap (proto + 4, listed in the step's Files section, or the step's stated re-base). 400–500 = accept only with a written reason in Decisions; > 500 = REJECT (split the step). Over a file cap = must-fix (never trim a test to fit); under 150 = flag. *(BUILD_GUIDE §7 guide-3 eb3ccab0, CN-016)* |
 | G8 | Build law | §3 | all pass |
 | G9 | Decisions note sensible | §4 | all pass |
 | G10 | Acceptance | step's "Acceptance" lines, run by me as repro steps | each line demonstrably true |
@@ -78,7 +78,7 @@ Pass when all of these hold:
 ## 5. Kit review (before it reaches CoS): what I'll check
 When BUILD_GUIDE.md, STATES.md, steps/ and the templates land:
 1. BUILD_GUIDE.md has everything Grok Build asked for. That means the goal and priority order, folder layout and naming, the state-table rule with the **exact** xGo signature, the never-do list, the test commands and what "green" means, and pointers to the design docs. It must also include the build law (one clock, UNIT/TILE, no chess trees, own entry and pack, no scope creep). Grok Build forgets anything that isn't in the root guide.
-2. Every step file has all six sections (Goal / Files / Interfaces quoted exactly / Tests / Do not touch / Acceptance). Each one is 150–400 lines of work, its tests are named and runnable, and its acceptance lines are testable (no "works well").
+2. Every step file has all six sections (Goal / Files / Interfaces quoted exactly / Tests / Do not touch / Acceptance). Each one is 150–400 changed lines (numstat; 400–500 needs a written reason in Decisions, over 500 is rejected), with each file's cap (proto + 4) listed in its Files section; its tests are named and runnable, and its acceptance lines are testable (no "works well").
 3. Quoted interfaces agree across STATES.md, the guide, the steps and ARCHITECTURE-v0.md, with no two versions of the same signature.
 4. Step 0 matches Grok Build's example: package.json, a strict ES2022 tsconfig, src/, src/state/, tests/smoke.test.ts, BUILD_GUIDE.md and .gitignore, with `npm test` and `npm run typecheck` exiting 0. It also adds the xGo grep as an npm script (`npm run check:state`), so Grok Build runs the same check I do.
 5. The kit says where hand-backs go, preferably `/workspace/artifacts/...` as Grok Build asked, and which base commit each diff is measured from.

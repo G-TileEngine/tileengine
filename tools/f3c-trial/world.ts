@@ -13,6 +13,8 @@ export const HOUSES = [[19, 2], [9, 1], [30, 1], [2, 36], [12, 37], [33, 18], [1
 export const CROP = { oak: [20, 2], lane: [18, 3] } as const;
 /** Ten placements, one per chunk centre (chunk 0 twice), for condition (iii). */
 export const PLACE = [[8, 8], [24, 8], [36, 8], [8, 24], [24, 24], [36, 24], [8, 36], [24, 36], [36, 36], [10, 10]] as const;
+/** The foot a kind is read at before each object moves it to its own foot. */
+const ORIGIN = { x: 0, y: 0 } as const;
 const UNIT_NAMES = ["knight-32", "archer-32", "cleric-32", "villager-32", "merchant-32", "wolf-32"] as const;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 const inPond = (c: number, r: number): boolean => PONDS.some(([pc, pr]) => c >= pc && c < pc + POND && r >= pr && r < pr + POND);
@@ -34,7 +36,13 @@ export function trialWorld(project: unknown, manifest: unknown, sizes: Readonly<
     objects.push({ assetId: ids[i % 2 === 0 ? "oak-400-32" : "oak-417-32"] ?? "", at: { c, r } });
   }
   const castAt = (id: string, foot: { readonly x: number; readonly y: number }, a32: number): Caster => ({ x: foot.x, y: foot.y, k: typeof rowOf(id)["k"] === "number" ? Number(rowOf(id)["k"]) : 1, shapes: (Array.isArray(rowOf(id)["shadow"]) ? rowOf(id)["shadow"] : []) as Shape[], a32 });
-  const casterOf = (o: SceneObject): Caster => castAt(o.assetId, footAt(o.at.c, o.at.r, TILE, TILE), A32.cast);
+  /** Each asset's k and shapes, read from the manifest once (one entry per asset id, so bounded by the project), so a rebuild's sweep over every object does no manifest lookups (F3c-T3 Ruling 3). */
+  const kinds = new Map(Object.keys(metas).map((id) => [id, castAt(id, ORIGIN, A32.cast)] as const));
+  const casterOf = (o: SceneObject): Caster => {
+    const foot = footAt(o.at.c, o.at.r, TILE, TILE);
+    const kind = kinds.get(o.assetId);
+    return kind === undefined ? castAt(o.assetId, foot, A32.cast) : { ...kind, x: foot.x, y: foot.y };
+  };
   const contactOf = (u: SceneUnit): Caster => castAt(u.sprite, footAt(u.at.c, u.at.r, TILE, TILE, (u.offset?.dx ?? 0) * TILE, (u.offset?.dy ?? 0) * TILE), A32.contact);
   const lanes = [CROP.lane, [6, 1], [28, 4], [1, 12], [20, 14], [30, 16], [4, 33], [16, 34], [27, 38], [34, 30]] as const;
   const unitsAt = (tMs: number, nudged: boolean): SceneUnit[] => lanes.map(([c0, r0], i) => {

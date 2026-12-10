@@ -5,20 +5,21 @@ import { createDriver, type Driver, type HostCanvas, type HostEnv } from "../../
 import { fitView, type Band, type DrawOp, type Fit, type Overlay } from "../../src/runtime/render/index.ts";
 import { createSceneLink, type SceneObject, type SceneUnit } from "../../src/runtime/scene/world-scene.ts";
 import { floorS } from "../play-stage/camera-touch.ts";
-import { boxOf, dirtyRects, meets, screen, shade, SHAFT, shafts, sky, type Rgba } from "./sun.ts";
+import { kindsOf, redraw, warmRects } from "./rebuild.ts";
+import { boxOf, dirtyRects, screen, shade, SHAFT, shafts, sky, type Rect, type Rgba } from "./sun.ts";
 import { CAP_MS, CONDS, ends, FLOOR, panK, table, variantsOf, type Mem, type Row } from "./table.ts";
 import { CROP, PLACE, SIZE, TILE, trialWorld, type Size } from "./world.ts";
-/** F3c-T2 phone trial (plan § (i)): variants 0 and C (?variants=0AC adds A), each through still, pan and place, then the table. ?sky=world|screen, ?order=over|under, ?cap=60, ?soak=<s> (C's still run), ?shot=screen|world|crop&pan=0|1 (one frozen C view for the shots), ?fast=1 (a tenth of each time and no frame floor, smokes only). */
+/** F3c-T3 phone trial (plan § (i), T2 plus the faster redraw): variants 0 and C (?variants=0AC adds A), each through still, pan and place, then the table. ?sky=world|screen, ?order=over|under, ?cap=60, ?soak=<s> (C's still run), ?shot=screen|world|crop&pan=0|1 (one frozen C view for the shots), ?fast=1 (a tenth of each time and no frame floor, smokes only). */
 const q = new URLSearchParams(location.search), SKY = (q.get("sky") ?? q.get("shot")) === "world" ? "world" : "screen", UNDER = q.get("order") === "under", SCALE = q.get("fast") === "1" ? 0.1 : 1;
 const SHOT = q.get("shot"), PAN = Number(q.get("pan") ?? 0) * TILE, SOAK = Number(q.get("soak") ?? 0) * 1000, CHUNK_PX = 16 * TILE, EVERY = 300;
-const MS: Readonly<Record<string, number>> = { still: 10_000, pan: 6_000, place: 5_000 }, MIN_FRAMES = SCALE === 1 ? FLOOR : 0;
+const MS: Readonly<Record<string, number>> = { still: 10_000, pan: 6_000, place: 5_000 }, MIN_FRAMES = SCALE === 1 ? FLOOR : 0, NO_MS = 0;
 const board = document.getElementById("board") as HTMLCanvasElement, read = document.getElementById("read") as HTMLElement, copy = document.getElementById("copy") as HTMLButtonElement;
 const pics = new Map<string, ImageBitmap>(), layers = new Map<string, OffscreenCanvas>();
 for (const id of Object.keys(project.project.assets)) pics.set(id, await createImageBitmap(await (await fetch(new URL(`../../data/templates/demo.tileproj/assets/${id}.png`, import.meta.url))).blob()));
 const sizes: Record<string, Size> = Object.fromEntries([...pics].map(([id, b]) => [id, { w: b.width, h: b.height }]));
 const trial = trialWorld(project, manifest, sizes), link = createSceneLink(), clock = createClock();
 const plan = SHOT !== null ? [["C", "still"] as const] : variantsOf(q.get("variants")).flatMap((v) => CONDS.map((c) => [v, c] as const));
-const rows: Row[] = [], mems: Mem[] = [], fresh = () => ({ t0: performance.now(), bootAt: performance.now(), firstMs: 0, placed: 0, layerBuilds: 0, prevTs: -1, chunkMs: null as number | null, heap: null as number | null, objects: [...trial.world.objects] as SceneObject[] });
+const rows: Row[] = [], mems: Mem[] = [], fresh = () => ({ t0: performance.now(), bootAt: performance.now(), firstMs: 0, placed: 0, layerBuilds: 0, prevTs: -1, chunkMs: null as number | null, coldMs: null as number | null, warmMs: null as number | null, heap: null as number | null, objects: [...trial.world.objects] as SceneObject[] });
 const ms: number[] = [], gaps: number[] = [];
 let at = 0, done = false, driver: Driver | undefined, run = fresh(), cam = { x: 0, y: 0, s: 1, padX: 0, padY: 0 };
 const put = (id: string, img: Rgba): void => {
@@ -36,16 +37,22 @@ const buildChunk = (cx: number, cy: number): void => {
   const x0 = cx * CHUNK_PX, y0 = cy * CHUNK_PX, w = Math.min(CHUNK_PX, SIZE * TILE - x0), h = Math.min(CHUNK_PX, SIZE * TILE - y0);
   put(`c:s:${cx},${cy}`, shade(statics(), x0, y0, w, h));
 };
-/** C's placement update: every chunk the new caster's padded shadow box touches gets a fresh shade() of just that rect (casters that meet it), put at (dx, dy) on the existing chunk canvas. No heap cache. */
-const touch = (obj: SceneObject): void => {
-  for (const [cx, cy, dx, dy, dw, dh] of dirtyRects(boxOf(trial.casterOf(obj)), SIZE * TILE, CHUNK_PX)) {
-    const r = [cx * CHUNK_PX + dx, cy * CHUNK_PX + dy, cx * CHUNK_PX + dx + dw, cy * CHUNK_PX + dy + dh] as const, ctx = layers.get(`c:s:${cx},${cy}`)?.getContext("2d");
-    for (const dest of ctx === null || ctx === undefined ? [] : [ctx]) {
-      const img = shade(statics().filter((c) => meets(c, r)), r[0], r[1], dw, dh);
-      dest.putImageData(new ImageData(img.data, dw, dh), dx, dy);
-      run.layerBuilds += 1;
-    }
+/** The one scratch image of this page's link (Ruling 2, Law 13): one chunk square, 512 × 512 × 4 bytes = 1 MiB, reused by every redraw; never one per chunk. */
+const scratch = new ImageData(CHUNK_PX, CHUNK_PX);
+/** C's redraw of world rect r: every chunk it touches gets a fresh shade of just that part through the scratch, put at (dx, dy) on the existing chunk canvas. Placements count as layer builds; the warm-up does not. */
+const redo = (r: Rect, counted: boolean): void => {
+  const casters = statics();
+  for (const [cx, cy, dx, dy, dw, dh] of dirtyRects(r, SIZE * TILE, CHUNK_PX)) {
+    const ctx = layers.get(`c:s:${cx},${cy}`)?.getContext("2d");
+    if (ctx === null || ctx === undefined) continue;
+    redraw(casters, [cx * CHUNK_PX + dx, cy * CHUNK_PX + dy, cx * CHUNK_PX + dx + dw, cy * CHUNK_PX + dy + dh], scratch, (img, w, h) => ctx.putImageData(img, dx, dy, 0, 0, w, h));
+    run.layerBuilds += counted ? 1 : 0;
   }
+};
+const touch = (obj: SceneObject): void => redo(boxOf(trial.casterOf(obj)), true);
+/** The warm-up (Ruling 1): one WARM_PX redraw per caster kind, after the chunks are built and before the first measured placement. It redraws pixels the chunks already hold, so the picture does not change. */
+const warm = (): void => {
+  for (const r of warmRects(kindsOf(run.objects).map(trial.casterOf), SIZE * TILE)) redo(r, false);
 };
 /** The host sizes the backing store: CSS size × devicePixelRatio, rounded (the env has no ResizeObserver, so the driver's fit is this fit); the scale is play-stage's floorS (a tile at least 44 CSS px). */
 function fitNow(): Fit {
@@ -74,7 +81,10 @@ const view = (): ReturnType<Parameters<typeof createDriver>[0]["view"]> => {
     const [c, r] = PLACE[run.placed] ?? [0, 0], start = performance.now(), obj = { assetId: trial.ids["oak-400-32"] ?? "", at: { c, r } };
     run.objects = [...run.objects, obj];
     for (const placed of variant === "C" ? [obj] : []) touch(placed);
-    run.chunkMs = variant === "C" ? Math.max(run.chunkMs ?? 0, performance.now() - start) : null;
+    const took = performance.now() - start;
+    run.chunkMs = variant === "C" ? Math.max(run.chunkMs ?? NO_MS, took) : null;
+    run.coldMs = variant === "C" && run.placed === 0 ? took : run.coldMs;
+    run.warmMs = variant === "C" && run.placed > 0 ? Math.max(run.warmMs ?? NO_MS, took) : run.warmMs;
   }
   const units = trial.unitsAt(clock.now(), cond === "still"), scene = link.scene({ ...trial.world, objects: run.objects, units }, { tMs: clock.now(), stepMs: clock.stepMs });
   cam = { x, y, s: fit.s, padX: fit.padX, padY: fit.padY };
@@ -88,6 +98,7 @@ function boot(): void {
   const variant = plan[at]?.[0] ?? "C";
   for (const u of variant === "0" ? [] : trial.unitsAt(0, false)) put(`dot:${u.sprite}`, shade([{ ...trial.contactOf(u), x: TILE / 2, y: TILE / 4 }], 0, 0, TILE, TILE / 2));
   for (const [cx, cy] of variant === "C" ? chunks : []) buildChunk(cx, cy);
+  for (const go of variant === "C" ? [warm] : []) go();
   for (const id of variant === "C" ? ["c:h"] : []) put(id, shafts(0, 0, SHAFT.period, SHAFT.period));
   driver = createDriver({ env, canvas: board as unknown as HostCanvas, clock, clear: "#0d1220", load, view, ...(q.get("cap") === "60" ? { capFps: 60 } : {}) });
   driver.start();
@@ -95,18 +106,18 @@ function boot(): void {
 function advance(): void {
   const [variant, cond] = plan[at] ?? ["C", "still"], soak = variant === "C" && cond === "still" && SOAK > 0, el = performance.now() - run.t0, used = (performance as unknown as { memory?: { usedJSHeapSize?: number } }).memory?.usedJSHeapSize;
   run.heap = typeof used === "number" ? used / 1_048_576 : run.heap;
-  read.textContent = `F3c-T2 trial: variant ${variant}, ${cond}, ${Math.floor(el / 1000)} s, ${ms.length} frames (${at + 1} of ${plan.length})`;
+  read.textContent = `F3c-T3 trial: variant ${variant}, ${cond}, ${Math.floor(el / 1000)} s, ${ms.length} frames (${at + 1} of ${plan.length})`;
   const state = soak ? (el >= SOAK ? "done" : "run") : ends(el, ms.length, (MS[cond] ?? 0) * SCALE, cond !== "place" || run.placed >= PLACE.length, MIN_FRAMES, CAP_MS * SCALE);
   if (SHOT !== null || done || state === "run" || driver === undefined) return;
   rows.push({ variant, cond, ms: ms.splice(0), gaps: gaps.splice(0), capped: state === "capped" });
   Object.assign(run, { prevTs: -1, t0: performance.now() });
   at += 1;
   if (plan[at]?.[0] === variant) return;
-  mems.push({ variant, mb: driver.backend.stats.bytes / 1_048_576, layerMb: [...layers.values()].reduce((sum, c) => sum + c.width * c.height * 4, 0) / 1_048_576, builds: driver.backend.stats.builds, layerBuilds: run.layerBuilds, heapMb: run.heap, firstMs: run.firstMs, chunkMs: run.chunkMs, lost: driver.backend.stats.lost });
+  mems.push({ variant, mb: driver.backend.stats.bytes / 1_048_576, layerMb: [...layers.values()].reduce((sum, c) => sum + c.width * c.height * 4, 0) / 1_048_576, builds: driver.backend.stats.builds, layerBuilds: run.layerBuilds, heapMb: run.heap, firstMs: run.firstMs, chunkMs: run.chunkMs, coldMs: run.coldMs, warmMs: run.warmMs, lost: driver.backend.stats.lost });
   if (at < plan.length) return boot();
   driver.dispose();
   done = true;
-  read.textContent = table(`F3c-T2 · ${navigator.userAgent.replace(/^.*?\(([^)]*)\).*$/, "$1")} · dpr ${devicePixelRatio} · ${board.width}x${board.height} · s ${cam.s} · cap ${q.get("cap") === "60" ? "60" : "off"} · sky ${SKY} · order ${UNDER ? "under" : "over"}${SOAK > 0 ? ` · soak ${SOAK / 1000} s` : ""}`, rows, mems);
+  read.textContent = table(`F3c-T3 · ${navigator.userAgent.replace(/^.*?\(([^)]*)\).*$/, "$1")} · dpr ${devicePixelRatio} · ${board.width}x${board.height} · s ${cam.s} · cap ${q.get("cap") === "60" ? "60" : "off"} · sky ${SKY} · order ${UNDER ? "under" : "over"}${SOAK > 0 ? ` · soak ${SOAK / 1000} s` : ""}`, rows, mems);
   copy.hidden = false;
 }
 /** Drawn-frame ms is the time spent in a rAF callback that drew (view() builds included); gaps are every rAF interval. */
