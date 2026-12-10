@@ -1,0 +1,12 @@
+M	data/templates/demo.tileproj/project.json
+M	handoff/steps/tests/step-f3b-pack/SHA256SUMS
+M	handoff/steps/tests/step-f3b-pack/plants-f3b.py
+M	src/project/load/read-project.ts
+A	src/project/read/shadow.ts
+M	src/runtime/render/index.ts
+A	src/runtime/render/shadow.ts
+M	src/runtime/scene/world-scene.ts
+M	tests/FLOOR
+A	tests/tools/f3c-a.test.ts
+M	tools/play-stage/art.ts
+M	tools/project/pack-template.ts

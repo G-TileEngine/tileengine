@@ -1,6 +1,7 @@
 import type { Pixels } from "../../src/runtime/render/bakes.ts";
 import type { Anchor, Clip } from "../../src/runtime/render/types.ts";
 import type { SceneAsset, SceneLayer } from "../../src/runtime/scene/world-scene.ts";
+import { readShadow } from "../../src/project/read/shadow.ts";
 import { TILE } from "./load.ts";
 type Obj = Record<string, unknown>;
 export type Cell = { readonly w: number; readonly h: number; readonly from: "map" | "settings" | "fallback" };
@@ -41,7 +42,8 @@ export function assetOf(meta: unknown, id: string, w: number, h: number, cell: C
   if ((grid["margin"] ?? 0) !== 0 || (grid["spacing"] ?? 0) !== 0 || meta["layout"] === "packed" || fw > w || fh > h || columns * fw > w) return null;
   const clips = clipsOf(meta, columns * rows), props = Object.fromEntries(Object.entries(tiled && isObj(meta["tileProps"]) ? meta["tileProps"] : {}).flatMap(([k, p]) => (/^\d+$/.test(k) && isObj(p) && typeof p["anim"] === "string" ? [[k, { anim: p["anim"] }]] : []))), anchor = isObj(meta["anchor"]) ? meta["anchor"] : {}, units = anchor["units"];
   const at: { readonly anchor: Anchor } | Record<string, never> = !tiled && typeof anchor["x"] === "number" && typeof anchor["y"] === "number" && (units === "px" || units === "norm") ? { anchor: { x: anchor["x"], y: anchor["y"], units } } : {};
-  return { sheet: { id, columns, fw, fh, ...at }, ...(clips.length > 0 ? { clips } : {}), ...(Object.keys(props).length > 0 ? { tileProps: props } : {}) };
+  const shadow = readShadow(meta).shapes;
+  return { sheet: { id, columns, fw, fh, ...at }, ...(shadow.length > 0 ? { shadow } : {}), ...(clips.length > 0 ? { clips } : {}), ...(Object.keys(props).length > 0 ? { tileProps: props } : {}) };
 }
 /** Today's TILE-px placeholder art, nearest-neighbour to the cell (frame by frame, as frames are TILE wide). Same pixels at TILE. */
 export function sized(get: (id: string) => Pixels | undefined, cell: Cell): (id: string) => Pixels | undefined {

@@ -1,3 +1,4 @@
+import { readShadow } from "../read/shadow.ts";
 import { readManifest, readMap, readSetup, readStage, readUnit, type ReadResult } from "../read/index.ts";
 import { mapEntryDrops, placementDrops } from "./drops.ts";
 import { budgetRows } from "./budgets.ts";
@@ -56,6 +57,11 @@ function warns(slice: Obj, project: Obj, maps: Readonly<Record<string, Doc>>, se
   const projectRev = project["catalogueRev"], settings = isObj(project["settings"]) ? project["settings"] : {}, advanced = settings["advancedRender"] === true, camera = isObj(settings["camera"]) ? settings["camera"] : {};
   if (!advanced && camera["pixelPerfect"] === false) rows.push(row("advancedRenderInactive", "info", "project.json#/project/settings/camera/pixelPerfect", "pixelPerfect"));
   rows.push(...(Object.hasOwn(settings, "tileSize") ? [] : [row("tileSizeDefault", "info", "project.json#/project/settings/tileSize", '{"used":16}')]));
+  for (const [id, meta] of Object.entries(isObj(project["assets"]) ? project["assets"] : {})) {
+    if (readShadow(meta).bad) {
+      rows.push(row("shadowInvalid", "warning", `project.json#/project/assets/${id}/shadow`));
+    }
+  }
   const known = new Set(list(slice["behaviours"]).filter(isObj).map((b) => b["id"]));
   const builtins = new Set<string>(); for (const b of list(slice["behaviours"])) if (isObj(b) && b["id"] === "effect") for (const preset of list(b["presets"])) if (isObj(preset) && typeof preset["id"] === "string") builtins.add(preset["id"]);
   const tiles = new Set<string>();
