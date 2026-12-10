@@ -1,0 +1,8 @@
+M	src/runtime/canvas/canvas2d.ts
+M	src/runtime/render/draw-list.ts
+M	src/runtime/render/index.ts
+A	src/runtime/render/sun.ts
+M	src/runtime/render/types.ts
+M	tests/FLOOR
+A	tests/runtime/render/sun-gate.test.ts
+A	tests/runtime/render/sun.test.ts

@@ -1,0 +1,9 @@
+ src/runtime/canvas/canvas2d.ts        |  2 +-
+ src/runtime/render/draw-list.ts       |  7 ++-
+ src/runtime/render/index.ts           |  1 +
+ src/runtime/render/sun.ts             | 91 +++++++++++++++++++++++++++++++++++
+ src/runtime/render/types.ts           |  3 +-
+ tests/FLOOR                           |  2 +-
+ tests/runtime/render/sun-gate.test.ts | 82 +++++++++++++++++++++++++++++++
+ tests/runtime/render/sun.test.ts      | 54 +++++++++++++++++++++
+ 8 files changed, 238 insertions(+), 4 deletions(-)
