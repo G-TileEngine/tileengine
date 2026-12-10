@@ -1,0 +1,7 @@
+ src/runtime/host/raf-driver.ts          | 119 +++++++++++++++++++-
+ src/runtime/render/index.ts             |   2 +-
+ src/runtime/render/sun.ts               |  84 +++++++++++---
+ tests/FLOOR                             |   2 +-
+ tests/runtime/render/sun-driver.test.ts | 188 ++++++++++++++++++++++++++++++++
+ tools/play-stage/page.ts                |   4 +-
+ 6 files changed, 371 insertions(+), 28 deletions(-)

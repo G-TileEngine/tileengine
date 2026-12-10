@@ -1,0 +1,6 @@
+M	src/runtime/host/raf-driver.ts
+M	src/runtime/render/index.ts
+M	src/runtime/render/sun.ts
+M	tests/FLOOR
+A	tests/runtime/render/sun-driver.test.ts
+M	tools/play-stage/page.ts
