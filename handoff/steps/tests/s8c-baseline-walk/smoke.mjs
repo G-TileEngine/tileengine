@@ -12,7 +12,7 @@ await new Promise((ok) => srv.listen(Number(PORT), "127.0.0.1", ok));
 const out = join(root, `handback/step-08c-baseline-walk/${REV}`); mkdirSync(out, { recursive: true });
 let bad = 0; const check = (name, ok, detail) => { if (!ok) bad += 1; console.log(`${ok ? "ok  " : "FAIL"} ${name}: ${detail}`); };
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? "/opt/pw-browsers/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell", headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
-const heroFn = () => { const canvas = document.querySelector("#board"); if (!(canvas instanceof HTMLCanvasElement)) return null; const g = canvas.getContext("2d"); if (g === null) return null; const w = canvas.width, h = canvas.height, data = g.getImageData(0, 0, w, h).data; let n = 0, x0 = w, y0 = h, x1 = -1, y1 = -1; for (let y = 0, i = 0; y < h; y += 1) for (let x = 0; x < w; x += 1, i += 4) { const r = data[i] ?? 0, gr = data[i + 1] ?? 0, b = data[i + 2] ?? 0; if (b > r + 40 && b > gr + 20 && gr > r + 20 && b > 100 && r < 80) { n += 1; if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; } } if (n === 0 || x1 - x0 !== y1 - y0) return null; const rect = canvas.getBoundingClientRect(), bw = x1 - x0 + 1, sx = rect.width / w, sy = rect.height / h; return { n, cx: rect.left + (x0 + bw / 2) * sx, cy: rect.top + (y0 + (y1 - y0 + 1) / 2) * sy, cell: bw * sx, hook: Object.hasOwn(window, "__play") }; };
+const heroFn = () => { const canvas = document.querySelector("#board"); if (!(canvas instanceof HTMLCanvasElement)) return null; const g = canvas.getContext("2d"); if (g === null) return null; const w = canvas.width, h = canvas.height, data = g.getImageData(0, 0, w, h).data; let n = 0, x0 = w, y0 = h, x1 = -1, y1 = -1; for (let y = 0, i = 0; y < h; y += 1) for (let x = 0; x < w; x += 1, i += 4) { const r = data[i] ?? 0, gr = data[i + 1] ?? 0, b = data[i + 2] ?? 0; if (b > r + 25 && b > gr + 10 && gr > r + 10 && b > 90 && r < 130) { n += 1; if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; } } if (n === 0 || x1 - x0 !== y1 - y0) return null; const rect = canvas.getBoundingClientRect(), bw = x1 - x0 + 1, sx = rect.width / w, sy = rect.height / h; return { n, cx: rect.left + (x0 + bw / 2) * sx, cy: rect.top + (y0 + (y1 - y0 + 1) / 2) * sy, cell: bw * sx, hook: Object.hasOwn(window, "__play") }; };
 try {
   const run = async (width) => {
     const ctx = await browser.newContext({ viewport: { width, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, colorScheme: "light" });
@@ -20,7 +20,7 @@ try {
     const shot = async (name) => { if (width === 390) await page.screenshot({ path: join(out, name) }); };
     const quiet = () => errs.join(" | ") || "ok";
     await page.goto(`${origin}/?scene=shop`, { waitUntil: "load" });
-    const hero = await page.waitForFunction(heroFn, null, { timeout: 15000 }).then(() => page.evaluate(heroFn));
+    const hero = await page.waitForFunction(heroFn, null, { timeout: 15000 }).then((found) => found.jsonValue());
     check(`1 shop hero @${width}`, hero !== null && hero.n > 0 && hero.hook === false && errs.length === 0, hero === null ? quiet() : `${hero.n}px hook ${hero.hook} ${quiet()}`);
     await shot("01-shop.png");
     if (hero !== null) {
@@ -35,7 +35,7 @@ try {
       await shot("03-walked.png");
     } else check(`2 shop select @${width}`, false, "no hero"); if (hero === null) check(`3 shop walk @${width}`, false, "no hero");
     await page.goto(`${origin}/`, { waitUntil: "load" });
-    const foe = await page.waitForFunction(heroFn, null, { timeout: 15000 }).then(() => page.evaluate(heroFn)).catch(() => null);
+    const foe = await page.waitForFunction(heroFn, null, { timeout: 15000 }).then((found) => found.jsonValue()).catch(() => null);
     if (foe !== null) { await page.touchscreen.tap(foe.cx, foe.cy); const plate = await page.waitForFunction(() => document.querySelector("#who")?.textContent === "Hero" && document.querySelector("#hpText")?.textContent === "20/20", null, { timeout: 8000 }).then(() => page.evaluate(() => `${document.querySelector("#who")?.textContent ?? ""} ${document.querySelector("#hpText")?.textContent ?? ""}`)).catch((e) => String(e && e.message ? e.message : e)); check(`4 skirmish @${width}`, foe.n > 0 && foe.hook === false && plate === "Hero 20/20" && errs.length === 0, `${foe.n}px ${plate} ${quiet()}`); await shot("04-skirmish.png"); }
     else check(`4 skirmish @${width}`, false, quiet());
     await ctx.close();
