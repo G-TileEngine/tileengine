@@ -1,0 +1,9 @@
+M	src/runtime/canvas/canvas2d.ts
+A	src/runtime/canvas/sun-gl.ts
+M	src/runtime/host/raf-driver.ts
+M	src/runtime/render/index.ts
+M	src/runtime/render/sun.ts
+M	tests/FLOOR
+M	tests/runtime/canvas/canvas2d.test.ts
+A	tests/runtime/render/sun-driver.test.ts
+M	tools/play-stage/page.ts
