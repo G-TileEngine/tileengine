@@ -22,6 +22,8 @@ export const rint = (x: number): number => {
 };
 /** Fallbacks for typed-array reads: no value adds nothing, no scale keeps the pixel. */
 const NONE = 0, SAME = 1;
+/** A list with no standing cmds (`DrawList.stand` is added only when non-empty). */
+const NO_STAND: readonly number[] = [];
 const q = (x: number): number => Math.round(x * QUANT) / QUANT;
 const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
 const smooth = (e0: number, e1: number, x: number): number => {
@@ -56,12 +58,14 @@ export function sunTables(w: number, h: number, tileW: number, tileH: number, sk
 }
 
 /** The "on top" mask, from this frame's draw list (UX Q2b): a pixel is 1 where a standing object or unit (`stand`) is the last base draw, 0 under ground and above-unit tiles (trees). Off the map (outside `map`, view px x0, y0, x1, y1) is 1: no shafts on the letterbox. */
-export function sunTop(list: DrawList, w: number, h: number, alpha: (id: string) => Pixels | undefined, out: Uint8Array, map: readonly [number, number, number, number]): void {
+export function sunTop(list: DrawList, w: number, h: number, alpha: (id: string) => Pixels | undefined, out: Uint8Array, map: readonly [number, number, number, number], stand: Set<number> = new Set()): void {
   const [mx0, my0, mx1, my1] = map;
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) out[y * w + x] = x < mx0 || y < my0 || x >= mx1 || y >= my1 ? 1 : 0;
   }
-  const stand = new Set(list.stand);
+  /** QA (F3c-b1 note): the caller passes one Set it reuses every frame (the driver does), refilled here; it never holds more than this list's standing cmds. */
+  stand.clear();
+  for (const at of list.stand ?? NO_STAND) stand.add(at);
   for (let i = list.stand?.[0] ?? list.cmds.length; i < list.cmds.length; i += 1) {
     const cmd = list.cmds[i];
     if (cmd === undefined || cmd.band !== "base" || cmd.rects !== undefined) continue;

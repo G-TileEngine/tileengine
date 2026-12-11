@@ -1,6 +1,6 @@
 import { type Clock } from "../../core/clock/index.ts";
-import { canvas2d, type Canvas2D, type CanvasLike } from "../canvas/canvas2d.ts";
-import { backingSize, chunkedList, fitView, needsDraw, present, shakeCam, snapCamera, steadyUi, type FrameStamp, type LightPlan, type Pixels, type RenderScene } from "../render/index.ts";
+import { canvas2d, sunGl, type Canvas2D, type Canvas2DOptions, type CanvasLike, type GlCanvas } from "../canvas/canvas2d.ts";
+import { backingSize, buildDrawList, chunkedList, fitView, needsDraw, present, shakeCam, snapCamera, steadyUi, sunTop, type Cam, type Fit, type FrameStamp, type LightPlan, type Pixels, type RenderScene, type Renderer, type DrawList } from "../render/index.ts";
 
 type Listen = { addEventListener(type: string, fn: () => void): void; removeEventListener(type: string, fn: () => void): void };
 type Resized = { readonly devicePixelContentBoxSize?: readonly { readonly inlineSize: number; readonly blockSize: number }[] };
@@ -12,6 +12,8 @@ export type HostEnv = {
   readonly document: Listen & { readonly visibilityState: string; createElement(tag: "canvas"): CanvasLike };
   readonly OffscreenCanvas?: new (w: number, h: number) => CanvasLike;
   readonly ResizeObserver?: new (cb: (entries: readonly Resized[]) => void) => { observe(target: object, opts?: { box: string }): void; disconnect(): void };
+  /** F3c-b2: hears the look's one fallback notice (no WebGL2, no highp, a failed compile or a lost context); the page passes the console's warn. */
+  readonly warn?: (message: string) => void;
 };
 export type View = { readonly scene: RenderScene; readonly x: number; readonly y: number; readonly s: number; readonly lights?: LightPlan; readonly shake?: { readonly x: number; readonly y: number } };
 export type DriverOptions = {
@@ -22,8 +24,18 @@ export type DriverOptions = {
   readonly stallMs?: number;
   readonly pixels?: (id: string) => Pixels | undefined;
   readonly imagesMax?: number; // a6 (s34): loaded or asked ids kept (default 256); never drops one drawn this frame or named by the scene
+  /** F3c-b: compose at one art px per pixel, apply the sunny look (sun.ts), then scale up (default SUN_DEFAULT). */
+  readonly sun?: boolean;
 };
-export type Driver = { start(): void; touch(): void; catchUp(ms: number): void; dispose(): void; lite(mode: "auto" | "on" | "off"): void; readonly backend: Canvas2D; readonly stats: { frames: number; draws: number; rev: number; failed: number; errors: number; lite: boolean } };
+export type Driver = { start(): void; touch(): void; catchUp(ms: number): void; dispose(): void; lite(mode: "auto" | "on" | "off"): void; readonly backend: Canvas2D; readonly stats: { frames: number; draws: number; rev: number; failed: number; errors: number; lite: boolean }; readonly sun: { passes: number; skips: number; bytes: number } };
+export const SUN_DEFAULT = false;
+/** U3's sky band in Test and export (the U4 gate runs with it off). */
+export const SUN_SKY = true;
+/** UX addendum (2): the band the look never touches (the in-game HUD). */
+export const HUD_BAND = "ui";
+/** The look's bytes per art px of the view (Law 13, reported as sun.bytes): the art canvas 4, its texture 4, the GL canvas 4, the mask 1 and its texture 1. Nothing else is kept. */
+export const VIEW_B = 14;
+const NO_WARN = (): void => undefined, AGAIN = Number.NEGATIVE_INFINITY;
 const LITE = { frames: 60, onMs: 25, offMs: 18, holdMs: 10_000, holdMaxMs: 300_000, gapMs: 1000 } as const;
 
 export function createDriver(o: DriverOptions): Driver {
@@ -39,7 +51,7 @@ export function createDriver(o: DriverOptions): Driver {
     if (!(gap > 0) || gap > LITE.gapMs) return; const buf = slot[which]; if (buf === undefined) return; buf[fillN] = gap; if (++fillN < LITE.frames) return; const p = Array.from(buf).sort((a, b) => a - b)[Math.ceil(0.95 * LITE.frames) - 1] ?? 0; let sum = 0; for (let i = 0; i < LITE.frames; i += 1) sum += buf[i] ?? 0; fillN = 0; which ^= 1;
     if (auto) { heldMs += sum; if (p < LITE.offMs && heldMs >= hold) { auto = false; hold = Math.min(hold * 2, LITE.holdMaxMs); heldMs = 0; have = false; if (mode === "auto") show(false); } } else if (have && p > LITE.onMs && prevP > LITE.onMs) { auto = true; heldMs = 0; have = false; if (mode === "auto") show(true); } else { have = true; prevP = p; }
   };
-  const backend = canvas2d(o.canvas, {
+  const opts: Canvas2DOptions = {
     images(id) {
       recent.set(id, tick); const got = images.get(id); if (got !== undefined) return got;
       if (!asked.has(id)) { asked.add(id); const mark = { ok: true }; flight.set(id, mark); o.load(id).then((img) => { if (disposed || !mark.ok || !asked.has(id)) return; flight.delete(id); images.set(id, img); stats.rev += 1; }, () => { if (!disposed && mark.ok && asked.has(id)) stats.failed += 1; flight.delete(id); }); }
@@ -49,7 +61,65 @@ export function createDriver(o: DriverOptions): Driver {
     ...(o.buildsPerFrame === undefined ? {} : { buildsPerFrame: o.buildsPerFrame }),
     ...(o.budgetBytes === undefined ? {} : { budgetBytes: o.budgetBytes }),
     ...(o.pixels === undefined ? {} : { pixels: o.pixels }),
-  });
+  };
+  const backend = canvas2d(o.canvas, opts), sun = o.sun ?? SUN_DEFAULT, artC = sun ? opts.makeCanvas(1, 1) : null, artG = artC?.getContext("2d") ?? null, lookC = sun ? opts.makeCanvas(1, 1) : null, look = lookC === null ? null : sunGl(lookC as unknown as GlCanvas, o.env.warn ?? NO_WARN, () => (stats.rev += 1)), art = artC === null ? null : canvas2d(artC, opts), main = o.canvas.getContext("2d");
+  const alphas = new Map<string, Pixels>(), sunStats = { passes: 0, skips: 0, bytes: 0 }, drawn = art ?? backend;
+  /** UX addendum (2): the HUD band is drawn onto the art view after the look, ungraded; this pen draws without clearing the frame. */
+  const hudPen: Renderer = { beginFrame: () => undefined, endFrame: () => undefined, drawImage: (...a) => art?.drawImage(...a), fillRect: (...a) => art?.fillRect(...a) };
+  /** The mask's standing set, reused every frame (cleared and refilled by sunTop; at most one frame's standing cmds). */
+  const standing = new Set<number>();
+  let top = new Uint8Array(0), graded = "", gradedOf: RenderScene | null = null;
+  /** Alpha for the "on top" mask: the host's pixels, else one read of the loaded sheet, kept for at most imagesMax ids. */
+  const alphaOf = (id: string): Pixels | undefined => {
+    const px = o.pixels?.(id), img = images.get(id) as { readonly width?: number; readonly height?: number } | undefined, hit = alphas.get(id);
+    if (px !== undefined || hit !== undefined || img?.width === undefined || img.height === undefined || art === null) return px ?? hit;
+    if (alphas.size >= max) {
+      alphas.clear();
+    }
+    const got = art.frame(id, 0, img.width, img.height);
+    if (got !== undefined) {
+      alphas.set(id, got);
+    }
+    return got;
+  };
+  /** F3c-b: the frame at 1x on the art canvas (one px past each edge for the sub-art-px pan), the look on the GPU (sun-gl.ts) drawn back over it, the HUD ungraded, then one scaled draw. */
+  const drawSun = (scene: RenderScene, fit: Fit, cam: Cam, base: Cam, view: View): number => {
+    const w = fit.artW + 1, h = fit.artH + 1, fit1: Fit = { ...fit, s: 1, devW: w, devH: h, padX: 0, padY: 0 };
+    const cam1: Cam = { ...cam, devX: Math.floor(cam.devX / fit.s), devY: Math.floor(cam.devY / fit.s) }, raw = buildDrawList(scene, fit1, cam1, o.clock.now(), o.clock.stepMs), list = steadyUi(raw, cam1.devX - Math.floor(base.devX / fit.s), cam1.devY - Math.floor(base.devY / fit.s));
+    if (art === null || artC === null || artG === null || main === null || look === null) return list.dueMs;
+    const on = look.ready();
+    /** QA must-fix 3: a drawn frame whose draw list, view, pan, lights, tile layers, loaded art and look state equal the last graded frame's reuses that image (no upload, no GL pass). */
+    const sig = `${w}x${h}@${scene.tileW}x${scene.tileH}|${on}|${cam1.devX},${cam1.devY}|${images.size}|${JSON.stringify(view.lights ?? null)}|${JSON.stringify(list.cmds)}`;
+    const world: DrawList = { ...list, cmds: list.cmds.filter((cmd) => cmd.band !== HUD_BAND) }, hud: DrawList = { cmds: list.cmds.filter((cmd) => cmd.band === HUD_BAND), dueMs: list.dueMs };
+    const same = sig === graded && scene.ground === gradedOf?.ground && scene.above === gradedOf.above && !art.busy();
+    sunStats.skips += same ? 1 : 0;
+    if (!same) {
+      art.world(scene, stats.rev);
+      present(art, fit1, world, clear, view.lights === undefined ? undefined : () => {
+        if (view.lights !== undefined) {
+          art.lights(view.lights, fit1, cam1);
+        }
+      });
+      top = top.length === w * h ? top : new Uint8Array(w * h);
+      if (on) {
+        sunTop(raw.stand === undefined ? world : { ...world, stand: raw.stand }, w, h, alphaOf, top, [-cam1.devX, -cam1.devY, scene.cols * scene.tileW - cam1.devX, scene.rows * scene.tileH - cam1.devY], standing);
+      }
+      const graded1 = on && look.apply(artC, top, w, h, scene.tileW, scene.tileH, SUN_SKY);
+      if (graded1 && lookC !== null) {
+        artG.drawImage(lookC, 0, 0, w, h, 0, 0, w, h);
+      }
+      sunStats.passes += graded1 ? 1 : 0;
+      sunStats.bytes = w * h * VIEW_B;
+      present(hudPen, fit1, hud, clear);
+      graded = on && !graded1 ? "" : sig;
+      gradedOf = scene;
+    }
+    backend.beginFrame(fit, clear);
+    main.drawImage(artC, 0, 0, w, h, fit.padX - (cam.devX - cam1.devX * fit.s), fit.padY - (cam.devY - cam1.devY * fit.s), w * fit.s, h * fit.s);
+    backend.endFrame();
+    /** While the program compiles off the frame, draw again next frame to pick it up. */
+    return on || !look.wait ? list.dueMs : AGAIN;
+  };
   const onVis = (): void => {
     if (o.env.document.visibilityState === "hidden") { if (handle !== 0) o.env.cancelAnimationFrame(handle); handle = 0; lastTs = null; frac = 0; return; }
     if (live && !disposed && handle === 0) handle = o.env.requestAnimationFrame(frame);
@@ -81,7 +151,15 @@ export function createDriver(o: DriverOptions): Driver {
     const fit = fitView(dev.w, dev.h, view.s, current.tileW, current.tileH), base = snapCamera(view.x, view.y, fit.s);
     const cam = shakeCam(base, (view.shake?.x ?? 0) * fit.s, (view.shake?.y ?? 0) * fit.s, current.cols * current.tileW, current.rows * current.tileH, fit);
     const stamp: FrameStamp = { rev: stats.rev, tMs: o.clock.now(), s: fit.s, devW: fit.devW, devH: fit.devH, camDevX: cam.devX, camDevY: cam.devY };
-    if (!needsDraw(prev, due, stamp) && !(backend.busy() && (!backend.stats.missing || backend.stats.capped))) return;
+    if (!needsDraw(prev, due, stamp) && !(drawn.busy() && (!drawn.stats.missing || drawn.stats.capped))) return;
+    if (art !== null) {
+      prev = stamp;
+      due = drawSun(current, fit, cam, base, view);
+      stats.draws += 1;
+      lastDraw = ts;
+      evict();
+      return;
+    }
     backend.world(current, stats.rev);
     const list = steadyUi(chunkedList(current, fit, cam, o.clock.now(), o.clock.stepMs), cam.devX - base.devX, cam.devY - base.devY);
     prev = stamp; due = list.dueMs; stats.draws += 1; lastDraw = ts;
@@ -90,6 +168,7 @@ export function createDriver(o: DriverOptions): Driver {
   }
   return {
     stats, backend,
+    sun: sunStats,
     start() { if (disposed) return; live = true; if (handle === 0) handle = o.env.requestAnimationFrame(frame); },
     touch() { stats.rev += 1; },
     catchUp(ms) { o.clock.skip(ms); },
@@ -98,6 +177,8 @@ export function createDriver(o: DriverOptions): Driver {
       if (disposed) return;
       disposed = true; if (handle !== 0) o.env.cancelAnimationFrame(handle); handle = 0;
       o.env.document.removeEventListener("visibilitychange", onVis); ro?.disconnect(); backend.dispose(); images.clear(); asked.clear(); recent.clear(); flight.clear();
+      art?.dispose();
+      alphas.clear();
     },
   };
 }
