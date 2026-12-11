@@ -26,15 +26,17 @@ import { backingSize, buildDrawList, chunkedList, fitView, needsDraw, present, s
                                                                                                                                           
                                                                                                                     
                          
+                                                                                                                                                                                                                                  
+                                    
   
-                                                                                                                                                                                                                                                                                                                                                      
+                                                                                                                                                                                                                                                                                                                                                                      
 export const SUN_DEFAULT = false;
 /** U3's sky band in Test and export (the U4 gate runs with it off). */
 export const SUN_SKY = true;
 /** UX addendum (2): the band the look never touches (the in-game HUD). */
 export const HUD_BAND = "ui";
-/** The look's bytes per art px of the view (Law 13, reported as sun.bytes): the art canvas 4, its texture 4, the GL canvas 4, the mask 1 and its texture 1. Nothing else is kept. */
-export const VIEW_B = 14;
+/** The look's bytes (Law 13, reported as sun.bytes): per art px of the view, the art canvas 4 and the mask 1; per px of the GL capacity, the GL canvas 4, the art texture 4 and the mask texture 1. Nothing else is kept. */
+export const VIEW_B = 5, CAP_B = 9;
 const NO_WARN = ()       => undefined, AGAIN = Number.NEGATIVE_INFINITY;
 const LITE = { frames: 60, onMs: 25, offMs: 18, holdMs: 10_000, holdMaxMs: 300_000, gapMs: 1000 }         ;
 
@@ -63,7 +65,7 @@ export function createDriver(o               )         {
     ...(o.pixels === undefined ? {} : { pixels: o.pixels }),
   };
   const backend = canvas2d(o.canvas, opts), sun = o.sun ?? SUN_DEFAULT, artC = sun ? opts.makeCanvas(1, 1) : null, artG = artC?.getContext("2d") ?? null, lookC = sun ? opts.makeCanvas(1, 1) : null, look = lookC === null ? null : sunGl(lookC                       , o.env.warn ?? NO_WARN, () => (stats.rev += 1)), art = artC === null ? null : canvas2d(artC, opts), main = o.canvas.getContext("2d");
-  const alphas = new Map                (), sunStats = { passes: 0, skips: 0, bytes: 0 }, drawn = art ?? backend;
+  const alphas = new Map                (), sunStats = { passes: 0, skips: 0, bytes: 0, allocs: 0 }, drawn = art ?? backend;
   /** UX addendum (2): the HUD band is drawn onto the art view after the look, ungraded; this pen draws without clearing the frame. */
   const hudPen           = { beginFrame: () => undefined, endFrame: () => undefined, drawImage: (...a) => art?.drawImage(...a), fillRect: (...a) => art?.fillRect(...a) };
   /** The mask's standing set, reused every frame (cleared and refilled by sunTop; at most one frame's standing cmds). */
@@ -87,7 +89,7 @@ export function createDriver(o               )         {
     const w = fit.artW + 1, h = fit.artH + 1, fit1      = { ...fit, s: 1, devW: w, devH: h, padX: 0, padY: 0 };
     const cam1      = { ...cam, devX: Math.floor(cam.devX / fit.s), devY: Math.floor(cam.devY / fit.s) }, raw = buildDrawList(scene, fit1, cam1, o.clock.now(), o.clock.stepMs), list = steadyUi(raw, cam1.devX - Math.floor(base.devX / fit.s), cam1.devY - Math.floor(base.devY / fit.s));
     if (art === null || artC === null || artG === null || main === null || look === null) return list.dueMs;
-    const on = look.ready();
+    const setting = look.wait, most = setting ? fitView(fit.devW, fit.devH, Math.min(fit.s, o.sunFloorS?.() ?? fit.s), scene.tileW, scene.tileH) : fit, on = setting && (stats.draws === 0 || art.stats.capped) ? false : look.ready(Math.max(w, most.artW + 1), Math.max(h, most.artH + 1));
     /** QA must-fix 3: a drawn frame whose draw list, view, pan, lights, tile layers, loaded art and look state equal the last graded frame's reuses that image (no upload, no GL pass). */
     const sig = `${w}x${h}@${scene.tileW}x${scene.tileH}|${on}|${cam1.devX},${cam1.devY}|${images.size}|${JSON.stringify(view.lights ?? null)}|${JSON.stringify(list.cmds)}`;
     const world           = { ...list, cmds: list.cmds.filter((cmd) => cmd.band !== HUD_BAND) }, hud           = { cmds: list.cmds.filter((cmd) => cmd.band === HUD_BAND), dueMs: list.dueMs };
@@ -95,21 +97,15 @@ export function createDriver(o               )         {
     sunStats.skips += same ? 1 : 0;
     if (!same) {
       art.world(scene, stats.rev);
-      present(art, fit1, world, clear, view.lights === undefined ? undefined : () => {
-        if (view.lights !== undefined) {
-          art.lights(view.lights, fit1, cam1);
-        }
-      });
+      const lights = view.lights;
+      present(art, fit1, world, clear, lights === undefined ? undefined : () => art.lights(lights, fit1, cam1));
       top = top.length === w * h ? top : new Uint8Array(w * h);
       if (on) {
         sunTop(raw.stand === undefined ? world : { ...world, stand: raw.stand }, w, h, alphaOf, top, [-cam1.devX, -cam1.devY, scene.cols * scene.tileW - cam1.devX, scene.rows * scene.tileH - cam1.devY], standing);
       }
-      const graded1 = on && look.apply(artC, top, w, h, scene.tileW, scene.tileH, SUN_SKY);
-      if (graded1 && lookC !== null) {
-        artG.drawImage(lookC, 0, 0, w, h, 0, 0, w, h);
-      }
+      const graded1 = on && look.apply(artC, artG, top, w, h, scene.tileW, scene.tileH, SUN_SKY);
       sunStats.passes += graded1 ? 1 : 0;
-      sunStats.bytes = w * h * VIEW_B;
+      [sunStats.bytes, sunStats.allocs] = [w * h * VIEW_B + look.cap.w * look.cap.h * CAP_B, look.cap.allocs];
       present(hudPen, fit1, hud, clear);
       graded = on && !graded1 ? "" : sig;
       gradedOf = scene;
@@ -117,8 +113,8 @@ export function createDriver(o               )         {
     backend.beginFrame(fit, clear);
     main.drawImage(artC, 0, 0, w, h, fit.padX - (cam.devX - cam1.devX * fit.s), fit.padY - (cam.devY - cam1.devY * fit.s), w * fit.s, h * fit.s);
     backend.endFrame();
-    /** While the program compiles off the frame, draw again next frame to pick it up. */
-    return on || !look.wait ? list.dueMs : AGAIN;
+    /** While setup runs (one stage per frame, never in Test's first frame or a frame that used its whole build budget), draw again next frame, including the frame after the last stage. */
+    return on || !setting ? list.dueMs : AGAIN;
   };
   const onVis = ()       => {
     if (o.env.document.visibilityState === "hidden") { if (handle !== 0) o.env.cancelAnimationFrame(handle); handle = 0; lastTs = null; frac = 0; return; }

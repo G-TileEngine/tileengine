@@ -1,22 +1,24 @@
 import { BAYER, BAYER_N, GLOW, QUANT, SHAFT, SKY, VIGNETTE, WASH } from "../render/index.js";
-/** F3c-b2 r3 (EA ruling, 10 Dec): the look's per-pixel pass on the GPU, no read-back. One WebGL2 draw grades the composed art view with sun.ts's r6b chain (sunTables then sunApply, the JS reference the U4 gate checks) in a fragment shader at highp.
- * The chain's constants come from sun.ts's named ones; the view's tile size and the sky band switch are uniforms; the "on top" mask is one R8 texture, one byte per art px of the view (Law 13: one texture, refilled each frame). */
-export const SUN_GL = { context: "webgl2", attrs: { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false }, highpBits: 23 }         ;
+/** F3c-b2 (EA rulings 10 and 11 Dec): the look's per-pixel pass on the GPU, no read-back. One WebGL2 draw grades the composed art view with sun.ts's r6b chain (sunTables then sunApply, the JS reference the U4 gate checks) in a fragment shader at highp.
+ * r4 (phone tables r3): the GL canvas and both textures are made once at a capacity (Law 13: the view at the host's pinch floor, rounded up to `capStep`) and only grow; each frame draws a w x h sub-rect (viewport, texSubImage2D), so a zoom step reallocates nothing. */
+export const SUN_GL = { context: "webgl2", attrs: { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false }, highpBits: 23, capStep: 64, linkWaitFrames: 8 }         ;
 /** Named fallback: no WebGL2, no fragment highp (mediump cannot hold the U4 gate), a failed compile or link, or a lost context draw the frame ungraded, said once, until the context is restored. */
 export const SUN_GL_FALLBACK = "ungraded";
-/** KHR_parallel_shader_compile: the program compiles off the frame; until it is done frames draw ungraded. */
-const PARALLEL = { ext: "KHR_parallel_shader_compile", done: 0x91b1 }         , NO_BITS = 0;
+/** r4 setup (CoS for the CEO, 11 Dec: one-time setup accepted, no frame over the 8 ms backstop): one stage per drawn frame, the plain picture until the last. "wait" holds `linkWaitFrames` frames (or until KHR_parallel_shader_compile says done) so the GPU process finishes the link before it is asked; "warm" is a 1 px draw so a driver that compiles at first draw does it here. */
+export const SUN_STAGES = ["context", "vs", "fs", "link", "wait", "check", "alloc", "warm"]         ;
+const PARALLEL = { ext: "KHR_parallel_shader_compile", done: 0x91b1 }         , NO_BITS = 0, WARM_PX = 1;
                   
-                                                                                                                                                                                                                                                                                                                                                             
+                                                                                                                                                                                                                                                                                                                                                                       
                                             
-                                                                                                                                                                                                    
+                                                                                                                                                                   
                                                                                                                                                                         
                                                                                                                                                                                                                                                  
-                                                                                                                                                                                                               
-                                                                                                                                                                                                           
+                                                                                                                                                                                                                                                                                                 
+                                                                                                                                                                                                       
   
                                                                                                                                                                                                                             
-                                                                                                                                                                              
+/** `ready(cw, ch)` runs at most one setup stage (sized for a cw x ch view); `apply`, only in a frame where `ready` said true, grades `art` and draws it 1:1 onto `back` (the graded w x h sits at the GL canvas's bottom-left); `cap` is that canvas's size and how often it was made. */
+                                                                                                                                                                                                                                                                                                                                                                                                    
 const f = (n        )         => (Number.isInteger(n) ? `${n}.0` : `${n}`), v3 = (a                   )         => `vec3(${a.map(f).join(", ")})`, [DA, DB] = SHAFT.dir;
 /** The JS reference rounds the shaft field up in float64, so a far-tail field still lights Bayer cell 0 until the product rounds to 0 below 2^-1075; float32 underflows first, so the shader keeps that tail by its log. */
 const F64_ZERO_LN = -1075 * Math.LN2;
@@ -28,6 +30,7 @@ precision highp int;
 uniform sampler2D art;
 uniform sampler2D top;
 uniform vec2 tile;
+uniform vec2 view;
 uniform int sky;
 out vec4 colour;
 const float Q = ${f(QUANT)};
@@ -38,9 +41,8 @@ float rint(float x) { return floor(x + 0.5) - (floor(x + 0.5) - x == 0.5 && mod(
 /** One layer of the chain on (m, o): c * g + ink where it applies. */
 vec4 layer(vec4 mo, bool on, float g, vec3 ink) { return on ? vec4(mo.x * g, mo.yzw * g + ink) : mo; }
 void main() {
-  ivec2 size = textureSize(art, 0);
-  int i = int(gl_FragCoord.x), j = size.y - 1 - int(gl_FragCoord.y);
-  float x = (float(i) + 0.5) / tile.x, y = (float(j) + 0.5) / tile.y, vw = float(size.x) / tile.x, vh = float(size.y) / tile.y, p = ${f(DA)} * x - ${f(DB)} * y, t = ${f(DB)} * x + ${f(DA)} * y;
+  int i = int(gl_FragCoord.x), j = int(view.y) - 1 - int(gl_FragCoord.y);
+  float x = (float(i) + 0.5) / tile.x, y = (float(j) + 0.5) / tile.y, vw = view.x / tile.x, vh = view.y / tile.y, p = ${f(DA)} * x - ${f(DB)} * y, t = ${f(DB)} * x + ${f(DA)} * y;
   float sun = q(exp(-length(vec2(x, y)) / ${f(GLOW.radius)}));
   float e = clamp((length(vec2((x - ${f(VIGNETTE.cx)} * vw) / (${f(VIGNETTE.rx)} * vw), (y - ${f(VIGNETTE.cy)} * vh) / (${f(VIGNETTE.ry)} * vh))) - ${f(VIGNETTE.from)}) / (${f(VIGNETTE.to)} - ${f(VIGNETTE.from)}), 0.0, 1.0), vig = q(e * e * (3.0 - 2.0 * e));
   float wash = q(clamp(${f(WASH.corner)} * exp(-length(vec2(${f(WASH.sx)} * x, ${f(WASH.sy)} * y)) / ${f(WASH.radius)}) + ${f(WASH.band)} * exp(-sq((p - ${f(WASH.bandAt)}) / ${f(WASH.bandWidth)})) * exp(-t / ${f(WASH.fade)}), 0.0, 1.0));
@@ -55,81 +57,80 @@ void main() {
   vec3 c = floor(texelFetch(art, ivec2(i, j), 0).rgb * 255.0 + 0.5) * mo.x + mo.yzw;
   colour = vec4(clamp(vec3(rint(c.r), rint(c.g), rint(c.b)), 0.0, 255.0) / 255.0, 1.0);
 }`;
-/** One GL pass on `canvas` (the caller draws it back 1:1). `warn` hears the first fallback only; `wake` asks for a redraw when a restored context can grade again. */
+/** One GL pass on `canvas`. `warn` hears the first fallback only; `wake` asks for a redraw when a restored context can grade again. */
 export function sunGl(canvas          , warn                           , wake            )        {
-  let gl            = null, prog             = null, said = false, tile             = null, sky             = null;
-  const fail = (why        )       => {
-    if (said) return null;
-    said = true;
-    warn(`sunny look ${SUN_GL_FALLBACK}: ${why}`);
-    return null;
-  };
-  const shader = (g    , type        , src        )             => {
+  let gl            = null, stage = 0, dead = false, waited = 0, prog             = null, said = false;
+  const cap = { w: 0, h: 0, allocs: 0 }, at                                              = { tile: null, view: null, sky: null };
+  const fail = (why        )          => ((dead = true), said || warn(`sunny look ${SUN_GL_FALLBACK}: ${why}`), (said = true), false);
+  /** One shader compiled and attached to the program (made with the first). */
+  const attach = (g    , type        , src        )          => {
     const s = g.createShader(type);
-    if (s === null) return null;
+    prog ??= g.createProgram();
+    if (s === null || prog === null) return fail("no shader");
     g.shaderSource(s, src);
     g.compileShader(s);
-    return s;
-  };
-  const init = ()            => {
-    const g = canvas.getContext(SUN_GL.context, SUN_GL.attrs);
-    if (g === null) return fail("no WebGL2");
-    if ((g.getShaderPrecisionFormat(g.FRAGMENT_SHADER, g.HIGH_FLOAT)?.precision ?? NO_BITS) < SUN_GL.highpBits) return fail("no highp float");
-    g.getExtension(PARALLEL.ext);
-    const vs = shader(g, g.VERTEX_SHADER, SUN_VS), fs = shader(g, g.FRAGMENT_SHADER, SUN_FS), p = g.createProgram();
-    if (vs === null || fs === null || p === null) return fail("no shader");
-    g.attachShader(p, vs);
-    g.attachShader(p, fs);
-    g.linkProgram(p);
-    prog = p;
-    return g;
-  };
-  /** First use after the link: check it, then bind the two textures (unit 0 the art view, unit 1 the mask) and the samplers. */
-  const bind = (g    , p     )          => {
-    prog = null;
-    if (g.getProgramParameter(p, g.LINK_STATUS) !== true) {
-      gl = fail("shader link");
-      return false;
-    }
-    g.useProgram(p);
-    for (const [unit, name] of ["art", "top"].entries()) {
-      g.activeTexture(g.TEXTURE0 + unit);
-      g.bindTexture(g.TEXTURE_2D, g.createTexture());
-      g.uniform1i(g.getUniformLocation(p, name), unit);
-      for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.NEAREST], [g.TEXTURE_MAG_FILTER, g.NEAREST], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]         ) g.texParameteri(g.TEXTURE_2D, k, v);
-    }
-    g.pixelStorei(g.UNPACK_ALIGNMENT, 1);
-    g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL, g.NONE);
-    [tile, sky] = [g.getUniformLocation(p, "tile"), g.getUniformLocation(p, "sky")];
+    g.attachShader(prog, s);
     return true;
   };
-  canvas.addEventListener?.("webglcontextlost", (e) => (e?.preventDefault(), (gl = fail("context lost"))));
-  canvas.addEventListener?.("webglcontextrestored", () => ((gl = init()), wake()));
-  /** Made with the driver, before its first frame: the compile starts while the page loads. */
-  gl = init();
-  const ready = ()          => {
-    const g = gl, p = prog;
-    if (g === null || g.isContextLost()) return false;
-    return p === null || ((g.getExtension(PARALLEL.ext) === null || g.getProgramParameter(p, PARALLEL.done) === true) && bind(g, p));
+  /** Grow-only: a view over the capacity remakes the canvas and both textures (unit 0 the art view, unit 1 the mask), rounded up to capStep. */
+  const alloc = (g    , w        , h        )       => {
+    if (w <= cap.w && h <= cap.h) return;
+    [cap.w, cap.h] = [Math.max(cap.w, Math.ceil(w / SUN_GL.capStep) * SUN_GL.capStep), Math.max(cap.h, Math.ceil(h / SUN_GL.capStep) * SUN_GL.capStep)];
+    [canvas.width, canvas.height] = [cap.w, cap.h];
+    for (const [unit, fmt] of [g.RGBA8, g.R8].entries()) {
+      g.activeTexture(g.TEXTURE0 + unit);
+      g.bindTexture(g.TEXTURE_2D, g.createTexture());
+      for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.NEAREST], [g.TEXTURE_MAG_FILTER, g.NEAREST], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]         ) g.texParameteri(g.TEXTURE_2D, k, v);
+      g.texStorage2D(g.TEXTURE_2D, 1, fmt, cap.w, cap.h);
+    }
+    cap.allocs += 1;
   };
-  return {
-    ready,
-    apply(art, top, w, h, tileW, tileH, on) {
-      const g = gl;
-      if (!ready() || g === null) return false;
-      if (canvas.width !== w || canvas.height !== h) {
-        [canvas.width, canvas.height] = [w, h];
-        g.viewport(0, 0, w, h);
-      }
-      g.activeTexture(g.TEXTURE0);
-      g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, art);
-      g.activeTexture(g.TEXTURE0 + 1);
-      g.texImage2D(g.TEXTURE_2D, 0, g.R8, w, h, 0, g.RED, g.UNSIGNED_BYTE, top);
-      g.uniform2f(tile, tileW, tileH);
-      g.uniform1i(sky, on ? 1 : 0);
-      g.drawArrays(g.TRIANGLES, 0, 3);
+  const steps                                                          = [
+    (g) => ((g.getShaderPrecisionFormat(g.FRAGMENT_SHADER, g.HIGH_FLOAT)?.precision ?? NO_BITS) < SUN_GL.highpBits ? fail("no highp float") : (g.getExtension(PARALLEL.ext), true)),
+    (g) => attach(g, g.VERTEX_SHADER, SUN_VS),
+    (g) => attach(g, g.FRAGMENT_SHADER, SUN_FS),
+    (g) => prog !== null && (g.linkProgram(prog), true),
+    (g) => (g.getExtension(PARALLEL.ext) === null ? (waited += 1) >= SUN_GL.linkWaitFrames : prog !== null && g.getProgramParameter(prog, PARALLEL.done) === true),
+    (g) => {
+      if (prog === null || g.getProgramParameter(prog, g.LINK_STATUS) !== true) return fail("shader link");
+      g.useProgram(prog);
+      for (const [unit, name] of ["art", "top"].entries()) g.uniform1i(g.getUniformLocation(prog, name), unit);
+      g.pixelStorei(g.UNPACK_ALIGNMENT, 1);
+      g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL, g.NONE);
+      for (const name of ["tile", "view", "sky"]         ) at[name] = g.getUniformLocation(prog, name);
       return true;
     },
-    get wait() { return gl !== null && prog !== null; },
+    (g, cw, ch) => (alloc(g, cw, ch), true),
+    (g) => (g.viewport(0, 0, WARM_PX, WARM_PX), g.drawArrays(g.TRIANGLES, 0, 3), g.flush(), true),
+  ];
+  canvas.addEventListener?.("webglcontextlost", (e) => (e?.preventDefault(), fail("context lost")));
+  canvas.addEventListener?.("webglcontextrestored", () => (([gl, stage, dead, waited, prog, cap.w, cap.h] = [null, 0, false, 0, null, 0, 0]), wake()));
+  const ready = (cw        , ch        )          => {
+    if (dead || gl?.isContextLost() === true) return false;
+    if (stage === steps.length) return true;
+    gl ??= canvas.getContext(SUN_GL.context, SUN_GL.attrs);
+    if (gl === null) return fail("no WebGL2");
+    stage += steps[stage]?.(gl, cw, ch) === true && !dead ? 1 : 0;
+    return false;
+  };
+  return {
+    ready, cap,
+    apply(art, back, top, w, h, tileW, tileH, on) {
+      const g = gl;
+      if (g === null) return false;
+      alloc(g, w, h);
+      g.viewport(0, 0, w, h);
+      g.activeTexture(g.TEXTURE0);
+      g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, g.RGBA, g.UNSIGNED_BYTE, art);
+      g.activeTexture(g.TEXTURE0 + 1);
+      g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, w, h, g.RED, g.UNSIGNED_BYTE, top);
+      g.uniform2f(at.tile, tileW, tileH);
+      g.uniform2f(at.view, w, h);
+      g.uniform1i(at.sky, on ? 1 : 0);
+      g.drawArrays(g.TRIANGLES, 0, 3);
+      back.drawImage(canvas, 0, cap.h - h, w, h, 0, 0, w, h);
+      return true;
+    },
+    get wait() { return !dead && stage < steps.length; },
   };
 }

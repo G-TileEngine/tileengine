@@ -7,7 +7,7 @@ import { inOrthogonalReach } from "../../src/rules/battle/range.js";
 import { loadLayer,             } from "./backdrop.js";
 import { boardBox, fit } from "./board.js";
 import { picturesFor } from "./art.js";
-import { centreOn, clamp, createCam, seatCam, tickCam,              } from "./camera-touch.js";
+import { centreOn, clamp, createCam, floorS, seatCam, tickCam,              } from "./camera-touch.js";
 import { createHud, XP_H } from "./hud.js";
 import { litPlan, picturesOf, sourceOf } from "./looks.js";
 import { createMatch, DEFAULT_SPELL_REACH } from "./match.js";
@@ -50,7 +50,7 @@ const hud = createHud({
   restart: () => { if (back !== undefined) end.go(); else location.reload(); }, closeTalk: () => match.closeTalk(), recentre: () => { const at = match.recentreTarget(); if (at === null) return; const b = band(), f = fitView(b.devW, b.devH, cam.s, match.cell.w, match.cell.h); centreOn(cam, at, f, 0, match.cell.w, 0, match.cell.h); clamp(cam, f, match.world.grid.cols, match.world.grid.rows, match.cell); },
 });
 const driver = createDriver({
-  env, canvas: canvas              , clock: match.world.clock, clear: "#0d1220", load, pixels, sun: true,
+  env, canvas: canvas              , clock: match.world.clock, clear: "#0d1220", load, pixels, sun: true, sunFloorS: () => floorS(canvas.width / (canvas.getBoundingClientRect().width || canvas.width), match.cell),
   view: () => {
     if (!seated) seat();
     const box = band(), shown = fitView(box.devW, box.devH, cam.s, match.cell.w, match.cell.h);

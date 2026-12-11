@@ -1,8 +1,8 @@
 {
-  "commit": "dba8c1ae4cbd09c06636b8e99e455f1fc905e080",
+  "commit": "f4c15bab80754cd53820158621fc074ad8471317",
   "page": "tools/play-stage (dev build)",
   "files": {
-    "tools/f3c-b-trial/trial.js": "449b99ad1595ab78286ae93332c9a716c348e442e6df7814f19aeb9e4fee42f7",
+    "tools/f3c-b-trial/trial.js": "b5780c90bdfb72be598bb827e5ef9e18f28cc91428e8a498a79cab36fa915740",
     "tools/f3c-trial/table.js": "67ffb3fa42e1d5c1c66ce4d1282872eae4dc9fb85952829162e3f7f7049e9b85",
     "index.html": "378fcce7917a561600ac51620bb10e0543a9d24b6fc9aea8c78e642a61fecb35"
   }

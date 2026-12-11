@@ -1,5 +1,5 @@
 {
-  "commit": "dba8c1ae4cbd09c06636b8e99e455f1fc905e080",
+  "commit": "f4c15bab80754cd53820158621fc074ad8471317",
   "node": "24.22.3",
   "entry": "index.html",
   "files": {
@@ -86,9 +86,9 @@
     "src/rules/session/party.js": "759b22f562e494bdc0bc7ad95816d2fd4112a4173d55760594c4b5abc10fe923",
     "src/rules/turns/action-budget.js": "82c585bb64ddb77e59bc241b2f4005c0652c4b57a4d23bd576f8e8a80a4af945",
     "src/rules/turns/bot-ability-priority.js": "dfe93c940555e9e4cce7dd43fb56ae4e8c9be7923dbec8722dadbada170268ea",
-    "src/runtime/canvas/canvas2d.js": "9a6a2748c114f3d07743d3653cf83a534351156c13b84dddc28c33b4bfe05f06",
-    "src/runtime/canvas/sun-gl.js": "d1853fe5015bfa49437c38810c4db301bfbb350c4fbdee0dbd729098ed86a5e8",
-    "src/runtime/host/raf-driver.js": "4aa74926bb17e5c739efbb36bcd073e488badc9c6c8e939e5518d6a364f12272",
+    "src/runtime/canvas/canvas2d.js": "6473763bf223950162175eee57a13b34fe0f3cdc0704e4d73c40f5b7f029a4a4",
+    "src/runtime/canvas/sun-gl.js": "26f3b28ed7e84b307fdce92b24560859326e120fd5db79a1d344f0f9d1085fc8",
+    "src/runtime/host/raf-driver.js": "99462834ed130d94ef362c6dace7050225eef8c5e97f802292e6e39da49a8210",
     "src/runtime/input/gestures.js": "5a2083141e12a7d8ab99ef549578f151f0b336ac2f7919aa5c5cb7eed2d91ddd",
     "src/runtime/render/bakes.js": "17e25c2cf6bad0a70d987f4fef07f0fbfaaf59197b0f5d453e421653fb4c236e",
     "src/runtime/render/camera.js": "10c3912dd643a56bfab78856e19d0a675932c2e881ffe98f642c11fa3b97a2b6",
@@ -139,7 +139,7 @@
     "tools/play-stage/load.js": "e912fd2943eb23f199ab275597ddab1545b5a2d70d35411abea1d917f33df7e3",
     "tools/play-stage/looks.js": "3c0d78ca0872898a031295e6d3c2cf2931414cf5a528ea61f4ef9dcfcb8f1075",
     "tools/play-stage/match.js": "9dfd5649e2fb85469d9451d72c876c6a5736a754c608e739e56ec2301cf0eb90",
-    "tools/play-stage/page.js": "8dfc9f2d43b17d711351776a6dcfdded8060b0a91a7408d380d1b9671298d7ab",
+    "tools/play-stage/page.js": "d5243576aef264af87d58085a19bbbd97cdf29b8d9231a3f76aadb8c047d28b5",
     "tools/play-stage/picture.js": "8bfcafda7eae8f6549e256b69a6efde0bf5894085e8f63eff907f1e697341dd2",
     "tools/play-stage/project.js": "bc7618a038f5d6db255d50cefab6357b7c27355c026f52581b4ca470659aa0f8",
     "tools/play-stage/sides.js": "faec99e82f99a1810741c2cae337d7c820f9dc7d5854b4bde25a8b0b45cf1135",
