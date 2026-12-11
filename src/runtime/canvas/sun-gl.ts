@@ -1,0 +1,136 @@
+import { BAYER, BAYER_N, GLOW, QUANT, SHAFT, SKY, VIGNETTE, WASH } from "../render/index.ts";
+/** F3c-b2 (EA rulings 10 and 11 Dec): the look's per-pixel pass on the GPU, no read-back. One WebGL2 draw grades the composed art view with sun.ts's r6b chain (sunTables then sunApply, the JS reference the U4 gate checks) in a fragment shader at highp.
+ * r4 (phone tables r3): the GL canvas and both textures are made once at a capacity (Law 13: the view at the host's pinch floor, rounded up to `capStep`) and only grow; each frame draws a w x h sub-rect (viewport, texSubImage2D), so a zoom step reallocates nothing. */
+export const SUN_GL = { context: "webgl2", attrs: { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false }, highpBits: 23, capStep: 64, linkWaitFrames: 8 } as const;
+/** Named fallback: no WebGL2, no fragment highp (mediump cannot hold the U4 gate), a failed compile or link, or a lost context draw the frame ungraded, said once, until the context is restored. */
+export const SUN_GL_FALLBACK = "ungraded";
+/** r4 setup (CoS for the CEO, 11 Dec: one-time setup accepted, no frame over the 8 ms backstop): one stage per drawn frame, the plain picture until the last. "wait" holds `linkWaitFrames` frames (or until KHR_parallel_shader_compile says done) so the GPU process finishes the link before it is asked; "warm" is a 1 px draw so a driver that compiles at first draw does it here. */
+export const SUN_STAGES = ["context", "vs", "fs", "link", "wait", "check", "alloc", "warm"] as const;
+const PARALLEL = { ext: "KHR_parallel_shader_compile", done: 0x91b1 } as const, NO_BITS = 0, WARM_PX = 1;
+type Obj = object;
+type GlConst = "TEXTURE_2D" | "TEXTURE0" | "RGBA" | "RGBA8" | "R8" | "RED" | "UNSIGNED_BYTE" | "NEAREST" | "CLAMP_TO_EDGE" | "TEXTURE_MIN_FILTER" | "TEXTURE_MAG_FILTER" | "TEXTURE_WRAP_S" | "TEXTURE_WRAP_T" | "UNPACK_ALIGNMENT" | "UNPACK_COLORSPACE_CONVERSION_WEBGL" | "NONE" | "VERTEX_SHADER" | "FRAGMENT_SHADER" | "LINK_STATUS" | "HIGH_FLOAT" | "TRIANGLES";
+export type Gl = Record<GlConst, number> & {
+  createShader(type: number): Obj | null, shaderSource(s: Obj, src: string): void, compileShader(s: Obj): void, getExtension(name: string): unknown, flush(): void,
+  createProgram(): Obj | null, attachShader(p: Obj, s: Obj): void, linkProgram(p: Obj): void, getProgramParameter(p: Obj, n: number): unknown, useProgram(p: Obj): void,
+  getUniformLocation(p: Obj, name: string): Obj | null, uniform1i(at: Obj | null, v: number): void, uniform2f(at: Obj | null, a: number, b: number): void, getShaderPrecisionFormat(s: number, p: number): { readonly precision: number } | null,
+  createTexture(): Obj | null, bindTexture(t: number, tex: Obj | null): void, activeTexture(unit: number): void, texParameteri(t: number, p: number, v: number): void, pixelStorei(p: number, v: number): void, texStorage2D(t: number, levels: number, fmt: number, w: number, h: number): void,
+  texSubImage2D(...a: readonly (number | Obj)[]): void, viewport(x: number, y: number, w: number, h: number): void, drawArrays(mode: number, first: number, n: number): void, isContextLost(): boolean,
+};
+export type GlCanvas = { width: number; height: number; getContext(id: typeof SUN_GL.context, attrs: typeof SUN_GL.attrs): Gl | null; addEventListener?(type: string, fn: (e?: { preventDefault(): void }) => void): void };
+/** `ready(cw, ch)` runs at most one setup stage (sized for a cw x ch view); `apply`, only in a frame where `ready` said true, grades `art` and draws it 1:1 onto `back` (the graded w x h sits at the GL canvas's bottom-left); `cap` is that canvas's size and how often it was made. */
+export type SunGl = { ready(cw: number, ch: number): boolean; readonly wait: boolean; readonly cap: { w: number; h: number; allocs: number }; apply(art: Obj, back: { drawImage(img: object, sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number): void }, top: Uint8Array, w: number, h: number, tileW: number, tileH: number, sky: boolean): boolean };
+const f = (n: number): string => (Number.isInteger(n) ? `${n}.0` : `${n}`), v3 = (a: readonly number[]): string => `vec3(${a.map(f).join(", ")})`, [DA, DB] = SHAFT.dir;
+/** The JS reference rounds the shaft field up in float64, so a far-tail field still lights Bayer cell 0 until the product rounds to 0 below 2^-1075; float32 underflows first, so the shader keeps that tail by its log. */
+const F64_ZERO_LN = -1075 * Math.LN2;
+export const SUN_VS = "#version 300 es\nvoid main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4.0 - 1.0, 0.0, 1.0); }";
+/** sunTables + sunApply per art px, in the same order of operations: fields rounded to 1/QUANT (glow, vignette, wash to nearest, the shaft field up), Bayer-dithered shafts only where the mask is 0, the sky band, then rint (half to even) and the clamp. */
+export const SUN_FS = `#version 300 es
+precision highp float;
+precision highp int;
+uniform sampler2D art;
+uniform sampler2D top;
+uniform vec2 tile;
+uniform vec2 view;
+uniform int sky;
+out vec4 colour;
+const float Q = ${f(QUANT)};
+const int BAYER[${BAYER_N}] = int[${BAYER_N}](${BAYER.join(", ")});
+float q(float x) { return floor(x * Q + 0.5) / Q; }
+float sq(float d) { return d * d; }
+float rint(float x) { return floor(x + 0.5) - (floor(x + 0.5) - x == 0.5 && mod(floor(x + 0.5), 2.0) != 0.0 ? 1.0 : 0.0); }
+/** One layer of the chain on (m, o): c * g + ink where it applies. */
+vec4 layer(vec4 mo, bool on, float g, vec3 ink) { return on ? vec4(mo.x * g, mo.yzw * g + ink) : mo; }
+void main() {
+  int i = int(gl_FragCoord.x), j = int(view.y) - 1 - int(gl_FragCoord.y);
+  float x = (float(i) + 0.5) / tile.x, y = (float(j) + 0.5) / tile.y, vw = view.x / tile.x, vh = view.y / tile.y, p = ${f(DA)} * x - ${f(DB)} * y, t = ${f(DB)} * x + ${f(DA)} * y;
+  float sun = q(exp(-length(vec2(x, y)) / ${f(GLOW.radius)}));
+  float e = clamp((length(vec2((x - ${f(VIGNETTE.cx)} * vw) / (${f(VIGNETTE.rx)} * vw), (y - ${f(VIGNETTE.cy)} * vh) / (${f(VIGNETTE.ry)} * vh))) - ${f(VIGNETTE.from)}) / (${f(VIGNETTE.to)} - ${f(VIGNETTE.from)}), 0.0, 1.0), vig = q(e * e * (3.0 - 2.0 * e));
+  float wash = q(clamp(${f(WASH.corner)} * exp(-length(vec2(${f(WASH.sx)} * x, ${f(WASH.sy)} * y)) / ${f(WASH.radius)}) + ${f(WASH.band)} * exp(-sq((p - ${f(WASH.bandAt)}) / ${f(WASH.bandWidth)})) * exp(-t / ${f(WASH.fade)}), 0.0, 1.0));
+  float lit = 0.0, ln = ${f(F64_ZERO_LN)};
+  ${SHAFT.bands.map(([c, w, a]) => `lit += ${f(a)} * exp(-sq((p - ${f(c)}) / ${f(w)})); ln = max(ln, ${f(Math.log(a))} - sq((p - ${f(c)}) / ${f(w)}));`).join(" ")}
+  float v = lit * exp(-t / ${f(SHAFT.fade)}), shaft = y < ${f(SHAFT.top)} ? 0.0 : v > 0.0 ? ceil(v * Q) / Q : ln - t / ${f(SHAFT.fade)} > ${f(F64_ZERO_LN)} ? 1.0 / Q : 0.0;
+  int cell = BAYER[(j % 4) * 4 + i % 4];
+  float kv = 1.0 - ${f(VIGNETTE.dim)} * vig, kw = 1.0 + ${f(WASH.gain)} * wash, m = (1.0 + ${f(GLOW.gain)} * sun) * kv * kw, keep = 1.0 - ${f(SKY.alpha)};
+  vec3 o = (${v3(GLOW.ink)} * ${f(GLOW.inkScale)} * sun * kv + ${v3(VIGNETTE.ink)} * vig) * kw + ${v3(WASH.ink)} * wash;
+  vec4 mo = layer(vec4(m, o), float(cell) / ${f(BAYER_N)} < shaft && texelFetch(top, ivec2(i, j), 0).r == 0.0, ${f(SHAFT.gain)}, ${v3(SHAFT.ink)});
+  mo = layer(mo, sky == 1 && float(j) < tile.y && cell < ${BAYER_N} - ${SKY.keep} * int(floor(${f(SKY.steps)} * float(j) / tile.y)), keep, ${v3(SKY.ink)} * ${f(SKY.alpha)});
+  vec3 c = floor(texelFetch(art, ivec2(i, j), 0).rgb * 255.0 + 0.5) * mo.x + mo.yzw;
+  colour = vec4(clamp(vec3(rint(c.r), rint(c.g), rint(c.b)), 0.0, 255.0) / 255.0, 1.0);
+}`;
+/** One GL pass on `canvas`. `warn` hears the first fallback only; `wake` asks for a redraw when a restored context can grade again. */
+export function sunGl(canvas: GlCanvas, warn: (message: string) => void, wake: () => void): SunGl {
+  let gl: Gl | null = null, stage = 0, dead = false, waited = 0, prog: Obj | null = null, said = false;
+  const cap = { w: 0, h: 0, allocs: 0 }, at: Record<"tile" | "view" | "sky", Obj | null> = { tile: null, view: null, sky: null };
+  const fail = (why: string): boolean => ((dead = true), said || warn(`sunny look ${SUN_GL_FALLBACK}: ${why}`), (said = true), false);
+  /** One shader compiled and attached to the program (made with the first). */
+  const attach = (g: Gl, type: number, src: string): boolean => {
+    const s = g.createShader(type);
+    prog ??= g.createProgram();
+    if (s === null || prog === null) return fail("no shader");
+    g.shaderSource(s, src);
+    g.compileShader(s);
+    g.attachShader(prog, s);
+    return true;
+  };
+  /** Grow-only: a view over the capacity remakes the canvas and both textures (unit 0 the art view, unit 1 the mask), rounded up to capStep. */
+  const alloc = (g: Gl, w: number, h: number): void => {
+    if (w <= cap.w && h <= cap.h) return;
+    [cap.w, cap.h] = [Math.max(cap.w, Math.ceil(w / SUN_GL.capStep) * SUN_GL.capStep), Math.max(cap.h, Math.ceil(h / SUN_GL.capStep) * SUN_GL.capStep)];
+    [canvas.width, canvas.height] = [cap.w, cap.h];
+    for (const [unit, fmt] of [g.RGBA8, g.R8].entries()) {
+      g.activeTexture(g.TEXTURE0 + unit);
+      g.bindTexture(g.TEXTURE_2D, g.createTexture());
+      for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.NEAREST], [g.TEXTURE_MAG_FILTER, g.NEAREST], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]] as const) g.texParameteri(g.TEXTURE_2D, k, v);
+      g.texStorage2D(g.TEXTURE_2D, 1, fmt, cap.w, cap.h);
+    }
+    cap.allocs += 1;
+  };
+  const steps: readonly ((g: Gl, cw: number, ch: number) => boolean)[] = [
+    (g) => ((g.getShaderPrecisionFormat(g.FRAGMENT_SHADER, g.HIGH_FLOAT)?.precision ?? NO_BITS) < SUN_GL.highpBits ? fail("no highp float") : (g.getExtension(PARALLEL.ext), true)),
+    (g) => attach(g, g.VERTEX_SHADER, SUN_VS),
+    (g) => attach(g, g.FRAGMENT_SHADER, SUN_FS),
+    (g) => prog !== null && (g.linkProgram(prog), true),
+    (g) => (g.getExtension(PARALLEL.ext) === null ? (waited += 1) >= SUN_GL.linkWaitFrames : prog !== null && g.getProgramParameter(prog, PARALLEL.done) === true),
+    (g) => {
+      if (prog === null || g.getProgramParameter(prog, g.LINK_STATUS) !== true) return fail("shader link");
+      g.useProgram(prog);
+      for (const [unit, name] of ["art", "top"].entries()) g.uniform1i(g.getUniformLocation(prog, name), unit);
+      g.pixelStorei(g.UNPACK_ALIGNMENT, 1);
+      g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL, g.NONE);
+      for (const name of ["tile", "view", "sky"] as const) at[name] = g.getUniformLocation(prog, name);
+      return true;
+    },
+    (g, cw, ch) => (alloc(g, cw, ch), true),
+    (g) => (g.viewport(0, 0, WARM_PX, WARM_PX), g.drawArrays(g.TRIANGLES, 0, 3), g.flush(), true),
+  ];
+  canvas.addEventListener?.("webglcontextlost", (e) => (e?.preventDefault(), fail("context lost")));
+  canvas.addEventListener?.("webglcontextrestored", () => (([gl, stage, dead, waited, prog, cap.w, cap.h] = [null, 0, false, 0, null, 0, 0]), wake()));
+  const ready = (cw: number, ch: number): boolean => {
+    if (dead || gl?.isContextLost() === true) return false;
+    if (stage === steps.length) return true;
+    gl ??= canvas.getContext(SUN_GL.context, SUN_GL.attrs);
+    if (gl === null) return fail("no WebGL2");
+    stage += steps[stage]?.(gl, cw, ch) === true && !dead ? 1 : 0;
+    return false;
+  };
+  return {
+    ready, cap,
+    apply(art, back, top, w, h, tileW, tileH, on) {
+      const g = gl;
+      if (g === null) return false;
+      alloc(g, w, h);
+      g.viewport(0, 0, w, h);
+      g.activeTexture(g.TEXTURE0);
+      g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, g.RGBA, g.UNSIGNED_BYTE, art);
+      g.activeTexture(g.TEXTURE0 + 1);
+      g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, w, h, g.RED, g.UNSIGNED_BYTE, top);
+      g.uniform2f(at.tile, tileW, tileH);
+      g.uniform2f(at.view, w, h);
+      g.uniform1i(at.sky, on ? 1 : 0);
+      g.drawArrays(g.TRIANGLES, 0, 3);
+      back.drawImage(canvas, 0, cap.h - h, w, h, 0, 0, w, h);
+      return true;
+    },
+    get wait() { return !dead && stage < steps.length; },
+  };
+}
