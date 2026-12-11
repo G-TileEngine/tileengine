@@ -19,4 +19,4 @@ export { FX_LIGHT, HIT_WHITE, brightPixels, cuesSuppressed, hitWhiteArg, hitWhit
 export { FX_BUDGET, FX_GROUND_ORDER, PARTICLES, capCounts, particleAt, particleRead,                             } from "./fx-particles.js";
 export { LOOK, lookBox, lookId, lookPixels, lookSize, recolour, rgbOf, turnTag } from "./fx-look.js";
 export { clipIndex, createFxLive,                                                                                      } from "./fx-live.js";
-export { BAYER, GLOW, QUANT, SHAFT, SKY, VIGNETTE, WASH, rint, sunApply, sunApplyPacked, sunPackRows, sunPackStart, sunTables, sunTop, SUN_PACK_B,                              } from "./sun.js";
+export { BAYER, BAYER_N, GLOW, QUANT, SHAFT, SKY, VIGNETTE, WASH, rint, sunApply, sunTables, sunTop,                } from "./sun.js";

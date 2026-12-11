@@ -22,6 +22,8 @@ export const rint = (x        )         => {
 };
 /** Fallbacks for typed-array reads: no value adds nothing, no scale keeps the pixel. */
 const NONE = 0, SAME = 1;
+/** A list with no standing cmds (`DrawList.stand` is added only when non-empty). */
+const NO_STAND                    = [];
 const q = (x        )         => Math.round(x * QUANT) / QUANT;
 const clamp01 = (x        )         => Math.min(1, Math.max(0, x));
 const smooth = (e0        , e1        , x        )         => {
@@ -33,11 +35,10 @@ const smooth = (e0        , e1        , x        )         => {
 export const SHAFT_BIT = 1;
 export const SKY_BIT = 2;
 
-/** Rows j0 to j1 of the look's rounded fields (glow, vignette, wash) and flags, each px handed to `put` with its index. */
-function sunRows(w        , h        , tileW        , tileH        , sky         , j0        , j1        , put                                                                         )       {
-  const vw = w / tileW, vh = h / tileH;
+export function sunTables(w        , h        , tileW        , tileH        , sky         )            {
+  const m = new Float64Array(w * h), o = new Float64Array(w * h * 3), flags = new Uint8Array(w * h), vw = w / tileW, vh = h / tileH;
   const [da, db] = SHAFT.dir;
-  for (let j = j0; j < j1; j += 1) {
+  for (let j = 0; j < h; j += 1) {
     for (let i = 0; i < w; i += 1) {
       const x = (i + 0.5) / tileW, y = (j + 0.5) / tileH, at = j * w + i, p = da * x - db * y, t = db * x + da * y;
       const sun = q(Math.exp(-Math.hypot(x, y) / GLOW.radius));
@@ -46,50 +47,15 @@ function sunRows(w        , h        , tileW        , tileH        , sky        
       let lit = 0;
       for (const [c, width, a] of SHAFT.bands) lit += a * Math.exp(-(((p - c) / width) ** 2));
       const shaft = y >= SHAFT.top ? Math.ceil(lit * Math.exp(-t / SHAFT.fade) * QUANT) / QUANT : 0, cell = BAYER[(j % 4) * 4 + (i % 4)] ?? NONE;
+      const kv = 1 - VIGNETTE.dim * vig, kw = 1 + WASH.gain * wash;
+      m[at] = (1 + GLOW.gain * sun) * kv * kw;
+      for (let k = 0; k < 3; k += 1) o[at * 3 + k] = ((GLOW.ink[k] ?? NONE) * GLOW.inkScale * sun * kv + (VIGNETTE.ink[k] ?? NONE) * vig) * kw + (WASH.ink[k] ?? NONE) * wash;
       const band = sky && j < tileH && cell < BAYER_N - SKY.keep * Math.floor((SKY.steps * j) / tileH) ? SKY_BIT : 0;
-      put(at, sun, vig, wash, (cell / BAYER_N < shaft ? SHAFT_BIT : 0) | band);
+      flags[at] = (cell / BAYER_N < shaft ? SHAFT_BIT : 0) | band;
     }
   }
-}
-/** One px's scale m (returned) and offsets o (written at o[k0..k0 + 2]) from its fields, in r6b's order. */
-const chainOf = (sun        , vig        , wash        , o              , k0        )         => {
-  const kv = 1 - VIGNETTE.dim * vig, kw = 1 + WASH.gain * wash;
-  for (let k = 0; k < 3; k += 1) o[k0 + k] = ((GLOW.ink[k] ?? NONE) * GLOW.inkScale * sun * kv + (VIGNETTE.ink[k] ?? NONE) * vig) * kw + (WASH.ink[k] ?? NONE) * wash;
-  return (1 + GLOW.gain * sun) * kv * kw;
-};
-export function sunTables(w        , h        , tileW        , tileH        , sky         )            {
-  const m = new Float64Array(w * h), o = new Float64Array(w * h * 3), flags = new Uint8Array(w * h);
-  sunRows(w, h, tileW, tileH, sky, 0, h, (at, sun, vig, wash, f) => {
-    m[at] = chainOf(sun, vig, wash, o, at * 3);
-    flags[at] = f;
-  });
   return { w, h, m, o, flags };
 }
-
-/** F3c-b2 (QA must-fix 1): the same tables packed, SUN_PACK_B bytes per art px. Each px is two 32-bit words holding its three rounded fields as integers of 1/QUANT (FIELD values each, glow and the low LOW of the vignette in the first) and its flags; m and o are recomputed from them by chainOf, so the bytes equal sunTables'. `row` is how far a sliced build has got. */
-                                                                                                                                                                              
-export const SUN_PACK_B = 8;
-/** 2^17 values per field (0 to QUANT inclusive); three fields and two flag bits use 53 of the 64 bits. */
-export const FIELD = 2 ** 17;
-const BITS = Math.log2(FIELD), LOW_BITS = BITS - 2, UP = BITS - LOW_BITS, LOW = 2 ** LOW_BITS, HIGH = 2 ** UP;
-export const sunPackStart = (w        , h        , tileW        , tileH        , sky         )          => ({ w, h, tileW, tileH, sky, v: new Uint32Array(w * h * 2), row: 0 });
-/** Builds the next rows, checking `spent()` after each; true once every row is built. */
-export function sunPackRows(p         , spent               )          {
-  while (p.row < p.h) {
-    sunRows(p.w, p.h, p.tileW, p.tileH, p.sky, p.row, p.row + 1, (at, sun, vig, wash, f) => {
-      p.v[at * 2] = sun * QUANT + ((vig * QUANT) % LOW) * FIELD;
-      p.v[at * 2 + 1] = Math.floor((vig * QUANT) / LOW) + (wash * QUANT + f * FIELD) * HIGH;
-    });
-    p.row += 1;
-    if (spent()) {
-      break;
-    }
-  }
-  return p.row === p.h;
-}
-
-/** A list with no standing cmds (`DrawList.stand` is added only when non-empty). */
-const NO_STAND                    = [];
 
 /** The "on top" mask, from this frame's draw list (UX Q2b): a pixel is 1 where a standing object or unit (`stand`) is the last base draw, 0 under ground and above-unit tiles (trees). Off the map (outside `map`, view px x0, y0, x1, y1) is 1: no shafts on the letterbox. */
 export function sunTop(list          , w        , h        , alpha                                    , out            , map                                           , stand              = new Set())       {
@@ -99,9 +65,7 @@ export function sunTop(list          , w        , h        , alpha              
   }
   /** QA (F3c-b1 note): the caller passes one Set it reuses every frame (the driver does), refilled here; it never holds more than this list's standing cmds. */
   stand.clear();
-  for (const at of list.stand ?? NO_STAND) {
-    stand.add(at);
-  }
+  for (const at of list.stand ?? NO_STAND) stand.add(at);
   for (let i = list.stand?.[0] ?? list.cmds.length; i < list.cmds.length; i += 1) {
     const cmd = list.cmds[i];
     if (cmd === undefined || cmd.band !== "base" || cmd.rects !== undefined) continue;
@@ -117,23 +81,15 @@ export function sunTop(list          , w        , h        , alpha              
   }
 }
 
-/** One px of the chain: shafts only where `top` is 0, then the sky band, then rounding step 2. */
-const apply1 = (rgba                   , at        , m0        , os              , k0        , f        , top            )       => {
-  const shaft = (f & SHAFT_BIT) !== 0 && top[at] === 0, sky = (f & SKY_BIT) !== 0, keep = 1 - SKY.alpha;
-  const m = m0 * (shaft ? SHAFT.gain : SAME) * (sky ? keep : SAME);
-  for (let k = 0; k < 3; k += 1) {
-    const o0 = os[k0 + k] ?? NONE, o1 = shaft ? o0 * SHAFT.gain + (SHAFT.ink[k] ?? NONE) : o0, o = sky ? o1 * keep + (SKY.ink[k] ?? NONE) * SKY.alpha : o1;
-    rgba[at * 4 + k] = Math.min(255, Math.max(0, rint((rgba[at * 4 + k] ?? NONE) * m + o)));
-  }
-};
-/** Applies the chain in place to one composed RGBA view. */
+/** Applies the chain in place to one composed RGBA view: shafts only where `top` is 0, then the sky band, then rounding step 2. */
 export function sunApply(rgba                   , t           , top            )       {
-  for (let at = 0; at < t.w * t.h; at += 1) apply1(rgba, at, t.m[at] ?? SAME, t.o, at * 3, t.flags[at] ?? NONE, top);
-}
-/** The same from a pack: each px's fields are unpacked and m and o recomputed (os is one px's three offsets, reused). */
-export function sunApplyPacked(rgba                   , p         , top            , os              )       {
-  for (let at = 0; at < p.w * p.h; at += 1) {
-    const a = p.v[at * 2] ?? NONE, b = p.v[at * 2 + 1] ?? NONE, sun = a & (FIELD - 1), vig = (a >>> BITS) | ((b & (HIGH - 1)) << LOW_BITS), wash = (b >>> UP) & (FIELD - 1);
-    apply1(rgba, at, chainOf(sun / QUANT, vig / QUANT, wash / QUANT, os, 0), os, 0, b >>> (BITS + UP), top);
+  const keep = 1 - SKY.alpha;
+  for (let at = 0; at < t.w * t.h; at += 1) {
+    const f = t.flags[at] ?? NONE, shaft = (f & SHAFT_BIT) !== 0 && top[at] === 0, sky = (f & SKY_BIT) !== 0;
+    const m = (t.m[at] ?? SAME) * (shaft ? SHAFT.gain : SAME) * (sky ? keep : SAME);
+    for (let k = 0; k < 3; k += 1) {
+      const o0 = t.o[at * 3 + k] ?? NONE, o1 = shaft ? o0 * SHAFT.gain + (SHAFT.ink[k] ?? NONE) : o0, o = sky ? o1 * keep + (SKY.ink[k] ?? NONE) * SKY.alpha : o1;
+      rgba[at * 4 + k] = Math.min(255, Math.max(0, rint((rgba[at * 4 + k] ?? NONE) * m + o)));
+    }
   }
 }

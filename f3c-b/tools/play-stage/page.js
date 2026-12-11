@@ -33,7 +33,7 @@ const band = ()                                                                 
   return { ...fit(devW, devH, match.world.grid.cols, match.world.grid.rows, ratio, match.cell), devW, devH };
 };
 const seat = ()       => { const box = band(); if (canvas.clientWidth > 0) { seatCam(cam, box.s, dpr(), match.cell); seated = true; } };
-const env = { requestAnimationFrame: (cb                      ) => requestAnimationFrame(cb), cancelAnimationFrame: (id        ) => cancelAnimationFrame(id), document, OffscreenCanvas, ResizeObserver, now: () => performance.now(), get devicePixelRatio() { return devicePixelRatio; } }           ;
+const env = { requestAnimationFrame: (cb                      ) => requestAnimationFrame(cb), cancelAnimationFrame: (id        ) => cancelAnimationFrame(id), document, OffscreenCanvas, ResizeObserver, warn: (message        ) => console.warn(message), get devicePixelRatio() { return devicePixelRatio; } }           ;
 const load = (id        )                           => {
   const ready = sheets.get(id); if (ready !== undefined) return Promise.resolve(ready);
   const px = pixels(id);

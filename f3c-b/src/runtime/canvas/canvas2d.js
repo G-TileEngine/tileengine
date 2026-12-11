@@ -1,4 +1,6 @@
 import { CHUNK, LOOK, STEPS, isStatic,                                                                                                                           } from "../render/index.js";
+/** F3c-b2 r3: the look's GPU pass is part of this backend (the host imports the backend through this file only, step 29). */
+export { SUN_FS, SUN_GL, SUN_GL_FALLBACK, SUN_VS, sunGl,                                    } from "./sun-gl.js";
 
                      
                                                                                        
