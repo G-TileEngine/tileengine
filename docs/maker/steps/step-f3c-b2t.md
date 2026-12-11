@@ -1,41 +1,42 @@
-# step-f3c-b2t: the phone trial page for the sunny look on the GPU (r3; maker overhaul plan F3c, § (i))
+# step-f3c-b2t: the phone trial page for the sunny look on the GPU (r4; maker overhaul plan F3c, § (i))
 
-Step id: step-f3c-b2t          Revision: r3 (EA kit, 2026-12-10; rebased onto step-f3c-b2 r3, the GPU look. r2 got QA's OK and was served; its tables on the CEO's phones, QA `docs/qa/step-f3c-b2-phone-tables.md` sha256 `7838dd0606cd7760d42edb969b093ad9438f659fbe7cd58a1382bcf924fa72b4`, failed F3c-b2 r2 and showed the r2 panel and dropped figures were not honest (the panel came from the still row, which the look itself slowed))
+Step id: step-f3c-b2t          Revision: r4 (EA kit, 2026-12-11; rebased onto step-f3c-b2 r4. r3 got QA's OK (`docs/qa/step-f3c-b2-b2t-r3-kit-review.md`, sha256 `adbeb1ca89fc476fcfda7ec1bf4b740fc23ed54c38839ef0cee830c9e2dfa567`) and was served at gh-pages `f3c-b/` with the CEO's OK; its tables on his phones, QA `docs/qa/step-f3c-b2-r3-phone-tables.md` sha256 `fa6d51a016e8de1a4dfdcccef8e014182ccd94f991a04a4fde895ac307363db2`, failed F3c-b2 r4 on zoom steps and GL setup, and left the Red Magic's look-off times unexplained. r4 extends the metrics to read F3c-b2 r4's fixes: GL setup per stage, zoom scale-step frames and GPU allocations, frames over 8 ms, the board blit and a CPU clock probe. r3's PR #150 is superseded.)
 Repo: https://github.com/G-TileEngine/tileengine (you push your own step branch only; see Delivery)
-Base commit: **main after F3c-b2 r3 merges**, or for the phone run before that merge, F3c-b2 r3's builder head. Its counted files must equal F3c-b2 r3's trial tree **`ef0ff09dca3f03db72773b596d394e4c90991185`** (commit `b0f5b00787669824d297673615ed0acd54918703`). EA stacked this trial on that commit and verified it on main `79e8bcfa` + F3c-b2 r3's patch + this patch. Green on that base: **1353 pass, 0 fail** (`tests/FLOOR` 1353; this step adds no test).
-Branch: step/step-f3c-b2t-r3-chatA, from F3c-b2 r3's pushed branch head (`step/step-f3c-b2-r3-chatA`) after QA's OK on it, or from main after F3c-b2 r3 merges. Never commit to main. Chief Of Staff opens the PR.
-Delivery (CN-028): one builder chat (ChatA), one QA review, a rework round on must-fixes. Commit HANDBACK.md as the branch's last commit, then push once with `GH_BUILDER_TOKEN` through the one-shot credential helper in handoff/HAND-BACK.md (keep the single quotes). Push `step/step-f3c-b2t-r3-chatA` only.
-Hand-back location: handback/step-f3c-b2t/r3/HANDBACK.md (shape: handoff/HAND-BACK.md; summary lines only, no full test log, no local paths).
-Order note (for CoS): this page is what the CEO runs on the phones for F3c-b2 r3's merge, so it is built and (with the CEO's typed OK) published from this step's builder head before F3c-b2 merges; its own merge follows F3c-b2's. It replaces r2's files `tools/f3c-b-trial/build.ts` (unchanged) and `tools/f3c-b-trial/trial.ts` (rewritten); r2 was never merged, so on main both files are new.
+Base commit: **main after F3c-b2 r4 merges**, or for the phone run before that merge, F3c-b2 r4's builder head. Its counted files must equal F3c-b2 r4's trial tree **`fd9f7b90e86dc7e5e1a77754a43be3e9a57de6b5`** (commit `f6d141bbb205d15ab5d14f85aa19eb42a1c41871`). EA stacked this trial on that commit and verified it on main `a31d9402` + F3c-b2 r4's patch + this patch. Green on that base: **1352 pass, 0 fail** (`tests/FLOOR` 1352; this step adds no test).
+Branch: step/step-f3c-b2t-r4-chatA, from F3c-b2 r4's pushed branch head (`step/step-f3c-b2-r4-chatA`) after QA's OK on it, or from main after F3c-b2 r4 merges. Never commit to main. Chief Of Staff opens the PR.
+Delivery (CN-028): one builder chat (ChatA), one QA review, a rework round on must-fixes. Commit HANDBACK.md as the branch's last commit, then push once with `GH_BUILDER_TOKEN` through the one-shot credential helper in handoff/HAND-BACK.md (keep the single quotes). Push `step/step-f3c-b2t-r4-chatA` only.
+Hand-back location: handback/step-f3c-b2t/r4/HANDBACK.md (shape: handoff/HAND-BACK.md; summary lines only, no full test log, no local paths).
+Order note (for CoS): this page is what the CEO runs on the phones for F3c-b2 r4's merge, so it is built and (with the CEO's typed OK) published from this step's builder head before F3c-b2 merges; its own merge follows F3c-b2's. It replaces r3's files `tools/f3c-b-trial/build.ts` (unchanged) and `tools/f3c-b-trial/trial.ts` (extended); r2 and r3 never merged, so on main both files are new.
 
-> **Publishing needs the CEO's typed OK.** CoS publishes `node tools/f3c-b-trial/build.ts <out>` at the gh-pages subpath `f3c-b/`, replacing the r2 page. The phone rows decide F3c-b2 r3's merge.
+> **Publishing needs the CEO's typed OK.** CoS publishes `node tools/f3c-b-trial/build.ts <out>` at the gh-pages subpath `f3c-b/`, replacing the r3 page. The phone rows decide F3c-b2 r4's merge.
 
-Depends on (read only): F3c-b2 r3's guide `docs/maker/steps/step-f3c-b2.md` (sha256 `a8f9c64d35277665b91f168b0b5c0c5fde44908509ccaf343c26fb962a85d7d1`): Rulings 3, 6, 7, 11 and 15, § Phone-run checklist and § Open CEO questions. r2 of this guide on main, `docs/maker/steps/step-f3c-b2t.md` (sha256 `c0dda2a5056ee3c20ca24efafaab6e2224fdaa1b1cc12d39f8aa0695b9657a4e`), is replaced. The F3c-T guide (sha256 `8325a612732c626911b2565ef8f0d0b28c18584767fd9905928e066c5f3b3ef9`; `tools/f3c-trial/table.ts`, reused unchanged). `tools/play-stage/camera-touch.ts` (`floorS`). BUILD_GUIDE.md (sha256 `d3c38669dbe2a0bb6ddbc6ba001a5bb81b9a1d7c1f095eab37483bc91d62f803`). handoff/HAND-BACK.md (sha256 `e10f93717a45e1aa90e21d41490b7d074e57e54a647e17313b1ca764983a629a`).
+Depends on (read only): F3c-b2 r4's guide `docs/maker/steps/step-f3c-b2.md` (sha256 `9bafac3f4a2f692903dbb1c90f04d56d2f356d436c4bbae3dde69ed887dd6fc9`): Rulings 3, 6, 7, 11 and 15–17, § Phone-run checklist and § Open CEO questions. r3 of this guide on main, `docs/maker/steps/step-f3c-b2t.md` (sha256 `1192d559e6d7c2d839ff4265d6a8b7f382583ca8a7f327ba021d18d6ade4ed3d`), is replaced. The F3c-T guide (sha256 `8325a612732c626911b2565ef8f0d0b28c18584767fd9905928e066c5f3b3ef9`; `tools/f3c-trial/table.ts`, reused unchanged). `tools/play-stage/camera-touch.ts` (`floorS`). BUILD_GUIDE.md (sha256 `d3c38669dbe2a0bb6ddbc6ba001a5bb81b9a1d7c1f095eab37483bc91d62f803`). handoff/HAND-BACK.md (sha256 `e10f93717a45e1aa90e21d41490b7d074e57e54a647e17313b1ca764983a629a`).
 Kit: none (no test: `tools/` only, nothing counted against the floor). The hand-back path gate is F3c-b2's `handoff/steps/tests/step-f3c-b2/handback-paths.py`.
 
 > Working style (REQUIRED): use all your helper agents for review, tests and cross-checks, take your time, never rush, and self-review against Acceptance. HANDBACK.md must have § Helpers & self-review; without it the hand-back is REJECT (incomplete).
 
 ## Goal
-A page the CEO opens on his phones that times the GPU look in Test exactly as players get it and prints the table that decides F3c-b2 r3's merge: honest frame times and drops, where the look's time goes (upload, GL draw, composite, and the GPU's own time when the phone can say), the one-time GL setup against his 4 ms target, the same frames with the look off as a baseline, and a check that the phone's GPU draws the same colours as the JS reference.
+A page the CEO opens on his phones that times the GPU look in Test exactly as players get it and prints the table that decides F3c-b2 r4's merge: honest frame times and drops, where the look's time goes (upload, GL draw, composite, and the GPU's own time when the phone can say), the one-time GL setup stage by stage against the 8 ms backstop, zoom scale-step frames and GPU allocations, the board copy and a CPU clock probe for the look-off question, the same frames with the look off as a baseline, and a check that the phone's GPU draws the same colours as the JS reference.
 
 ## Rulings
-1. **Scope.** Two files, `tools/f3c-b-trial/build.ts` (as r2, byte for byte) and `tools/f3c-b-trial/trial.ts` (r3). Nothing in `src/**` or `tests/**`; `tests/FLOOR` unchanged.
+1. **Scope.** Two files, `tools/f3c-b-trial/build.ts` (as r2, byte for byte) and `tools/f3c-b-trial/trial.ts` (r4). Nothing in `src/**` or `tests/**`; `tests/FLOOR` unchanged.
 2. **Honest panel and drops (r3 (a)).** The panel is the median rAF gap over `IDLE_MS` (1 s) while Test idles, nothing drawn, before any row; a slow page can no longer widen its own threshold. Dropped = a gap over `DROP.panel` (1.5) × panel; hitch = over `HITCH_X` (2) × panel; `@60Hz` = a gap over `DROP.hz60` (25 ms), **the reference column** on a 120 Hz panel. The header prints the panel and its rate.
-3. **The look's cost split (r3 (b)).** The page wraps `WebGL2RenderingContext.prototype.texImage2D` (upload: the art view and the mask), `drawArrays` (the GL draw call, CPU side) and `drawImage` on 2D contexts when the source is a GL canvas (composite: the GL canvas drawn back onto the art view), and sums each per rAF frame. Each row prints the p95 of the total and of each part over its graded frames, with the graded and reused counts. GPU time: with `EXT_disjoint_timer_query_webgl2` each GL draw is wrapped in a `TIME_ELAPSED_EXT` query, read when ready (a disjoint period discards it), and the row prints GPU p95; without it, `n/a`. CPU-side times do not include the GPU's own work, which shows in the frame gaps.
-4. **GL setup against the 4 ms target (the CEO's rule).** `getContext("webgl2")` (context) and `compileShader`, `linkProgram`, `getProgramParameter` (compile and link) are timed. Work before the first rAF frame is printed as boot; work inside a frame is printed as the worst frame, with whether the phone compiles in parallel (`KHR_parallel_shader_compile`). `SETUP_MS` names the target (4) and backstop (8); the line is read with F3c-b2's Open CEO question 1, not gated.
-5. **Rows and options (r3 (c), kept from r2).** still (forced redraws of a held view), pan (ping-pong across the map), zoom (every level of Test's pinch range, from its ceiling to the floor and back, one each `ZOOM_MS`), floor (a pan at the pinch floor): each at least `FLOOR` (600) drawn frames and its minimum time, gated, `CAP_MS` 30 s cap. `?cap=60` caps the page at 60 Hz; `?cell=48` walks the levels for 48 px cells; `?kx=` sets the backing px per CSS px. r2's slice columns are gone (r3 has no build slices).
+3. **The look's cost split (r3 (b)).** The page wraps `WebGL2RenderingContext.prototype.texSubImage2D` (upload: the art view and the mask, into the capacity textures), `drawArrays` (the GL draw call, CPU side) and `drawImage` on 2D contexts when the source is a GL canvas (composite: the GL canvas drawn back onto the art view), and sums each per rAF frame. Each row prints the p95 of the total and of each part over its graded frames, with the graded and reused counts. GPU time: with `EXT_disjoint_timer_query_webgl2` each GL draw is wrapped in a `TIME_ELAPSED_EXT` query, read when ready (a disjoint period discards it), and the row prints GPU p95; without it, `n/a`. CPU-side times do not include the GPU's own work, which shows in the frame gaps.
+4. **GL setup per stage against the 8 ms backstop (r4; CoS's decision for the CEO).** The page tags each setup call with its stage from `SUN_STAGES` (`getContext` → context, `compileShader` → vs then fs, `linkProgram` → link, `getProgramParameter` → check, `texStorage2D` → alloc, a 1 × 1 `drawArrays` → warm; repeated calls of one stage merge) and times the call and the rAF frame it lands in. The header prints `GL setup, one stage per frame …: <stage> <call ms> in a <frame ms> ms frame, …; worst setup frame <ms> PASS|FAIL` (PASS ≤ `SETUP_MS.backstop`, 8), boot ms before any frame, and whether the phone compiles in parallel. A stage that still passes 8 ms is read with F3c-b2's Open CEO question.
+5. **Rows and options (kept from r3).** still (forced redraws of a held view), pan (ping-pong across the map), zoom (every level of Test's pinch range, from its ceiling to the floor and back, one each `ZOOM_MS`), floor (a pan at the pinch floor): each at least `FLOOR` (600) drawn frames and its minimum time, gated, `CAP_MS` 30 s cap. `?cap=60` caps the page at 60 Hz; `?cell=48` walks the levels for 48 px cells; `?kx=` sets the backing px per CSS px.
+5a. **New per-row columns (r4).** `GPU allocs`: `texStorage2D` calls during the row (must be 0: F3c-b2 r4 Ruling 16); `over 8 ms`: frames over the backstop; on the zoom row, `scale steps p95 … over N, other frames p95 …` (frames whose camera scale changed against the rest: QA's zoom-step check); `blit p95`: the scaled `drawImage` onto the board (a 2D context drawing an OffscreenCanvas); `cpu probe p50`: a fixed `PROBE_N` (200 000) step float loop run every `IDLE_MS` during the row (a phone clocking down shows as a slower probe); `4 ms target met|missed` (the CEO's target on the row's p95). Blit and probe answer F3c-b2 r4 Ruling 17 by comparing `?look=off` with plain on the same phone. `?cell` and `?kx` walk past the project's own pinch floor (the look's capacity hint, F3c-b2 r4 Ruling 16), so before the rows the page shows the walked floor once, as a project with that cell and backing gets it from its hint; without that, the zoom row would count the capacity growing.
 6. **The look-off baseline (r3 (d)).** `?look=off` makes `getContext("webgl2")` return null, so Test takes F3c-b2's named fallback and draws the same frames ungraded through the same path. Its rows are the same-device baseline: the look's cost on that phone is the difference between the two tables.
 7. **The on-device check.** After the rows, one graded frame's upload (the art view, read once with `getImageData`) and mask are captured, its GL output is read once with `readPixels`, and the JS reference (`sunTables` + `sunApply` from sun.ts, the sky band on as `SUN_SKY`) runs on the same input: the foot prints `GL vs the JS reference on this device (W×H art px): N px off by more than 2, worst M`. These two reads happen once, after the timed rows; `?look=off` prints `n/a`.
-8. **Gate (unchanged, the CEO's Ruling 10):** frame p95 ≤ 8.3 ms, dropped ≤ 1%, look ≤ 8 MB (the driver's `sun.bytes`, the row's largest), no context loss, ≥ 600 frames, not capped.
-9. **Named values (Law 12).** `GATE`, `SETUP_MS`, `HITCH_X`, `HZ60_MS`, `UNSEEN`, `S_MIN`, `PAN_SPAN`, `VIEW_ART`, `SETTLE`, `ZOOM_TOP`, `ZOOM_MS`, `PAN_MS`, `MB`, `IDLE_MS`, `OFF_BY` (2), `NS`, `CONDS`.
-10. **Size.** 225 counted lines (build.ts 31, trial.ts 194); limit 237 (counted + 12; 400 is the hard gate). Over it, stop and report.
-    The r2 limit of 152 that QA cited is replaced by 237: r3 measures a GPU look (cost split, GPU timer, GL setup, the on-device GL check), and Rule 8's braces alone add 24 lines.
+8. **Gate (the CEO's Ruling 10, r3's plus one):** frame p95 ≤ 8.3 ms, dropped ≤ 1%, look ≤ 8 MB (the driver's `sun.bytes`, the row's largest), no context loss, ≥ 600 frames, not capped, and (r4) GPU allocs 0. The 4 ms target is printed per row, not gated.
+9. **Named values (Law 12).** `GATE`, `SETUP_MS`, `HITCH_X`, `HZ60_MS`, `UNSEEN`, `S_MIN`, `PAN_SPAN`, `VIEW_ART`, `SETTLE`, `ZOOM_TOP`, `ZOOM_MS`, `PAN_MS`, `MB`, `IDLE_MS`, `OFF_BY` (2), `NS`, `PROBE_N` (200 000), `CONDS`.
+10. **Size.** 264 counted lines (build.ts 31, trial.ts 233); limit 276 (counted + 12; 400 is the hard gate). Over it, stop and report.
+    The r3 limit of 237 is replaced by 276 (counted + 12, the same rule): r4 adds the per-stage setup timing, the zoom split, GPU allocations, frames over 8 ms, the board blit and the CPU probe.
 
 ## Files (every file's blob must equal this table)
 | File | Change | Trial lines | Blob (trial) |
 |---|---|---|---|
 | `tools/f3c-b-trial/build.ts` | new on main (r2 never merged) | +31 −0 | `954e9090a04c96e5656a3bc25d4169238de32140` |
-| `tools/f3c-b-trial/trial.ts` | new on main (r2 never merged) | +194 −0 | `c4362550515dafb51b106cef86285f5a41ea3c67` |
+| `tools/f3c-b-trial/trial.ts` | new on main (r2 never merged) | +233 −0 | `e57dc0aca30005af408ff73401fe891246bcfe91` |
 
 ## The code (make exactly this)
 ```diff
@@ -78,27 +79,31 @@ index 0000000..954e909
 +}
 diff --git a/tools/f3c-b-trial/trial.ts b/tools/f3c-b-trial/trial.ts
 new file mode 100644
-index 0000000..c436255
+index 0000000..e57dc0a
 --- /dev/null
 +++ b/tools/f3c-b-trial/trial.ts
-@@ -0,0 +1,194 @@
-+/** F3c-b2 r3 phone trial: loaded before Test's own page in a dev build of tools/play-stage, so it times the look in Test exactly as players get it (the GPU pass of sun-gl.ts). Four conditions of at least 600 drawn frames each (still: forced redraws of a held view, so the unchanged-frame skip shows; pan: the camera ping-pongs, so every frame is graded; zoom: s walks every level Test's pinch allows, from its ceiling down to the pinch floor and back, one level each ZOOM_MS; floor: a pan held at the pinch floor, Test's largest view), then the table the CEO pastes.
-+ * Per row the look's cost is split (CPU side: the art upload, the GL draw, the composite back onto the art view) with GPU time when the device has EXT_disjoint_timer_query_webgl2. ?cap=60 caps the page at 60 Hz; ?cell=48 walks the levels Test allows for 48 px cells; ?kx=3 takes a board with 3 backing px per CSS px; ?look=off denies WebGL2, so Test draws the same frames ungraded (the same-device baseline). After the rows, one graded frame is read back once and checked against the JS reference (sun.ts) on this device's GPU. */
+@@ -0,0 +1,233 @@
++/** F3c-b2 r4 phone trial: loaded before Test's own page in a dev build of tools/play-stage, so it times the look in Test exactly as players get it (the GPU pass of sun-gl.ts). Four conditions of at least 600 drawn frames each (still: forced redraws of a held view, so the unchanged-frame skip shows; pan: the camera ping-pongs, so every frame is graded; zoom: s walks every level Test's pinch allows, from its ceiling down to the pinch floor and back, one level each ZOOM_MS; floor: a pan held at the pinch floor, Test's largest view), then the table the CEO pastes.
++ * Per row the look's cost is split (CPU side: the art upload, the GL draw, the composite back onto the art view) with GPU time when the device has EXT_disjoint_timer_query_webgl2. ?cap=60 caps the page at 60 Hz; ?cell=48 walks the levels Test allows for 48 px cells; ?kx=3 takes a board with 3 backing px per CSS px; ?look=off denies WebGL2, so Test draws the same frames ungraded (the same-device baseline). After the rows, one graded frame is read back once and checked against the JS reference (sun.ts) on this device's GPU.
++ * r4: the GL setup line times each stage of sun-gl.ts's SUN_STAGES (one per frame) and the whole frame it ran in; the zoom row splits frames where the scale stepped from the rest and counts GPU (re)allocations (texStorage2D) during each row; every row counts frames over the 8 ms backstop, times the board blit (the art view scaled onto the board) and a fixed CPU probe once a second, so a slower look-off row on one phone can be told apart (our frame work vs the phone's clocks). */
++import { SUN_STAGES } from "../../src/runtime/canvas/sun-gl.ts";
 +import { SUN_SKY } from "../../src/runtime/host/raf-driver.ts";
 +import { sunApply, sunTables } from "../../src/runtime/render/sun.ts";
 +import { floorS } from "../play-stage/camera-touch.ts";
 +import { CAP_MS, DROP, FLOOR, dropped, ends, panK, stats } from "../f3c-trial/table.ts";
 +/** The CEO's Ruling 10 look gates (F3c-T2/T3): frame p95, dropped share of gaps, look memory; a hitch is a gap over HITCH_X panel intervals; GL setup is judged at SETUP_MS (the CEO's 4 ms target; 8 ms is his backstop). */
-+export const GATE = { p95Ms: 8.3, droppedPct: 1, mb: 8 } as const, SETUP_MS = { target: 4, backstop: 8 } as const, HITCH_X = 2, HZ60_MS = 1000 / 60, UNSEEN = 0, S_MIN = 1, PAN_SPAN = 0.5, VIEW_ART = { w: 160, h: 112 }, SETTLE = 5, ZOOM_TOP = 6, ZOOM_MS = 300, PAN_MS = 3000, MB = 2 ** 20, IDLE_MS = 1000, OFF_BY = 2, NS = 1e6;
++export const GATE = { p95Ms: 8.3, droppedPct: 1, mb: 8 } as const, SETUP_MS = { target: 4, backstop: 8 } as const, HITCH_X = 2, HZ60_MS = 1000 / 60, UNSEEN = 0, S_MIN = 1, PAN_SPAN = 0.5, VIEW_ART = { w: 160, h: 112 }, SETTLE = 5, ZOOM_TOP = 6, ZOOM_MS = 300, PAN_MS = 3000, MB = 2 ** 20, IDLE_MS = 1000, OFF_BY = 2, NS = 1e6, PROBE_N = 200_000;
 +export const CONDS = { still: 10_000, pan: 6_000, zoom: 10_000, floor: 6_000 } as const;
 +type Cam = { x: number; y: number; s: number; follow: unknown };
 +type Host = { __driver?: { touch(): void; readonly stats: { readonly draws: number }; readonly sun: { readonly passes: number; readonly skips: number; readonly bytes: number } }; __cam?: Cam; __hud?: { hideBanner(): void }; __play?: { followId: unknown; readonly cell: { readonly w: number; readonly h: number }; readonly world: { readonly grid: { readonly cols: number } } } };
 +type Fn = (this: unknown, ...a: unknown[]) => unknown;
 +type Gl2 = WebGL2RenderingContext & { gpu?: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null };
 +const host = window as unknown as Host, q = new URLSearchParams(location.search), CAP = q.get("cap") === "60", CELL = Number(q.get("cell")), KX = Number(q.get("kx")), OFF = q.get("look") === "off";
-+const ms: number[] = [], gaps: number[] = [], out: string[] = [], part = { up: [] as number[], draw: [] as number[], comp: [] as number[], look: [] as number[], gpu: [] as number[], setup: [] as number[], ctx: [] as number[] };
-+const cur = { up: 0, draw: 0, comp: 0, setup: 0, ctx: 0 }, gls = new WeakSet<object>(), pend: [Gl2, WebGLQuery][] = [], check: { want: boolean; w?: number; h?: number; art?: Uint8ClampedArray; mask?: Uint8Array; out?: Uint8Array } = { want: false };
-+let last = 0, ran = 0, size = "", calm = 0, lost = false, mb = 0, gpuOn = false, par = false, boot = 0;
++const ms: number[] = [], gaps: number[] = [], out: string[] = [], part = { up: [] as number[], draw: [] as number[], comp: [] as number[], look: [] as number[], gpu: [] as number[], blit: [] as number[], probe: [] as number[], step: [] as number[], other: [] as number[] };
++/** Setup stages seen (name, the call's ms, the whole frame's ms), in order, until the first graded draw; `tagged` are this frame's. */
++const stages: { name: string; call: number; frame: number }[] = [], tagged: { name: string; call: number }[] = [];
++const cur = { up: 0, draw: 0, comp: 0, setup: 0, ctx: 0, blit: 0 }, gls = new WeakSet<object>(), pend: [Gl2, WebGLQuery][] = [], check: { want: boolean; w?: number; h?: number; art?: Uint8ClampedArray; mask?: Uint8Array; out?: Uint8Array } = { want: false };
++let last = 0, ran = 0, size = "", calm = 0, lost = false, mb = 0, gpuOn = false, par = false, boot = 0, graded = false, vp = 0, allocs = 0, sWas = 0;
 +/** Wraps a prototype method; `around` runs it and may time it. */
 +const wrap = (proto: object, name: string, around: (call: () => unknown, self: unknown, a: unknown[]) => unknown): void => {
 +  const fn = (proto as Record<string, Fn>)[name];
@@ -111,12 +116,28 @@ index 0000000..c436255
 +  cur[key] += performance.now() - t0;
 +  return r;
 +};
-+for (const C of [OffscreenCanvas, HTMLCanvasElement]) wrap(C.prototype, "getContext", (call, self, a) => (a[0] !== "webgl2" ? call() : OFF ? null : (gls.add(self as object), timed("ctx", call))));
++/** One setup stage's call, timed and tagged with its name (before the first graded draw). */
++const stage = (name: string, call: () => unknown): unknown => {
++  const t0 = performance.now(), r = timed("setup", call);
++  const same = tagged.at(-1), took = performance.now() - t0;
++  if (!graded && same?.name === name) {
++    same.call += took;
++  }
++  if (!graded && same?.name !== name) {
++    tagged.push({ name, call: took });
++  }
++  return r;
++};
++for (const C of [OffscreenCanvas, HTMLCanvasElement]) wrap(C.prototype, "getContext", (call, self, a) => (a[0] !== "webgl2" ? call() : OFF ? null : (gls.add(self as object), stage(SUN_STAGES[0], call))));
 +const P = WebGL2RenderingContext.prototype;
-+for (const name of ["compileShader", "linkProgram", "getProgramParameter"]) wrap(P, name, (call) => timed("setup", call));
-+wrap(P, "texImage2D", (call, _, a) => {
-+  if (check.want && a.length === 6) {
-+    [check.w, check.h, check.art] = [(a[5] as OffscreenCanvas).width, (a[5] as OffscreenCanvas).height, ((a[5] as OffscreenCanvas).getContext("2d") as OffscreenCanvasRenderingContext2D).getImageData(0, 0, (a[5] as OffscreenCanvas).width, (a[5] as OffscreenCanvas).height).data];
++wrap(P, "compileShader", (call) => stage(tagged.concat(stages).some((x) => x.name === "vs") ? "fs" : "vs", call));
++wrap(P, "linkProgram", (call) => stage("link", call));
++wrap(P, "getProgramParameter", (call, self, a) => (a[1] === (self as WebGL2RenderingContext).LINK_STATUS ? stage("check", call) : call()));
++wrap(P, "texStorage2D", (call) => ((allocs += 1), stage("alloc", call)));
++wrap(P, "viewport", (call, _, a) => ((vp = (a[2] as number) * (a[3] as number)), call()));
++wrap(P, "texSubImage2D", (call, _, a) => {
++  if (check.want && a.length === 7) {
++    [check.w, check.h, check.art] = [(a[6] as OffscreenCanvas).width, (a[6] as OffscreenCanvas).height, ((a[6] as OffscreenCanvas).getContext("2d") as OffscreenCanvasRenderingContext2D).getImageData(0, 0, (a[6] as OffscreenCanvas).width, (a[6] as OffscreenCanvas).height).data];
 +  }
 +  if (check.want && a.length === 9) {
 +    check.mask = (a[8] as Uint8Array).slice();
@@ -125,6 +146,8 @@ index 0000000..c436255
 +});
 +wrap(P, "drawArrays", (call, self) => {
 +  const gl = self as Gl2;
++  if (vp === 1) return stage("warm", call);
++  graded = true;
 +  if (gl.gpu === undefined) {
 +    gl.gpu = gl.getExtension("EXT_disjoint_timer_query_webgl2") as NonNullable<Gl2["gpu"]> | null;
 +  }
@@ -147,7 +170,15 @@ index 0000000..c436255
 +  }
 +  return r;
 +});
-+for (const P2 of [OffscreenCanvasRenderingContext2D.prototype, CanvasRenderingContext2D.prototype]) wrap(P2, "drawImage", (call, _, a) => (gls.has(a[0] as object) ? timed("comp", call) : call()));
++for (const P2 of [OffscreenCanvasRenderingContext2D.prototype, CanvasRenderingContext2D.prototype]) wrap(P2, "drawImage", (call, _, a) => (gls.has(a[0] as object) ? timed("comp", call) : P2 === CanvasRenderingContext2D.prototype && a[0] instanceof OffscreenCanvas ? timed("blit", call) : call()));
++/** A fixed CPU job (PROBE_N square roots), timed once a second during a row: the same work on every row, so its time shows the phone's CPU clock, not ours. */
++const SINK = new Float64Array(1), probe = (): void => {
++  const t0 = performance.now();
++  for (let i = 0; i < PROBE_N; i += 1) {
++    SINK[0] = (SINK[0] ?? UNSEEN) + Math.sqrt(i);
++  }
++  part.probe.push(performance.now() - t0);
++};
 +/** GPU time per GL draw, read once the query is ready (a disjoint period throws it away). */
 +const poll = (): void => {
 +  for (const [gl, qy] of pend.splice(0)) {
@@ -173,10 +204,18 @@ index 0000000..c436255
 +  last = t;
 +  /** GL work before the first frame (the driver makes its context while the page loads) is boot, not a frame. */
 +  boot += cur.ctx + cur.setup;
-+  Object.assign(cur, { up: 0, draw: 0, comp: 0, setup: 0, ctx: 0 });
-+  const s0 = performance.now();
++  Object.assign(cur, { up: 0, draw: 0, comp: 0, setup: 0, ctx: 0, blit: 0 });
++  tagged.length = 0;
++  const s0 = performance.now(), sNow = host.__cam?.s ?? UNSEEN;
 +  cb(t);
-+  ms.push(performance.now() - s0);
++  const took = performance.now() - s0;
++  ms.push(took);
++  (sNow === sWas ? part.other : part.step).push(took);
++  sWas = sNow;
++  for (const x of tagged.splice(0)) stages.push({ ...x, frame: took });
++  if (cur.blit > 0) {
++    part.blit.push(cur.blit);
++  }
 +  mb = Math.max(mb, (host.__driver?.sun.bytes ?? UNSEEN) / MB);
 +  if (cur.up + cur.draw + cur.comp > 0) {
 +    part.up.push(cur.up);
@@ -184,13 +223,7 @@ index 0000000..c436255
 +    part.comp.push(cur.comp);
 +    part.look.push(cur.up + cur.draw + cur.comp);
 +  }
-+  if (cur.setup > 0) {
-+    part.setup.push(cur.setup);
-+  }
-+  if (cur.ctx > 0) {
-+    part.ctx.push(cur.ctx);
-+  }
-+  Object.assign(cur, { up: 0, draw: 0, comp: 0, setup: 0, ctx: 0 });
++  Object.assign(cur, { up: 0, draw: 0, comp: 0, setup: 0, ctx: 0, blit: 0 });
 +  poll();
 +});
 +const f1 = (v: number): string => v.toFixed(1), p95 = (xs: readonly number[]): string => (xs.length === 0 ? "n/a" : f1(stats(xs).p95));
@@ -199,15 +232,16 @@ index 0000000..c436255
 +  const board = document.querySelector("canvas"), kx = KX > 0 ? KX : (board?.width ?? S_MIN) / (board?.getBoundingClientRect().width ?? S_MIN), lo = floorS(kx, CELL > 0 ? { w: CELL, h: CELL } : cell);
 +  return { lo, hi: Math.max(lo, Math.ceil(ZOOM_TOP * kx)), kx };
 +};
-+const row = (cond: string, frames: number, capped: boolean, panel: number, skips: number): string => {
-+  const f = stats(ms), g = gaps.slice(1), drop = dropped(g, DROP.panel * panel), hitch = dropped(g, HITCH_X * panel), pct = g.length > 0 ? (100 * drop) / g.length : 0;
-+  const pass = f.p95 <= GATE.p95Ms && pct <= GATE.droppedPct && mb <= GATE.mb && !lost && frames >= FLOOR && !capped;
-+  return `${cond} ${frames} | frame p50 ${f1(f.p50)} p95 ${f1(f.p95)} max ${f1(f.max)} | look p95 ${p95(part.look)} (upload ${p95(part.up)}, draw ${p95(part.draw)}, composite ${p95(part.comp)}; ${part.look.length} graded, ${skips} reused) | GPU p95 ${p95(part.gpu)} | dropped ${drop} (${f1(pct)}%) @60Hz ${dropped(g, DROP.hz60)} | hitches ${hitch} | ${f1(mb)} MB | ${pass ? "PASS" : "FAIL"}${capped ? " CAPPED" : ""}`;
++const row = (cond: string, frames: number, capped: boolean, panel: number, skips: number, grew: number): string => {
++  const f = stats(ms), g = gaps.slice(1), over = ms.filter((x) => x > SETUP_MS.backstop).length, zoom = cond === "zoom" ? ` | scale steps p95 ${p95(part.step)} over ${part.step.length}, other frames p95 ${p95(part.other)}` : "", drop = dropped(g, DROP.panel * panel), hitch = dropped(g, HITCH_X * panel), pct = g.length > 0 ? (100 * drop) / g.length : 0;
++  const pass = f.p95 <= GATE.p95Ms && pct <= GATE.droppedPct && mb <= GATE.mb && !lost && frames >= FLOOR && !capped && grew === 0;
++  return `${cond} ${frames} | frame p50 ${f1(f.p50)} p95 ${f1(f.p95)} max ${f1(f.max)} | look p95 ${p95(part.look)} (upload ${p95(part.up)}, draw ${p95(part.draw)}, composite ${p95(part.comp)}; ${part.look.length} graded, ${skips} reused) | GPU p95 ${p95(part.gpu)} | over ${SETUP_MS.backstop} ms ${over}${zoom} | GPU allocs ${grew} | blit p95 ${p95(part.blit)} | cpu probe p50 ${part.probe.length === 0 ? "n/a" : f1(stats(part.probe).p50)} | dropped ${drop} (${f1(pct)}%) @60Hz ${dropped(g, DROP.hz60)} | hitches ${hitch} | ${f1(mb)} MB | ${SETUP_MS.target} ms target ${f.p95 <= SETUP_MS.target ? "met" : "missed"} | ${pass ? "PASS" : "FAIL"}${capped ? " CAPPED" : ""}`;
 +};
 +const run = (cond: keyof typeof CONDS, panel: number): Promise<string> => new Promise((done) => {
 +  const d = host.__driver, cam = host.__cam, play = host.__play, { lo, hi } = pinch(play?.cell), start = performance.now(), d0 = d?.stats.draws ?? UNSEEN, k0 = d?.sun.skips ?? UNSEEN;
-+  for (const a of [ms, gaps, part.up, part.draw, part.comp, part.look, part.gpu]) a.length = 0;
++  for (const a of [ms, gaps, part.up, part.draw, part.comp, part.look, part.gpu, part.blit, part.probe, part.step, part.other]) a.length = 0;
 +  mb = 0;
++  const a0 = allocs, timer = setInterval(probe, IDLE_MS);
 +  let k = 0, since = start;
 +  const step = (): void => {
 +    const el = performance.now() - start, frames = (d?.stats.draws ?? UNSEEN) - d0, state = ends(el, frames, CONDS[cond], true, FLOOR, CAP_MS);
@@ -225,7 +259,8 @@ index 0000000..c436255
 +      raf(step);
 +      return;
 +    }
-+    done(row(cond, frames, state === "capped", panel, (d?.sun.skips ?? UNSEEN) - k0));
++    clearInterval(timer);
++    done(row(cond, frames, state === "capped", panel, (d?.sun.skips ?? UNSEEN) - k0, allocs - a0));
 +  };
 +  raf(step);
 +});
@@ -263,11 +298,16 @@ index 0000000..c436255
 +    /** The panel: the median rAF gap while Test idles (nothing drawn), so a slow page cannot widen its own drop threshold. */
 +    gaps.length = 0;
 +    await wait(IDLE_MS);
-+    const panel = stats(gaps.slice(1)).p50, range = pinch(play.cell), setup = part.setup, worst = (xs: readonly number[]): string => (xs.length === 0 ? "none in a frame" : `${f1(Math.max(...xs))} ms`);
-+    out.push(`F3c-b2 r3 · ${navigator.userAgent.replace(/^.*?\(([^)]*)\).*$/, "$1")} · dpr ${devicePixelRatio} · board ${box?.width}x${box?.height} s ${cam.s} · cap ${CAP ? "60" : "off"} · look ${OFF ? "off (WebGL2 denied: the same frames ungraded)" : "on (GPU)"} · gates: frame p95 <= ${GATE.p95Ms} ms, dropped <= ${GATE.droppedPct}%, look <= ${GATE.mb} MB, no context loss, >= ${FLOOR} frames`,
++    const panel = stats(gaps.slice(1)).p50, range = pinch(play.cell), top = Math.max(UNSEEN, ...stages.map((x) => x.frame)), s0 = cam.s;
++    out.push(`F3c-b2 r4 · ${navigator.userAgent.replace(/^.*?\(([^)]*)\).*$/, "$1")} · dpr ${devicePixelRatio} · board ${box?.width}x${box?.height} s ${cam.s} · cap ${CAP ? "60" : "off"} · look ${OFF ? "off (WebGL2 denied: the same frames ungraded)" : "on (GPU)"} · gates: frame p95 <= ${GATE.p95Ms} ms, dropped <= ${GATE.droppedPct}%, look <= ${GATE.mb} MB, no context loss, >= ${FLOOR} frames, GPU allocs 0 (the ${SETUP_MS.target} ms target is printed per row)`,
 +      `panel ${f1(panel)} ms (${panel > 0 ? Math.round(1000 / panel) : 0} Hz, the median rAF gap while Test idles); dropped = a gap over ${DROP.panel} x panel; hitch = a gap over ${HITCH_X} x panel; @60Hz = a gap over ${DROP.hz60} ms`,
-+      `GL setup (the CEO's target ${SETUP_MS.target} ms, backstop ${SETUP_MS.backstop} ms): ${f1(boot)} ms at boot before any frame; in frames: context ${worst(part.ctx)}, compile and link worst ${worst(setup)} over ${setup.length} frames (parallel compile ${par ? "yes" : "no"}); GPU timer ${gpuOn ? "EXT_disjoint_timer_query_webgl2" : "n/a"}`,
++      `GL setup, one stage per frame (CoS for the CEO: a one-time setup is accepted, no frame over the ${SETUP_MS.backstop} ms backstop): ${stages.map((x) => `${x.name} ${f1(x.call)} in a ${f1(x.frame)} ms frame`).join(", ") || "none seen"}; worst setup frame ${f1(top)} ms ${top <= SETUP_MS.backstop ? "PASS" : "FAIL"}; ${f1(boot)} ms at boot before any frame; parallel compile ${par ? "yes" : "no"}; GPU timer ${gpuOn ? "EXT_disjoint_timer_query_webgl2" : "n/a"}`,
 +      `zoom walks s ${range.hi} down to ${range.lo} and back (Test's pinch range for ${CELL > 0 ? CELL : play.cell.w} px cells at ${f1(range.kx)} board px per CSS px), one level each ${ZOOM_MS} ms; floor: a pan at s ${range.lo}; look ms are CPU side (the GPU's share shows in the frame gaps and GPU p95)`);
++    /** ?cell and ?kx walk past this project's own pinch floor, the look's capacity hint (F3c-b2 Ruling 16): show the walked floor once before the rows, as a project with that cell and backing gets it from its hint. */
++    cam.s = range.lo;
++    d.touch();
++    await wait(IDLE_MS);
++    cam.s = s0;
 +    for (const cond of Object.keys(CONDS) as (keyof typeof CONDS)[]) out.push(await run(cond, panel));
 +    out.push(await verdict(play.cell), `context lost: ${lost ? "yes" : "no"}`);
 +    const pre = Object.assign(document.createElement("pre"), { textContent: out.join("\n") });
@@ -279,94 +319,92 @@ index 0000000..c436255
 ```
 
 ## Acceptance
-- Both files' blobs equal the Files table; nothing else changed; `tests/FLOOR` 1353.
-- `npm ci && npm run green` exits 0 at 1353, 0 failing; check:diff findings 0; Rule 8 scan 0; `eslint --max-warnings 0` clean; `tsc -p tools/tsconfig.json`: no error in `tools/f3c-b-trial`.
+- Both files' blobs equal the Files table; nothing else changed; `tests/FLOOR` 1352.
+- `npm ci && npm run green` exits 0 at 1352, 0 failing; check:diff findings 0; Rule 8 scan 0; `eslint --max-warnings 0` clean; `tsc -p tools/tsconfig.json`: no error in `tools/f3c-b-trial`.
 - `node tools/f3c-b-trial/build.ts <out>` exits 0 and writes `trial.json` with the commit; the page headless (plain, `?cap=60`, `?cell=48`, `?look=off`, `?cell=48&kx=3`, plain at 360) prints its table, every row with ≥ 600 frames, the GL check 0 px off by more than 2 (n/a with the look off), no page error.
 
 ## Must NOT
 No edits outside the two files. Nothing in `src/**`, `tests/**`, `tools/f3c-trial/**`, `tools/play-stage/**`, `docs/**`, any kit folder, the root `package.json` or `package-lock.json`. No dependency. Never publish the page (CoS does, after the CEO's typed OK).
 
 ## EA trial record
-Trial commit `a30eca29c3dc2755a20f49d837298a435e4bd958`, tree `18217b5ff78c6a69193529e4b592b8b361f79053`, stacked on F3c-b2 r3's trial commit `b0f5b00787669824d297673615ed0acd54918703`; the fresh-clone verify applied both patches with `git am` on `79e8bcfa`. Green 1353/1353. Headless desktop Chrome, SwiftShader GL (**proxy only**: a desktop CPU doing the GPU's work):
+Trial commit `fa5c85fc4c02d6c3e372d125f72abbc818b5d1ef`, tree `ecb67232bc12aeef676f8537266c1dc061000792`, stacked on F3c-b2 r4's trial commit `f6d141bbb205d15ab5d14f85aa19eb42a1c41871`; the fresh-clone verify applied both patches with `git am` on `a31d9402`. Green 1352/1352. Headless desktop Chrome, SwiftShader GL (**proxy only**: a desktop CPU doing the GPU's work):
 ```text
-PROXY ONLY: headless desktop Chrome, SwiftShader GL (software GPU), not a phone. Rows from the EA fresh-clone run of the F3c-b2t r3 trial page; the phone row decides.
+PROXY ONLY: headless desktop Chrome, SwiftShader GL (software GPU), not a phone. Rows from the EA fresh-clone run of the F3c-b2t r4 trial page; the phone row decides.
 
 === plain at 390x844 dpr 3
-F3c-b2 r3 · X11; Linux x86_64 · dpr 3 · board 390x664 s 2 · cap off · look on (GPU) · gates: frame p95 <= 8.3 ms, dropped <= 1%, look <= 8 MB, no context loss, >= 600 frames
+F3c-b2 r4 · X11; Linux x86_64 · dpr 3 · board 390x664 s 2 · cap off · look on (GPU) · gates: frame p95 <= 8.3 ms, dropped <= 1%, look <= 8 MB, no context loss, >= 600 frames, GPU allocs 0 (the 4 ms target is printed per row)
 panel 16.7 ms (60 Hz, the median rAF gap while Test idles); dropped = a gap over 1.5 x panel; hitch = a gap over 2 x panel; @60Hz = a gap over 25 ms
-GL setup (the CEO's target 4 ms, backstop 8 ms): 4.2 ms at boot before any frame; in frames: context none in a frame, compile and link worst 3.2 ms over 1 frames (parallel compile no); GPU timer n/a
+GL setup, one stage per frame (CoS for the CEO: a one-time setup is accepted, no frame over the 8 ms backstop): context 7.1 in a 10.4 ms frame, vs 0.0 in a 1.5 ms frame, fs 0.0 in a 1.2 ms frame, link 0.1 in a 0.8 ms frame, check 5.8 in a 6.7 ms frame, alloc 0.0 in a 2.9 ms frame, warm 0.2 in a 1.6 ms frame; worst setup frame 10.4 ms FAIL; 0.0 ms at boot before any frame; parallel compile no; GPU timer n/a
 zoom walks s 6 down to 3 and back (Test's pinch range for 16 px cells at 1.0 board px per CSS px), one level each 300 ms; floor: a pan at s 3; look ms are CPU side (the GPU's share shows in the frame gaps and GPU p95)
-still 600 | frame p50 3.1 p95 4.1 max 39.0 | look p95 3.0 (upload 0.6, draw 0.1, composite 2.5; 407 graded, 193 reused) | GPU p95 n/a | dropped 1 (0.2%) @60Hz 1 | hitches 0 | 0.9 MB | PASS
-pan 600 | frame p50 3.1 p95 4.2 max 10.4 | look p95 3.2 (upload 0.5, draw 0.1, composite 2.7; 416 graded, 184 reused) | GPU p95 n/a | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 0.9 MB | PASS
-zoom 600 | frame p50 1.9 p95 3.6 max 5.6 | look p95 2.4 (upload 0.3, draw 0.1, composite 2.1; 319 graded, 281 reused) | GPU p95 n/a | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 0.9 MB | PASS
-floor 600 | frame p50 2.3 p95 3.0 max 13.2 | look p95 2.3 (upload 0.4, draw 0.1, composite 2.0; 430 graded, 170 reused) | GPU p95 n/a | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 0.4 MB | PASS
+still 601 | frame p50 3.0 p95 4.1 max 13.5 | look p95 3.2 (upload 0.5, draw 0.0, composite 2.7; 410 graded, 191 reused) | GPU p95 n/a | over 8 ms 9 | GPU allocs 0 | blit p95 0.2 | cpu probe p50 0.5 | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 1.2 MB | 4 ms target missed | PASS
+pan 600 | frame p50 3.0 p95 3.7 max 7.9 | look p95 2.9 (upload 0.4, draw 0.1, composite 2.6; 422 graded, 178 reused) | GPU p95 n/a | over 8 ms 0 | GPU allocs 0 | blit p95 0.1 | cpu probe p50 0.5 | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 1.2 MB | 4 ms target met | PASS
+zoom 600 | frame p50 2.1 p95 3.3 max 8.3 | look p95 2.6 (upload 0.3, draw 0.0, composite 2.4; 320 graded, 280 reused) | GPU p95 n/a | over 8 ms 1 | scale steps p95 3.5 over 33, other frames p95 3.3 | GPU allocs 0 | blit p95 0.1 | cpu probe p50 0.5 | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 1.2 MB | 4 ms target met | PASS
+floor 600 | frame p50 2.5 p95 3.3 max 5.9 | look p95 2.5 (upload 0.4, draw 0.0, composite 2.3; 425 graded, 175 reused) | GPU p95 n/a | over 8 ms 0 | GPU allocs 0 | blit p95 0.1 | cpu probe p50 0.5 | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 1.0 MB | 4 ms target met | PASS
 GL vs the JS reference on this device (131x222 art px): 0 px off by more than 2, worst 0 (U4 asks 0)
 context lost: no
 errors: 0 
 === ?cap=60 at 390x844 dpr 3
-F3c-b2 r3 · X11; Linux x86_64 · dpr 3 · board 390x664 s 2 · cap 60 · look on (GPU) · gates: frame p95 <= 8.3 ms, dropped <= 1%, look <= 8 MB, no context loss, >= 600 frames
+F3c-b2 r4 · X11; Linux x86_64 · dpr 3 · board 390x664 s 2 · cap 60 · look on (GPU) · gates: frame p95 <= 8.3 ms, dropped <= 1%, look <= 8 MB, no context loss, >= 600 frames, GPU allocs 0 (the 4 ms target is printed per row)
 panel 16.7 ms (60 Hz, the median rAF gap while Test idles); dropped = a gap over 1.5 x panel; hitch = a gap over 2 x panel; @60Hz = a gap over 25 ms
-GL setup (the CEO's target 4 ms, backstop 8 ms): 5.0 ms at boot before any frame; in frames: context none in a frame, compile and link worst 4.6 ms over 1 frames (parallel compile no); GPU timer n/a
+GL setup, one stage per frame (CoS for the CEO: a one-time setup is accepted, no frame over the 8 ms backstop): context 4.4 in a 6.7 ms frame, vs 0.1 in a 1.1 ms frame, fs 0.0 in a 1.2 ms frame, link 0.1 in a 0.7 ms frame, check 5.2 in a 6.1 ms frame, alloc 0.0 in a 3.4 ms frame, warm 0.1 in a 1.1 ms frame; worst setup frame 6.7 ms PASS; 0.0 ms at boot before any frame; parallel compile no; GPU timer n/a
 zoom walks s 6 down to 3 and back (Test's pinch range for 16 px cells at 1.0 board px per CSS px), one level each 300 ms; floor: a pan at s 3; look ms are CPU side (the GPU's share shows in the frame gaps and GPU p95)
-still 600 | frame p50 3.1 p95 3.9 max 28.0 | look p95 3.0 (upload 0.5, draw 0.0, composite 2.6; 407 graded, 193 reused) | GPU p95 n/a | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 0.9 MB | PASS
-pan 600 | frame p50 3.0 p95 3.8 max 16.2 | look p95 2.8 (upload 0.5, draw 0.1, composite 2.5; 424 graded, 176 reused) | GPU p95 n/a | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 0.9 MB | PASS
-zoom 601 | frame p50 1.6 p95 3.4 max 6.5 | look p95 2.4 (upload 0.3, draw 0.1, composite 2.1; 314 graded, 287 reused) | GPU p95 n/a | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 0.9 MB | PASS
-floor 600 | frame p50 2.3 p95 3.1 max 6.4 | look p95 2.3 (upload 0.4, draw 0.0, composite 2.0; 431 graded, 169 reused) | GPU p95 n/a | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 0.4 MB | PASS
+still 601 | frame p50 3.0 p95 4.2 max 14.2 | look p95 3.4 (upload 0.5, draw 0.1, composite 2.9; 410 graded, 191 reused) | GPU p95 n/a | over 8 ms 7 | GPU allocs 0 | blit p95 0.2 | cpu probe p50 0.5 | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 1.2 MB | 4 ms target missed | PASS
+pan 600 | frame p50 2.9 p95 4.0 max 7.4 | look p95 3.1 (upload 0.5, draw 0.0, composite 2.6; 413 graded, 187 reused) | GPU p95 n/a | over 8 ms 0 | GPU allocs 0 | blit p95 0.2 | cpu probe p50 0.5 | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 1.2 MB | 4 ms target met | PASS
+zoom 601 | frame p50 1.8 p95 3.0 max 4.4 | look p95 2.4 (upload 0.3, draw 0.1, composite 2.1; 322 graded, 279 reused) | GPU p95 n/a | over 8 ms 0 | scale steps p95 3.3 over 33, other frames p95 2.9 | GPU allocs 0 | blit p95 0.1 | cpu probe p50 0.5 | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 1.2 MB | 4 ms target met | PASS
+floor 600 | frame p50 2.3 p95 3.1 max 4.4 | look p95 2.3 (upload 0.4, draw 0.0, composite 2.0; 420 graded, 180 reused) | GPU p95 n/a | over 8 ms 0 | GPU allocs 0 | blit p95 0.1 | cpu probe p50 0.5 | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 1.0 MB | 4 ms target met | PASS
 GL vs the JS reference on this device (131x222 art px): 0 px off by more than 2, worst 0 (U4 asks 0)
 context lost: no
 errors: 0 
 === ?cell=48 at 390x844 dpr 3
-F3c-b2 r3 · X11; Linux x86_64 · dpr 3 · board 390x664 s 2 · cap off · look on (GPU) · gates: frame p95 <= 8.3 ms, dropped <= 1%, look <= 8 MB, no context loss, >= 600 frames
+F3c-b2 r4 · X11; Linux x86_64 · dpr 3 · board 390x664 s 2 · cap off · look on (GPU) · gates: frame p95 <= 8.3 ms, dropped <= 1%, look <= 8 MB, no context loss, >= 600 frames, GPU allocs 0 (the 4 ms target is printed per row)
 panel 16.7 ms (60 Hz, the median rAF gap while Test idles); dropped = a gap over 1.5 x panel; hitch = a gap over 2 x panel; @60Hz = a gap over 25 ms
-GL setup (the CEO's target 4 ms, backstop 8 ms): 3.8 ms at boot before any frame; in frames: context none in a frame, compile and link worst 3.5 ms over 1 frames (parallel compile no); GPU timer n/a
+GL setup, one stage per frame (CoS for the CEO: a one-time setup is accepted, no frame over the 8 ms backstop): context 5.5 in a 8.2 ms frame, vs 0.0 in a 0.9 ms frame, fs 0.0 in a 0.8 ms frame, link 0.0 in a 0.8 ms frame, check 3.8 in a 4.7 ms frame, alloc 0.0 in a 2.5 ms frame, warm 0.1 in a 0.8 ms frame; worst setup frame 8.2 ms FAIL; 0.0 ms at boot before any frame; parallel compile no; GPU timer n/a
 zoom walks s 6 down to 1 and back (Test's pinch range for 48 px cells at 1.0 board px per CSS px), one level each 300 ms; floor: a pan at s 1; look ms are CPU side (the GPU's share shows in the frame gaps and GPU p95)
-still 600 | frame p50 3.2 p95 4.0 max 4.8 | look p95 2.9 (upload 0.5, draw 0.1, composite 2.5; 407 graded, 193 reused) | GPU p95 n/a | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 0.9 MB | PASS
-pan 600 | frame p50 3.1 p95 3.8 max 6.1 | look p95 2.9 (upload 0.5, draw 0.1, composite 2.5; 424 graded, 176 reused) | GPU p95 n/a | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 0.9 MB | PASS
-zoom 601 | frame p50 1.8 p95 6.3 max 14.9 | look p95 7.6 (upload 1.2, draw 0.1, composite 6.3; 320 graded, 281 reused) | GPU p95 n/a | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 3.5 MB | PASS
-floor 600 | frame p50 7.9 p95 9.5 max 24.9 | look p95 8.3 (upload 1.5, draw 0.1, composite 6.9; 425 graded, 175 reused) | GPU p95 n/a | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 3.5 MB | FAIL
+still 601 | frame p50 4.3 p95 5.6 max 14.4 | look p95 4.8 (upload 0.5, draw 0.1, composite 4.4; 410 graded, 191 reused) | GPU p95 n/a | over 8 ms 1 | GPU allocs 0 | blit p95 0.2 | cpu probe p50 0.5 | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 3.0 MB | 4 ms target missed | PASS
+pan 600 | frame p50 4.4 p95 6.1 max 30.6 | look p95 5.0 (upload 0.4, draw 0.0, composite 4.6; 425 graded, 175 reused) | GPU p95 n/a | over 8 ms 7 | GPU allocs 0 | blit p95 0.2 | cpu probe p50 0.5 | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 3.0 MB | 4 ms target missed | PASS
+zoom 600 | frame p50 3.1 p95 7.2 max 14.6 | look p95 7.1 (upload 1.1, draw 0.0, composite 6.1; 315 graded, 285 reused) | GPU p95 n/a | over 8 ms 20 | scale steps p95 11.6 over 33, other frames p95 7.1 | GPU allocs 0 | blit p95 0.2 | cpu probe p50 0.5 | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 3.9 MB | 4 ms target missed | PASS
+floor 600 | frame p50 7.3 p95 10.4 max 14.6 | look p95 9.5 (upload 1.5, draw 0.1, composite 8.1; 420 graded, 180 reused) | GPU p95 n/a | over 8 ms 200 | GPU allocs 0 | blit p95 0.3 | cpu probe p50 0.5 | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 3.9 MB | 4 ms target missed | FAIL
 GL vs the JS reference on this device (391x665 art px): 0 px off by more than 2, worst 0 (U4 asks 0)
 context lost: no
 errors: 0 
 === ?look=off at 390x844 dpr 3
-F3c-b2 r3 · X11; Linux x86_64 · dpr 3 · board 390x664 s 2 · cap off · look off (WebGL2 denied: the same frames ungraded) · gates: frame p95 <= 8.3 ms, dropped <= 1%, look <= 8 MB, no context loss, >= 600 frames
+F3c-b2 r4 · X11; Linux x86_64 · dpr 3 · board 390x664 s 2 · cap off · look off (WebGL2 denied: the same frames ungraded) · gates: frame p95 <= 8.3 ms, dropped <= 1%, look <= 8 MB, no context loss, >= 600 frames, GPU allocs 0 (the 4 ms target is printed per row)
 panel 16.7 ms (60 Hz, the median rAF gap while Test idles); dropped = a gap over 1.5 x panel; hitch = a gap over 2 x panel; @60Hz = a gap over 25 ms
-GL setup (the CEO's target 4 ms, backstop 8 ms): 0.0 ms at boot before any frame; in frames: context none in a frame, compile and link worst none in a frame over 0 frames (parallel compile no); GPU timer n/a
+GL setup, one stage per frame (CoS for the CEO: a one-time setup is accepted, no frame over the 8 ms backstop): none seen; worst setup frame 0.0 ms PASS; 0.0 ms at boot before any frame; parallel compile no; GPU timer n/a
 zoom walks s 6 down to 3 and back (Test's pinch range for 16 px cells at 1.0 board px per CSS px), one level each 300 ms; floor: a pan at s 3; look ms are CPU side (the GPU's share shows in the frame gaps and GPU p95)
-still 601 | frame p50 0.7 p95 1.1 max 1.3 | look p95 n/a (upload n/a, draw n/a, composite n/a; 0 graded, 193 reused) | GPU p95 n/a | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 0.9 MB | PASS
-pan 600 | frame p50 0.7 p95 1.0 max 1.8 | look p95 n/a (upload n/a, draw n/a, composite n/a; 0 graded, 178 reused) | GPU p95 n/a | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 0.9 MB | PASS
-zoom 601 | frame p50 0.6 p95 1.0 max 1.2 | look p95 n/a (upload n/a, draw n/a, composite n/a; 0 graded, 285 reused) | GPU p95 n/a | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 0.9 MB | PASS
-floor 600 | frame p50 0.7 p95 1.0 max 1.8 | look p95 n/a (upload n/a, draw n/a, composite n/a; 0 graded, 183 reused) | GPU p95 n/a | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 0.4 MB | PASS
+still 601 | frame p50 0.6 p95 0.9 max 1.2 | look p95 n/a (upload n/a, draw n/a, composite n/a; 0 graded, 191 reused) | GPU p95 n/a | over 8 ms 0 | GPU allocs 0 | blit p95 0.3 | cpu probe p50 0.5 | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 0.3 MB | 4 ms target met | PASS
+pan 600 | frame p50 0.6 p95 0.8 max 1.1 | look p95 n/a (upload n/a, draw n/a, composite n/a; 0 graded, 182 reused) | GPU p95 n/a | over 8 ms 0 | GPU allocs 0 | blit p95 0.3 | cpu probe p50 0.4 | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 0.3 MB | 4 ms target met | PASS
+zoom 601 | frame p50 0.5 p95 0.8 max 1.0 | look p95 n/a (upload n/a, draw n/a, composite n/a; 0 graded, 283 reused) | GPU p95 n/a | over 8 ms 0 | scale steps p95 1.0 over 33, other frames p95 0.8 | GPU allocs 0 | blit p95 0.2 | cpu probe p50 0.5 | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 0.3 MB | 4 ms target met | PASS
+floor 600 | frame p50 0.6 p95 0.8 max 4.0 | look p95 n/a (upload n/a, draw n/a, composite n/a; 0 graded, 183 reused) | GPU p95 n/a | over 8 ms 0 | GPU allocs 0 | blit p95 0.2 | cpu probe p50 0.5 | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 0.1 MB | 4 ms target met | PASS
 GL vs the JS reference: n/a (look off)
 context lost: no
 errors: 0 
 === ?cell=48&kx=3 at 1170x2160 dpr 1
-F3c-b2 r3 · X11; Linux x86_64 · dpr 1 · board 1170x1980 s 7 · cap off · look on (GPU) · gates: frame p95 <= 8.3 ms, dropped <= 1%, look <= 8 MB, no context loss, >= 600 frames
+F3c-b2 r4 · X11; Linux x86_64 · dpr 1 · board 1170x1980 s 7 · cap off · look on (GPU) · gates: frame p95 <= 8.3 ms, dropped <= 1%, look <= 8 MB, no context loss, >= 600 frames, GPU allocs 0 (the 4 ms target is printed per row)
 panel 16.7 ms (60 Hz, the median rAF gap while Test idles); dropped = a gap over 1.5 x panel; hitch = a gap over 2 x panel; @60Hz = a gap over 25 ms
-GL setup (the CEO's target 4 ms, backstop 8 ms): 3.5 ms at boot before any frame; in frames: context none in a frame, compile and link worst 3.7 ms over 1 frames (parallel compile no); GPU timer n/a
+GL setup, one stage per frame (CoS for the CEO: a one-time setup is accepted, no frame over the 8 ms backstop): context 4.0 in a 5.4 ms frame, vs 0.0 in a 1.2 ms frame, fs 0.0 in a 1.0 ms frame, link 0.0 in a 1.1 ms frame, check 3.8 in a 4.6 ms frame, alloc 0.0 in a 4.0 ms frame, warm 0.0 in a 0.9 ms frame; worst setup frame 5.4 ms PASS; 0.0 ms at boot before any frame; parallel compile no; GPU timer n/a
 zoom walks s 18 down to 3 and back (Test's pinch range for 48 px cells at 3.0 board px per CSS px), one level each 300 ms; floor: a pan at s 3; look ms are CPU side (the GPU's share shows in the frame gaps and GPU p95)
-still 601 | frame p50 2.7 p95 3.7 max 10.7 | look p95 2.7 (upload 0.5, draw 0.1, composite 2.4; 408 graded, 193 reused) | GPU p95 n/a | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 0.6 MB | PASS
-pan 600 | frame p50 2.6 p95 3.4 max 6.6 | look p95 2.5 (upload 0.4, draw 0.1, composite 2.2; 420 graded, 180 reused) | GPU p95 n/a | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 0.6 MB | PASS
-zoom 600 | frame p50 2.0 p95 5.8 max 14.6 | look p95 5.3 (upload 0.6, draw 0.1, composite 4.7; 322 graded, 278 reused) | GPU p95 n/a | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 3.5 MB | PASS
-floor 600 | frame p50 7.9 p95 9.5 max 19.6 | look p95 8.1 (upload 1.5, draw 0.1, composite 6.8; 424 graded, 176 reused) | GPU p95 n/a | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 3.5 MB | FAIL
+still 601 | frame p50 3.8 p95 5.1 max 10.5 | look p95 4.4 (upload 0.4, draw 0.0, composite 4.1; 410 graded, 191 reused) | GPU p95 n/a | over 8 ms 3 | GPU allocs 0 | blit p95 0.2 | cpu probe p50 0.4 | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 2.9 MB | 4 ms target missed | PASS
+pan 600 | frame p50 3.9 p95 5.1 max 11.6 | look p95 4.4 (upload 0.3, draw 0.0, composite 4.2; 428 graded, 172 reused) | GPU p95 n/a | over 8 ms 2 | GPU allocs 0 | blit p95 0.2 | cpu probe p50 0.5 | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 2.9 MB | 4 ms target missed | PASS
+zoom 600 | frame p50 3.3 p95 5.7 max 13.5 | look p95 5.2 (upload 0.5, draw 0.0, composite 4.7; 313 graded, 287 reused) | GPU p95 n/a | over 8 ms 6 | scale steps p95 7.9 over 33, other frames p95 5.5 | GPU allocs 0 | blit p95 0.2 | cpu probe p50 0.4 | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 3.9 MB | 4 ms target missed | PASS
+floor 600 | frame p50 7.2 p95 9.1 max 10.4 | look p95 7.8 (upload 1.3, draw 0.1, composite 6.6; 428 graded, 172 reused) | GPU p95 n/a | over 8 ms 152 | GPU allocs 0 | blit p95 0.2 | cpu probe p50 0.5 | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 3.9 MB | 4 ms target missed | FAIL
 GL vs the JS reference on this device (391x661 art px): 0 px off by more than 2, worst 1 (U4 asks 0)
 context lost: no
 errors: 0 
 === plain at 360x800 dpr 3
-F3c-b2 r3 · X11; Linux x86_64 · dpr 3 · board 360x620 s 2 · cap off · look on (GPU) · gates: frame p95 <= 8.3 ms, dropped <= 1%, look <= 8 MB, no context loss, >= 600 frames
+F3c-b2 r4 · X11; Linux x86_64 · dpr 3 · board 360x620 s 2 · cap off · look on (GPU) · gates: frame p95 <= 8.3 ms, dropped <= 1%, look <= 8 MB, no context loss, >= 600 frames, GPU allocs 0 (the 4 ms target is printed per row)
 panel 16.7 ms (60 Hz, the median rAF gap while Test idles); dropped = a gap over 1.5 x panel; hitch = a gap over 2 x panel; @60Hz = a gap over 25 ms
-GL setup (the CEO's target 4 ms, backstop 8 ms): 4.0 ms at boot before any frame; in frames: context none in a frame, compile and link worst 3.8 ms over 1 frames (parallel compile no); GPU timer n/a
+GL setup, one stage per frame (CoS for the CEO: a one-time setup is accepted, no frame over the 8 ms backstop): context 4.1 in a 6.2 ms frame, vs 0.0 in a 1.0 ms frame, fs 0.0 in a 0.7 ms frame, link 0.1 in a 0.8 ms frame, check 4.5 in a 5.4 ms frame, alloc 0.0 in a 2.2 ms frame, warm 0.1 in a 0.8 ms frame; worst setup frame 6.2 ms PASS; 0.0 ms at boot before any frame; parallel compile no; GPU timer n/a
 zoom walks s 6 down to 3 and back (Test's pinch range for 16 px cells at 1.0 board px per CSS px), one level each 300 ms; floor: a pan at s 3; look ms are CPU side (the GPU's share shows in the frame gaps and GPU p95)
-still 600 | frame p50 3.0 p95 3.8 max 17.5 | look p95 2.9 (upload 0.5, draw 0.1, composite 2.4; 407 graded, 193 reused) | GPU p95 n/a | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 0.8 MB | PASS
-pan 600 | frame p50 3.1 p95 4.0 max 27.6 | look p95 3.0 (upload 0.5, draw 0.1, composite 2.5; 420 graded, 180 reused) | GPU p95 n/a | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 0.8 MB | PASS
-zoom 601 | frame p50 1.6 p95 3.6 max 15.9 | look p95 2.5 (upload 0.3, draw 0.1, composite 2.3; 313 graded, 288 reused) | GPU p95 n/a | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 0.8 MB | PASS
-floor 600 | frame p50 2.3 p95 3.2 max 14.4 | look p95 2.3 (upload 0.4, draw 0.1, composite 2.0; 429 graded, 171 reused) | GPU p95 n/a | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 0.3 MB | PASS
+still 601 | frame p50 2.7 p95 3.4 max 5.3 | look p95 2.5 (upload 0.4, draw 0.0, composite 2.2; 410 graded, 191 reused) | GPU p95 n/a | over 8 ms 0 | GPU allocs 0 | blit p95 0.1 | cpu probe p50 0.5 | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 0.8 MB | 4 ms target met | PASS
+pan 600 | frame p50 2.6 p95 3.2 max 5.3 | look p95 2.4 (upload 0.3, draw 0.1, composite 2.2; 416 graded, 184 reused) | GPU p95 n/a | over 8 ms 0 | GPU allocs 0 | blit p95 0.1 | cpu probe p50 0.4 | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 0.8 MB | 4 ms target met | PASS
+zoom 601 | frame p50 1.5 p95 2.4 max 3.2 | look p95 2.0 (upload 0.3, draw 0.1, composite 1.8; 320 graded, 281 reused) | GPU p95 n/a | over 8 ms 0 | scale steps p95 3.1 over 33, other frames p95 2.4 | GPU allocs 0 | blit p95 0.1 | cpu probe p50 0.5 | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 0.8 MB | 4 ms target met | PASS
+floor 600 | frame p50 1.9 p95 2.6 max 5.5 | look p95 2.0 (upload 0.3, draw 0.1, composite 1.8; 417 graded, 183 reused) | GPU p95 n/a | over 8 ms 0 | GPU allocs 0 | blit p95 0.1 | cpu probe p50 0.5 | dropped 0 (0.0%) @60Hz 0 | hitches 0 | 0.6 MB | 4 ms target met | PASS
 GL vs the JS reference on this device (121x207 art px): 0 px off by more than 2, worst 0 (U4 asks 0)
 context lost: no
-errors: 0 
-rows PASS 22 of 24
-GL vs the JS reference lines with 0 px off: 5 of 5 (the look=off set prints n/a)
+errors: 0
 ```
-**Publish commit:** EA's local build of this page (`node tools/f3c-b-trial/build.ts <out> a30eca29c3dc2755a20f49d837298a435e4bd958`) wrote `trial.json` with commit `a30eca29c3dc2755a20f49d837298a435e4bd958`; it is held in the share folder's `pages-f3c-b/`, **not published**. CoS publishes from this step's builder head (its `trial.json` names that commit), after the CEO's typed OK.
+**Publish commit:** EA's local build of this page (`node tools/f3c-b-trial/build.ts <out> fa5c85fc4c02d6c3e372d125f72abbc818b5d1ef`) wrote `trial.json` with commit `fa5c85fc4c02d6c3e372d125f72abbc818b5d1ef`; it is held in the share folder's `pages-f3c-b/`, **not published**. CoS publishes from this step's builder head (its `trial.json` names that commit), after the CEO's typed OK.
 
 ## Hand-back sections
 Green (head sha and tree, the summary only), Size (numstat against the limit), Blobs, the trial build line (`trial.json` with the commit), the headless table (proxy only), Decisions (Law 12), Helpers & self-review. No local paths: `python3 handoff/steps/tests/step-f3c-b2/handback-paths.py handback/step-f3c-b2t` prints `handback paths: 0 hits`.

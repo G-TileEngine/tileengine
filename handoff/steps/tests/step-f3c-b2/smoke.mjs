@@ -1,7 +1,8 @@
-// Step F3c-b2 r3 Test smoke (kit, not counted). PLAYWRIGHT_CORE=<dir> CHROME=<bin> node handoff/steps/tests/step-f3c-b2/smoke.mjs <repo> <port> [shot dir]
+// Step F3c-b2 r4 Test smoke (kit, not counted). PLAYWRIGHT_CORE=<dir> CHROME=<bin> node handoff/steps/tests/step-f3c-b2/smoke.mjs <repo> <port> [shot dir]
 // Builds the maker, makes a fresh demo project, taps Test at 390x844 and 360x800 (dpr 3), and checks the sunny look on the real board, now one WebGL2 pass: no per-frame read-back of the art view (no getImageData, putImageData or readPixels once Test runs),
 // held frames reuse the graded image, F3c-a's shadows still draw, the GL output equals the JS reference (sun.ts sunTables + sunApply on the uploaded art and mask) with 0 px off by more than 2 at the smoke zoom and at s 1 (the largest art view),
 // the HUD is byte-identical with the look on and off, the run is quiet and says no fallback. At 390 it also checks the fallback: WebGL2 denied draws Test ungraded and says "sunny look ungraded: no WebGL2" once; a lost context (WEBGL_lose_context) draws ungraded and says "context lost" once, and restoreContext grades again.
+// r4: setup runs one stage per frame (context, vs, fs, link, the wait, check, alloc, warm-up), each in its own rAF frame, and a walk over Test's whole pinch range reallocates nothing on the GPU (no texStorage2D, no GL canvas resize) once set up.
 // Saves the Test shot, 4x crops of the sky band and glow corner and of the vignette corner, a 4x crop of a unit mid-walk and the look on/off shots; prints a PROXY line (headless desktop, proxy only) with the look's CPU-side cost split (upload, GL draw, composite).
 import { createServer } from "node:http"; import { createRequire } from "node:module"; import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"; import { tmpdir } from "node:os"; import { extname, join, normalize, resolve, sep } from "node:path"; import { pathToFileURL } from "node:url";
 const PW = process.env.PLAYWRIGHT_CORE ?? "playwright-core", req = createRequire(PW.endsWith("/") ? PW : `${PW}/`), { chromium } = req(PW.endsWith("/") ? `${PW}index.js` : `${PW}/index.js`);
@@ -19,15 +20,22 @@ const { sunTables, sunApply } = await import(pathToFileURL(join(root, "src/runti
 /** Counts read-backs on 2D contexts and GL, times the look's upload / draw / composite per rAF frame, captures one checked pass (art, mask, GL output) on request, counts multiply draws, and can drop the composite (the look off: the art view stays ungraded). */
 const WRAP = () => {
   const O = OffscreenCanvasRenderingContext2D.prototype, H = CanvasRenderingContext2D.prototype, P = WebGL2RenderingContext.prototype, raf = window.requestAnimationFrame.bind(window), gls = new WeakSet();
-  const s = (window.__sun = { gets: 0, puts: 0, reads: 0, mul: 0, cb: [], gaps: [], last: 0, up: [], draw: [], comp: [], cur: { up: 0, draw: 0, comp: 0 }, want: 0, got: [], cap: {} });
+  const s = (window.__sun = { gets: 0, puts: 0, reads: 0, mul: 0, cb: [], gaps: [], last: 0, up: [], draw: [], comp: [], cur: { up: 0, draw: 0, comp: 0 }, want: 0, got: [], cap: {}, frame: 0, stages: [], allocs: 0, vp: 0 });
+  /** r4: the setup stage a GL call belongs to, with the rAF frame it ran in (until the first graded pass). */
+  const stage = (name) => { if (s.stages.at(-1)?.name !== "graded") s.stages.push({ name, frame: s.frame }); };
   const wrap = (proto, name, fn) => { const f = proto[name]; proto[name] = function (...a) { return fn.call(this, () => f.apply(this, a), a); }; };
   const time = (k, call) => { const t0 = performance.now(), r = call(); s.cur[k] += performance.now() - t0; return r; };
-  for (const C of [OffscreenCanvas, HTMLCanvasElement]) wrap(C.prototype, "getContext", function (call, a) { if (a[0] !== "webgl2") return call(); if (window.__noGl === true) return null; gls.add(this); window.__sunGl = call(); return window.__sunGl; });
+  for (const C of [OffscreenCanvas, HTMLCanvasElement]) wrap(C.prototype, "getContext", function (call, a) { if (a[0] !== "webgl2") return call(); if (window.__noGl === true) return null; gls.add(this); stage("context"); window.__sunGl = call(); return window.__sunGl; });
   for (const X of [O, H]) { wrap(X, "getImageData", (call) => { s.gets += 1; return call(); }); wrap(X, "putImageData", (call) => { s.puts += 1; return call(); }); wrap(X, "drawImage", function (call, a) { if (this.globalCompositeOperation === "multiply") s.mul += 1; if (!gls.has(a[0])) return call(); if (window.__lookOff === true) return undefined; return time("comp", call); }); }
   wrap(P, "readPixels", (call) => { s.reads += 1; return call(); });
-  wrap(P, "texImage2D", function (call, a) { if (s.want > 0 && a.length === 6) { const c = a[5], g = c.getContext("2d"), n = s.gets; s.cap = { w: c.width, h: c.height, art: Array.from(g.getImageData(0, 0, c.width, c.height).data) }; s.gets = n; } if (s.want > 0 && a.length === 9) s.cap.mask = Array.from(a[8]); return time("up", call); });
-  wrap(P, "drawArrays", function (call) { const r = time("draw", call); if (s.want > 0 && s.cap.mask !== undefined) { const out = new Uint8Array(s.cap.w * s.cap.h * 4), n = s.reads; this.readPixels(0, 0, s.cap.w, s.cap.h, this.RGBA, this.UNSIGNED_BYTE, out); s.reads = n; s.got.push({ ...s.cap, out: Array.from(out) }); s.cap = {}; s.want -= 1; } return r; });
-  window.requestAnimationFrame = (cb) => raf((t) => { if (s.last > 0) s.gaps.push(t - s.last); s.last = t; s.cur = { up: 0, draw: 0, comp: 0 }; const t0 = performance.now(); cb(t); s.cb.push(performance.now() - t0); if (s.cur.up + s.cur.draw + s.cur.comp > 0) { s.up.push(s.cur.up); s.draw.push(s.cur.draw); s.comp.push(s.cur.comp); } });
+  wrap(P, "compileShader", (call) => { stage(s.stages.some((x) => x.name === "vs") ? "fs" : "vs"); return call(); });
+  wrap(P, "linkProgram", (call) => { stage("link"); return call(); });
+  wrap(P, "getProgramParameter", function (call, a) { if (a[1] === this.LINK_STATUS) stage("check"); return call(); });
+  wrap(P, "texStorage2D", (call) => { s.allocs += 1; stage("alloc"); return call(); });
+  wrap(P, "viewport", (call, a) => { s.vp = a[2] * a[3]; return call(); });
+  wrap(P, "texSubImage2D", function (call, a) { if (s.want > 0 && a.length === 7) { const c = a[6], g = c.getContext("2d"), n = s.gets; s.cap = { w: c.width, h: c.height, art: Array.from(g.getImageData(0, 0, c.width, c.height).data) }; s.gets = n; } if (s.want > 0 && a.length === 9) s.cap.mask = Array.from(a[8]); return time("up", call); });
+  wrap(P, "drawArrays", function (call) { stage(s.vp === 1 ? "warm" : "graded"); const r = time("draw", call); if (s.want > 0 && s.cap.mask !== undefined) { const out = new Uint8Array(s.cap.w * s.cap.h * 4), n = s.reads; this.readPixels(0, 0, s.cap.w, s.cap.h, this.RGBA, this.UNSIGNED_BYTE, out); s.reads = n; s.got.push({ ...s.cap, out: Array.from(out) }); s.cap = {}; s.want -= 1; } return r; });
+  window.requestAnimationFrame = (cb) => raf((t) => { s.frame += 1; if (s.last > 0) s.gaps.push(t - s.last); s.last = t; s.cur = { up: 0, draw: 0, comp: 0 }; const t0 = performance.now(); cb(t); s.cb.push(performance.now() - t0); if (s.cur.up + s.cur.draw + s.cur.comp > 0) { s.up.push(s.cur.up); s.draw.push(s.cur.draw); s.comp.push(s.cur.comp); } });
 };
 const p95 = (xs) => { const a = [...xs].sort((x, y) => x - y); return a.length === 0 ? 0 : a[Math.min(a.length - 1, Math.floor(a.length * 0.95))]; };
 const open = async (width, height, init = {}) => {
@@ -124,6 +132,21 @@ try {
     check(`6 no read-back while Test runs @${width}`, a.back === g1 && p.back === back0, `getImageData + putImageData + readPixels: ${g1} at the first frame (the sheets' alpha, once), ${a.back} after the hold, +${p.back - back0} over the 4 s pan (the smoke's own checked passes are not counted)`);
     const dropped = p.gaps.filter((g) => g > 25).length, f2 = (x) => p95(x).toFixed(2);
     console.log(`PROXY @${width} (headless desktop, SwiftShader GL, proxy only, panning): ${p.gaps.length} frames in 4 s, frame (rAF callback) p95 ${f2(p.cb)} ms, look CPU side p95: upload ${f2(p.up)}, GL draw ${f2(p.draw)}, composite ${f2(p.comp)} ms over ${p.up.length} graded frames, gap p95 ${f2(p.gaps)} ms, dropped (gap > 25 ms) ${dropped} = ${((100 * dropped) / Math.max(1, p.gaps.length)).toFixed(2)}%, art view ${p.aw}x${p.ah}, look memory ${p.mb.toFixed(2)} MiB (the driver's count)`);
+    /** r4: each setup stage in its own frame, in order; then a walk over Test's pinch range (floorS at the board's backing px per CSS px: 44 CSS px a cell, board.ts MIN_CELL_CSS, up to 6 x that; one level every 2 frames, as Test's pinch allows) reallocates nothing. */
+    const st = await page.evaluate(() => window.__sun.stages.filter((x, i, a) => i === 0 || x.name !== a[i - 1].name)), order = ["context", "vs", "fs", "link", "check", "alloc", "warm", "graded"], frames = st.map((x) => x.frame);
+    check(`10 setup one stage per frame @${width}`, JSON.stringify(st.map((x) => x.name)) === JSON.stringify(order) && frames.every((f, i) => i === 0 || f > frames[i - 1]), st.map((x) => `${x.name} f${x.frame}`).join(", "));
+    const z = await page.evaluate(async () => {
+      const b = document.querySelector("#board"), c = window.__cam, s = window.__sun, kx = b.width / b.getBoundingClientRect().width, cell = window.__play.cell, lo = Math.max(1, Math.ceil((44 * kx) / Math.min(cell.w, cell.h))), a0 = s.allocs, w0 = window.__sunGl.canvas.width, h0 = window.__sunGl.canvas.height, s0 = c.s, cb0 = s.cb.length;
+      const wait = () => new Promise((ok) => requestAnimationFrame(() => ok()));
+      const hi = Math.max(lo, Math.ceil(6 * kx)), walk = [];
+      for (let k = hi; k >= lo; k -= 1) walk.push(k);
+      for (let k = lo + 1; k <= hi; k += 1) walk.push(k);
+      for (const k of walk) { c.s = k; window.__driver.touch(); await wait(); await wait(); }
+      c.s = s0; window.__driver.touch(); await wait();
+      return { lo, hi, steps: walk.length, allocs: s.allocs - a0, resized: window.__sunGl.canvas.width !== w0 || window.__sunGl.canvas.height !== h0, cap: `${w0}x${h0}`, cb: s.cb.slice(cb0), mb: window.__driver.sun.bytes / 2 ** 20 };
+    });
+    check(`11 a zoom walk reallocates nothing @${width}`, z.allocs === 0 && !z.resized, `s ${z.hi} down to ${z.lo} and back (${z.steps} steps): texStorage2D ${z.allocs}, GL canvas ${z.cap} ${z.resized ? "resized" : "unchanged"}, look memory ${z.mb.toFixed(2)} MiB`);
+    console.log(`PROXY @${width} zoom walk (proxy only): frame (rAF callback) p95 ${p95(z.cb).toFixed(2)} ms, max ${Math.max(...z.cb).toFixed(2)} ms over ${z.cb.length} frames`);
     check(`7 quiet, no fallback said @${width}`, errs.length === 0 && ext.length === 0 && warns.length === 0, errs.concat(ext, warns).join(" | ") || "ok");
     await ctx.close();
     if (width !== 390) continue;
