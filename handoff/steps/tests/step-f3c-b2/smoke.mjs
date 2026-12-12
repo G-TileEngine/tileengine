@@ -1,8 +1,9 @@
-// Step F3c-b2 r4 Test smoke (kit, not counted). PLAYWRIGHT_CORE=<dir> CHROME=<bin> node handoff/steps/tests/step-f3c-b2/smoke.mjs <repo> <port> [shot dir]
+// Step F3c-b2 r5 Test smoke (kit, not counted). PLAYWRIGHT_CORE=<dir> CHROME=<bin> node handoff/steps/tests/step-f3c-b2/smoke.mjs <repo> <port> [shot dir]
 // Builds the maker, makes a fresh demo project, taps Test at 390x844 and 360x800 (dpr 3), and checks the sunny look on the real board, now one WebGL2 pass: no per-frame read-back of the art view (no getImageData, putImageData or readPixels once Test runs),
 // held frames reuse the graded image, F3c-a's shadows still draw, the GL output equals the JS reference (sun.ts sunTables + sunApply on the uploaded art and mask) with 0 px off by more than 2 at the smoke zoom and at s 1 (the largest art view),
 // the HUD is byte-identical with the look on and off, the run is quiet and says no fallback. At 390 it also checks the fallback: WebGL2 denied draws Test ungraded and says "sunny look ungraded: no WebGL2" once; a lost context (WEBGL_lose_context) draws ungraded and says "context lost" once, and restoreContext grades again.
-// r4: setup runs one stage per frame (context, vs, fs, link, the wait, check, alloc, warm-up), each in its own rAF frame, and a walk over Test's whole pinch range reallocates nothing on the GPU (no texStorage2D, no GL canvas resize) once set up.
+// r4: a walk over Test's whole pinch range reallocates nothing on the GPU (no texStorage2D, no GL canvas resize) once set up. r5: setup runs one stage per rAF frame (context, vs, fs, link, the wait on the link's fence, check, alloc, warm-up, the settle on its fence), each in a frame where the driver draws nothing,
+// so the board never changes while it runs (V1), with each stage frame's cost printed; no 2D canvas is resized over the zoom walk (N1: the art canvas stays at the GL capacity); Back to maker then Test again (open 2) makes no GL context, shader, link or texture, and every drawn frame is graded.
 // Saves the Test shot, 4x crops of the sky band and glow corner and of the vignette corner, a 4x crop of a unit mid-walk and the look on/off shots; prints a PROXY line (headless desktop, proxy only) with the look's CPU-side cost split (upload, GL draw, composite).
 import { createServer } from "node:http"; import { createRequire } from "node:module"; import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"; import { tmpdir } from "node:os"; import { extname, join, normalize, resolve, sep } from "node:path"; import { pathToFileURL } from "node:url";
 const PW = process.env.PLAYWRIGHT_CORE ?? "playwright-core", req = createRequire(PW.endsWith("/") ? PW : `${PW}/`), { chromium } = req(PW.endsWith("/") ? `${PW}index.js` : `${PW}/index.js`);
@@ -20,22 +21,25 @@ const { sunTables, sunApply } = await import(pathToFileURL(join(root, "src/runti
 /** Counts read-backs on 2D contexts and GL, times the look's upload / draw / composite per rAF frame, captures one checked pass (art, mask, GL output) on request, counts multiply draws, and can drop the composite (the look off: the art view stays ungraded). */
 const WRAP = () => {
   const O = OffscreenCanvasRenderingContext2D.prototype, H = CanvasRenderingContext2D.prototype, P = WebGL2RenderingContext.prototype, raf = window.requestAnimationFrame.bind(window), gls = new WeakSet();
-  const s = (window.__sun = { gets: 0, puts: 0, reads: 0, mul: 0, cb: [], gaps: [], last: 0, up: [], draw: [], comp: [], cur: { up: 0, draw: 0, comp: 0 }, want: 0, got: [], cap: {}, frame: 0, stages: [], allocs: 0, vp: 0 });
+  const s = (window.__sun = { gets: 0, puts: 0, reads: 0, mul: 0, cb: [], gaps: [], last: 0, up: [], draw: [], comp: [], cur: { up: 0, draw: 0, comp: 0 }, want: 0, got: [], cap: {}, frame: 0, stages: [], allocs: 0, vp: 0, drew: [], n: { ctx: 0, compile: 0, link: 0 }, sized: 0 });
+  /** r5 (N1): counts 2D OffscreenCanvas resizes (a width or height set to a new value). */
+  for (const k of ["width", "height"]) { const d = Object.getOwnPropertyDescriptor(OffscreenCanvas.prototype, k); Object.defineProperty(OffscreenCanvas.prototype, k, { ...d, set(v) { if (!gls.has(this) && d.get.call(this) !== v) s.sized += 1; d.set.call(this, v); } }); }
   /** r4: the setup stage a GL call belongs to, with the rAF frame it ran in (until the first graded pass). */
   const stage = (name) => { if (s.stages.at(-1)?.name !== "graded") s.stages.push({ name, frame: s.frame }); };
   const wrap = (proto, name, fn) => { const f = proto[name]; proto[name] = function (...a) { return fn.call(this, () => f.apply(this, a), a); }; };
   const time = (k, call) => { const t0 = performance.now(), r = call(); s.cur[k] += performance.now() - t0; return r; };
-  for (const C of [OffscreenCanvas, HTMLCanvasElement]) wrap(C.prototype, "getContext", function (call, a) { if (a[0] !== "webgl2") return call(); if (window.__noGl === true) return null; gls.add(this); stage("context"); window.__sunGl = call(); return window.__sunGl; });
+  for (const C of [OffscreenCanvas, HTMLCanvasElement]) wrap(C.prototype, "getContext", function (call, a) { if (a[0] !== "webgl2") return call(); if (window.__noGl === true) return null; gls.add(this); s.n.ctx += 1; stage("context"); window.__sunGl = call(); return window.__sunGl; });
   for (const X of [O, H]) { wrap(X, "getImageData", (call) => { s.gets += 1; return call(); }); wrap(X, "putImageData", (call) => { s.puts += 1; return call(); }); wrap(X, "drawImage", function (call, a) { if (this.globalCompositeOperation === "multiply") s.mul += 1; if (!gls.has(a[0])) return call(); if (window.__lookOff === true) return undefined; return time("comp", call); }); }
   wrap(P, "readPixels", (call) => { s.reads += 1; return call(); });
-  wrap(P, "compileShader", (call) => { stage(s.stages.some((x) => x.name === "vs") ? "fs" : "vs"); return call(); });
-  wrap(P, "linkProgram", (call) => { stage("link"); return call(); });
+  wrap(P, "compileShader", (call) => { s.n.compile += 1; stage(s.stages.some((x) => x.name === "vs") ? "fs" : "vs"); return call(); });
+  wrap(P, "linkProgram", (call) => { s.n.link += 1; stage("link"); return call(); });
   wrap(P, "getProgramParameter", function (call, a) { if (a[1] === this.LINK_STATUS) stage("check"); return call(); });
+  wrap(P, "getSyncParameter", (call) => { stage(s.stages.some((x) => x.name === "warm") ? "settle" : "wait"); return call(); });
   wrap(P, "texStorage2D", (call) => { s.allocs += 1; stage("alloc"); return call(); });
   wrap(P, "viewport", (call, a) => { s.vp = a[2] * a[3]; return call(); });
-  wrap(P, "texSubImage2D", function (call, a) { if (s.want > 0 && a.length === 7) { const c = a[6], g = c.getContext("2d"), n = s.gets; s.cap = { w: c.width, h: c.height, art: Array.from(g.getImageData(0, 0, c.width, c.height).data) }; s.gets = n; } if (s.want > 0 && a.length === 9) s.cap.mask = Array.from(a[8]); return time("up", call); });
+  wrap(P, "texSubImage2D", function (call, a) { if (s.want > 0 && !(a[8] instanceof Uint8Array)) { const g = a[8].getContext("2d"), n = s.gets; s.cap = { w: a[4], h: a[5], art: Array.from(g.getImageData(0, 0, a[4], a[5]).data) }; s.gets = n; } if (s.want > 0 && a[8] instanceof Uint8Array) s.cap.mask = Array.from(a[8]); return time("up", call); });
   wrap(P, "drawArrays", function (call) { stage(s.vp === 1 ? "warm" : "graded"); const r = time("draw", call); if (s.want > 0 && s.cap.mask !== undefined) { const out = new Uint8Array(s.cap.w * s.cap.h * 4), n = s.reads; this.readPixels(0, 0, s.cap.w, s.cap.h, this.RGBA, this.UNSIGNED_BYTE, out); s.reads = n; s.got.push({ ...s.cap, out: Array.from(out) }); s.cap = {}; s.want -= 1; } return r; });
-  window.requestAnimationFrame = (cb) => raf((t) => { s.frame += 1; if (s.last > 0) s.gaps.push(t - s.last); s.last = t; s.cur = { up: 0, draw: 0, comp: 0 }; const t0 = performance.now(); cb(t); s.cb.push(performance.now() - t0); if (s.cur.up + s.cur.draw + s.cur.comp > 0) { s.up.push(s.cur.up); s.draw.push(s.cur.draw); s.comp.push(s.cur.comp); } });
+  window.requestAnimationFrame = (cb) => raf((t) => { s.frame += 1; if (s.last > 0) s.gaps.push(t - s.last); s.last = t; s.cur = { up: 0, draw: 0, comp: 0 }; const t0 = performance.now(), d0 = window.__driver?.stats.draws; cb(t); const ms = performance.now() - t0; s.cb.push(ms); for (const x of s.stages) if (x.frame === s.frame) Object.assign(x, { ms, cur: { ...s.cur } }); if (s.stages.at(-1)?.name !== "graded" && window.__driver?.stats.draws !== d0) s.drew.push(s.frame); if (s.cur.up + s.cur.draw + s.cur.comp > 0) { s.up.push(s.cur.up); s.draw.push(s.cur.draw); s.comp.push(s.cur.comp); } });
 };
 const p95 = (xs) => { const a = [...xs].sort((x, y) => x - y); return a.length === 0 ? 0 : a[Math.min(a.length - 1, Math.floor(a.length * 0.95))]; };
 const open = async (width, height, init = {}) => {
@@ -46,7 +50,8 @@ const open = async (width, height, init = {}) => {
   await page.goto(`${origin}/maker/`, { waitUntil: "load" });
   await press(page, "New project"); await press(page, "Continue"); await press(page, "Create"); await page.waitForSelector(".toolbar");
   await press(page, "Test");
-  await page.waitForFunction(() => location.search.includes("project=") && window.__play !== undefined && window.__driver.stats.draws > 0, null, { timeout: 20000 });
+  /** r5: the checks start once the look is set up (its stages run in frames that draw nothing, so this takes about a second); check 10 times the setup itself. */
+  await page.waitForFunction(() => location.search.includes("project=") && window.__play !== undefined && window.__driver.stats.draws > 0 && (window.__noGl === true || window.__sun.stages.some((x) => x.name === "graded")), null, { timeout: 20000 });
   await page.evaluate(() => { window.__hud?.hideBanner(); window.__play.followId = null; const c = document.querySelector("#board"); Object.assign(window.__cam, { x: 0, y: 0, follow: null, s: Math.max(1, Math.floor(Math.min(c.width / 160, c.height / 112))) }); window.__driver.touch(); });
   await page.waitForTimeout(800);
   return { ctx, page, errs, ext, warns };
@@ -67,9 +72,19 @@ try {
     const [k1, g1, p1] = await page.evaluate(() => [window.__driver.sun.skips, window.__sun.gets + window.__sun.puts + window.__sun.reads, window.__driver.sun.passes]);
     await page.waitForTimeout(1000);
     const a = await page.evaluate(() => ({ s: window.__cam.s, passes: window.__driver.sun.passes, skips: window.__driver.sun.skips, back: window.__sun.gets + window.__sun.puts + window.__sun.reads, mul: window.__sun.mul, draws: window.__driver.stats.draws, w: document.querySelector("#board").width, h: document.querySelector("#board").height, bytes: window.__driver.sun.bytes }));
-    /** QA must-fix 3: Test draws nothing while the view holds, so forced redraws (touch) of the held frame must reuse the graded image. */
-    const k2 = await page.evaluate(async () => { for (let i = 0; i < 5; i += 1) { window.__driver.touch(); await new Promise((ok) => setTimeout(ok, 50)); } return window.__driver.sun.skips; });
-    check(`1 look on the GPU, held frames reuse it @${width}`, p1 > 0 && a.passes <= a.draws && k2 >= a.skips + 3, `GL passes ${a.passes} in ${a.draws} drawn frames (${p1} before a 1 s hold), held frames reusing the graded image ${k1} -> ${a.skips} over the hold, then ${k2} after 5 forced redraws (at least 3 must reuse it; the first may regrade when an idle animation stepped), board ${a.w}x${a.h} s ${a.s}, look memory ${(a.bytes / 2 ** 20).toFixed(2)} MiB (VIEW_B 14 B per art px)`);
+    /** QA must-fix 3: Test draws nothing while the view holds, so forced redraws (touch) of the held frame must reuse the graded image. r5b (QA R1): the demo board's idle animations step about 12 times a second, so the play clock is held (paused) across the forced redraws; one settling redraw first brings the graded image to the held time, then all 5 must reuse it. */
+    const held = await page.evaluate(async () => {
+      const d = window.__driver, c = window.__play.world.clock, wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), wasPaused = c.paused;
+      c.pause();
+      d.touch();
+      await wait(60);
+      const k0 = d.sun.skips, p0 = d.sun.passes, n0 = c.now(), per = [];
+      for (let i = 0; i < 5; i += 1) { d.touch(); await wait(50); per.push(`${d.sun.skips - k0}/${d.sun.passes - p0}`); }
+      const out = { reused: d.sun.skips - k0, passes: d.sun.passes - p0, moved: c.now() - n0, paused: c.paused, per: per.join(" ") };
+      if (!wasPaused) c.resume();
+      return out;
+    });
+    check(`1 look on the GPU, held frames reuse it @${width}`, p1 > 0 && a.passes <= a.draws && held.reused === 5 && held.passes === 0 && held.moved === 0 && held.paused, `GL passes ${a.passes} in ${a.draws} drawn frames (${p1} before a 1 s hold), held frames reusing the graded image ${k1} -> ${a.skips} over the hold; with the play clock held, ${held.reused} of 5 forced redraws reused it and ${held.passes} graded (all 5 must reuse it; reused/graded after each: ${held.per}), clock moved ${held.moved} ms; board ${a.w}x${a.h} s ${a.s}, look memory ${(a.bytes / 2 ** 20).toFixed(2)} MiB (VIEW_B 1 B + ART_B 4 B per art px, CAP_B 9 B per capacity px)`);
     check(`2 F3c-a shadows still draw @${width}`, a.mul >= 6, `${a.mul} multiply draws on the art view`);
     if (SHOTS !== "") writeFileSync(join(SHOTS, `${width}-test.png`), await page.screenshot({ scale: "device" }));
     /** 4x crops of the view, straight from the board: the top-left 4 x 3 tiles (sky band and glow) and the bottom-right 4 x 3 tiles (the vignette corner). */
@@ -133,20 +148,29 @@ try {
     const dropped = p.gaps.filter((g) => g > 25).length, f2 = (x) => p95(x).toFixed(2);
     console.log(`PROXY @${width} (headless desktop, SwiftShader GL, proxy only, panning): ${p.gaps.length} frames in 4 s, frame (rAF callback) p95 ${f2(p.cb)} ms, look CPU side p95: upload ${f2(p.up)}, GL draw ${f2(p.draw)}, composite ${f2(p.comp)} ms over ${p.up.length} graded frames, gap p95 ${f2(p.gaps)} ms, dropped (gap > 25 ms) ${dropped} = ${((100 * dropped) / Math.max(1, p.gaps.length)).toFixed(2)}%, art view ${p.aw}x${p.ah}, look memory ${p.mb.toFixed(2)} MiB (the driver's count)`);
     /** r4: each setup stage in its own frame, in order; then a walk over Test's pinch range (floorS at the board's backing px per CSS px: 44 CSS px a cell, board.ts MIN_CELL_CSS, up to 6 x that; one level every 2 frames, as Test's pinch allows) reallocates nothing. */
-    const st = await page.evaluate(() => window.__sun.stages.filter((x, i, a) => i === 0 || x.name !== a[i - 1].name)), order = ["context", "vs", "fs", "link", "check", "alloc", "warm", "graded"], frames = st.map((x) => x.frame);
-    check(`10 setup one stage per frame @${width}`, JSON.stringify(st.map((x) => x.name)) === JSON.stringify(order) && frames.every((f, i) => i === 0 || f > frames[i - 1]), st.map((x) => `${x.name} f${x.frame}`).join(", "));
+    const [st, drew] = await page.evaluate(() => [window.__sun.stages.filter((x, i, a) => i === 0 || x.name !== a[i - 1].name), window.__sun.drew]), order = ["context", "vs", "fs", "link", "wait", "check", "alloc", "warm", "settle", "graded"], frames = st.map((x) => x.frame);
+    check(`10 setup one stage per frame, none in a drawn frame @${width}`, JSON.stringify(st.map((x) => x.name)) === JSON.stringify(order) && frames.every((f, i) => i === 0 || f > frames[i - 1]) && st.every((x) => x.name === "graded" || !drew.includes(x.frame)), `${st.map((x) => `${x.name} f${x.frame} ${(x.ms ?? 0).toFixed(1)} ms`).join(", ")}; drawn setup frames f${drew.join(", f")}`);
+    console.log(`PROXY @${width} setup (proxy only, frame ms per stage): ${st.filter((x) => x.name !== "graded").map((x) => `${x.name} ${(x.ms ?? 0).toFixed(1)}`).join(", ")}; first graded frame ${(st.at(-1)?.ms ?? 0).toFixed(1)} ms (upload ${(st.at(-1)?.cur?.up ?? 0).toFixed(1)}, GL draw ${(st.at(-1)?.cur?.draw ?? 0).toFixed(1)}, composite ${(st.at(-1)?.cur?.comp ?? 0).toFixed(1)}); worst non-context ${Math.max(...st.filter((x) => x.name !== "graded" && x.name !== "context").map((x) => x.ms ?? 0)).toFixed(1)} ms`);
     const z = await page.evaluate(async () => {
-      const b = document.querySelector("#board"), c = window.__cam, s = window.__sun, kx = b.width / b.getBoundingClientRect().width, cell = window.__play.cell, lo = Math.max(1, Math.ceil((44 * kx) / Math.min(cell.w, cell.h))), a0 = s.allocs, w0 = window.__sunGl.canvas.width, h0 = window.__sunGl.canvas.height, s0 = c.s, cb0 = s.cb.length;
+      const b = document.querySelector("#board"), c = window.__cam, s = window.__sun, kx = b.width / b.getBoundingClientRect().width, cell = window.__play.cell, lo = Math.max(1, Math.ceil((44 * kx) / Math.min(cell.w, cell.h))), a0 = s.allocs, w0 = window.__sunGl.canvas.width, h0 = window.__sunGl.canvas.height, s0 = c.s, cb0 = s.cb.length, z0 = s.sized;
       const wait = () => new Promise((ok) => requestAnimationFrame(() => ok()));
       const hi = Math.max(lo, Math.ceil(6 * kx)), walk = [];
       for (let k = hi; k >= lo; k -= 1) walk.push(k);
       for (let k = lo + 1; k <= hi; k += 1) walk.push(k);
       for (const k of walk) { c.s = k; window.__driver.touch(); await wait(); await wait(); }
       c.s = s0; window.__driver.touch(); await wait();
-      return { lo, hi, steps: walk.length, allocs: s.allocs - a0, resized: window.__sunGl.canvas.width !== w0 || window.__sunGl.canvas.height !== h0, cap: `${w0}x${h0}`, cb: s.cb.slice(cb0), mb: window.__driver.sun.bytes / 2 ** 20 };
+      return { lo, hi, steps: walk.length, sized: s.sized - z0, allocs: s.allocs - a0, resized: window.__sunGl.canvas.width !== w0 || window.__sunGl.canvas.height !== h0, cap: `${w0}x${h0}`, cb: s.cb.slice(cb0), mb: window.__driver.sun.bytes / 2 ** 20 };
     });
-    check(`11 a zoom walk reallocates nothing @${width}`, z.allocs === 0 && !z.resized, `s ${z.hi} down to ${z.lo} and back (${z.steps} steps): texStorage2D ${z.allocs}, GL canvas ${z.cap} ${z.resized ? "resized" : "unchanged"}, look memory ${z.mb.toFixed(2)} MiB`);
+    check(`11 a zoom walk reallocates nothing @${width}`, z.allocs === 0 && !z.resized && z.sized === 0, `s ${z.hi} down to ${z.lo} and back (${z.steps} steps): texStorage2D ${z.allocs}, GL canvas ${z.cap} ${z.resized ? "resized" : "unchanged"}, 2D canvas resizes ${z.sized}, look memory ${z.mb.toFixed(2)} MiB`);
     console.log(`PROXY @${width} zoom walk (proxy only): frame (rAF callback) p95 ${p95(z.cb).toFixed(2)} ms, max ${Math.max(...z.cb).toFixed(2)} ms over ${z.cb.length} frames`);
+    /** r5 (EA ruling 1): the one look outlives Test; the next open in the same page sets nothing up and grades every drawn frame. */
+    const n0 = await page.evaluate(() => ({ ...window.__sun.n, allocs: window.__sun.allocs }));
+    await page.evaluate(() => { window.__old = window.__driver; });
+    await press(page, "Back to maker"); await page.waitForSelector(".toolbar"); await press(page, "Test");
+    await page.waitForFunction(() => window.__driver !== window.__old && window.__driver?.stats.draws > 0, null, { timeout: 20000 }).catch(() => undefined);
+    await page.waitForTimeout(800);
+    const o2 = await page.evaluate(() => ({ ...window.__sun.n, allocs: window.__sun.allocs, draws: window.__driver.stats.draws, passes: window.__driver.sun.passes, skips: window.__driver.sun.skips }));
+    check(`12 Test open 2: setup 0, every drawn frame graded @${width}`, o2.ctx === n0.ctx && o2.compile === n0.compile && o2.link === n0.link && o2.allocs === n0.allocs && o2.draws > 0 && o2.passes > 0 && o2.passes + o2.skips === o2.draws, `contexts ${n0.ctx} -> ${o2.ctx}, shaders ${n0.compile} -> ${o2.compile}, links ${n0.link} -> ${o2.link}, texStorage2D ${n0.allocs} -> ${o2.allocs}; open 2 drew ${o2.draws} frames: ${o2.passes} GL passes + ${o2.skips} reused`);
     check(`7 quiet, no fallback said @${width}`, errs.length === 0 && ext.length === 0 && warns.length === 0, errs.concat(ext, warns).join(" | ") || "ok");
     await ctx.close();
     if (width !== 390) continue;
