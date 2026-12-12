@@ -1,24 +1,22 @@
 import { BAYER, BAYER_N, GLOW, QUANT, SHAFT, SKY, VIGNETTE, WASH } from "../render/index.js";
 /** F3c-b2 (EA rulings 10 and 11 Dec): the look's per-pixel pass on the GPU, no read-back. One WebGL2 draw grades the composed art view with sun.ts's r6b chain (sunTables then sunApply, the JS reference the U4 gate checks) in a fragment shader at highp.
- * r4 (phone tables r3): the GL canvas and both textures are made once at a capacity (Law 13: the view at the host's pinch floor, rounded up to `capStep`) and only grow; each frame draws a w x h sub-rect (viewport, texSubImage2D), so a zoom step reallocates nothing. */
-export const SUN_GL = { context: "webgl2", attrs: { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false }, highpBits: 23, capStep: 64, linkWaitFrames: 8 }         ;
+ * r4 (phone tables r3): the GL canvas and both textures are made once at a capacity (Law 13: the view at the host's pinch floor, rounded up to `capStep`) and only grow; each frame draws a w x h sub-rect (viewport, texSubImage2D), so a zoom step reallocates nothing. r5 (phone tables r4): one look per realm, kept across Test opens, so only the first open sets it up; setup stages run only in frames that draw nothing. */
+export const SUN_GL = { context: "webgl2", attrs: { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false }, highpBits: 23, capStep: 64, linkWaitFrames: 30 }         ;
 /** Named fallback: no WebGL2, no fragment highp (mediump cannot hold the U4 gate), a failed compile or link, or a lost context draw the frame ungraded, said once, until the context is restored. */
 export const SUN_GL_FALLBACK = "ungraded";
-/** r4 setup (CoS for the CEO, 11 Dec: one-time setup accepted, no frame over the 8 ms backstop): one stage per drawn frame, the plain picture until the last. "wait" holds `linkWaitFrames` frames (or until KHR_parallel_shader_compile says done) so the GPU process finishes the link before it is asked; "warm" is a 1 px draw so a driver that compiles at first draw does it here. */
-export const SUN_STAGES = ["context", "vs", "fs", "link", "wait", "check", "alloc", "warm"]         ;
+/** Setup (CoS 11 Dec: the one context hitch at the first Test open accepted, no other frame over the 8 ms backstop): one stage per frame that draws nothing (the driver's call), the plain picture until the last. "wait" holds at most `linkWaitFrames` such frames (fewer once the link's fence signals or KHR_parallel_shader_compile says done) so the GPU process finishes the link before it is asked; "warm" is a 1 px draw so a driver that compiles at first draw does it here, and "settle" holds (as "wait") until the GPU has done it, so the first graded frame waits on nothing. */
+export const SUN_STAGES = ["context", "vs", "fs", "link", "wait", "check", "alloc", "warm", "settle"]         ;
 const PARALLEL = { ext: "KHR_parallel_shader_compile", done: 0x91b1 }         , NO_BITS = 0, WARM_PX = 1;
                   
-                                                                                                                                                                                                                                                                                                                                                                       
+                                                                                                                                                                                                                                                                                                                                                                                                                                   
                                             
-                                                                                                                                                                   
-                                                                                                                                                                        
-                                                                                                                                                                                                                                                 
-                                                                                                                                                                                                                                                                                                 
+                                                                                                                                                                                                                                                                                                                                                                                                                                     
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 
                                                                                                                                                                                                        
   
                                                                                                                                                                                                                             
-/** `ready(cw, ch)` runs at most one setup stage (sized for a cw x ch view); `apply`, only in a frame where `ready` said true, grades `art` and draws it 1:1 onto `back` (the graded w x h sits at the GL canvas's bottom-left); `cap` is that canvas's size and how often it was made. */
-                                                                                                                                                                                                                                                                                                                                                                                                    
+/** `ready(view)` runs at most one setup stage (sized for that art view, one px past each edge) and says whether the look can grade; `apply`, only in a frame where `ready` said true, grades the top-left w x h of `art` and draws it 1:1 onto `back` (the graded w x h sits at the GL canvas's bottom-left); `cap` is that canvas's size and how often it was made. */
+                                                                                                                                                                                                                                                                                                                                                                                                                                    
 const f = (n        )         => (Number.isInteger(n) ? `${n}.0` : `${n}`), v3 = (a                   )         => `vec3(${a.map(f).join(", ")})`, [DA, DB] = SHAFT.dir;
 /** The JS reference rounds the shaft field up in float64, so a far-tail field still lights Bayer cell 0 until the product rounds to 0 below 2^-1075; float32 underflows first, so the shader keeps that tail by its log. */
 const F64_ZERO_LN = -1075 * Math.LN2;
@@ -27,10 +25,8 @@ export const SUN_VS = "#version 300 es\nvoid main() { gl_Position = vec4(vec2(gl
 export const SUN_FS = `#version 300 es
 precision highp float;
 precision highp int;
-uniform sampler2D art;
-uniform sampler2D top;
-uniform vec2 tile;
-uniform vec2 view;
+uniform sampler2D art, top;
+uniform vec2 tile, view;
 uniform int sky;
 out vec4 colour;
 const float Q = ${f(QUANT)};
@@ -57,12 +53,20 @@ void main() {
   vec3 c = floor(texelFetch(art, ivec2(i, j), 0).rgb * 255.0 + 0.5) * mo.x + mo.yzw;
   colour = vec4(clamp(vec3(rint(c.r), rint(c.g), rint(c.b)), 0.0, 255.0) / 255.0, 1.0);
 }`;
-/** One GL pass on `canvas`. `warn` hears the first fallback only; `wake` asks for a redraw when a restored context can grade again. */
-export function sunGl(canvas          , warn                           , wake            )        {
-  let gl            = null, stage = 0, dead = false, waited = 0, prog             = null, said = false;
+                                               
+/** EA r5 ruling 1 (Law 13): at most one look per realm, keyed by the host's canvas maker and dropped only with it; a later Test open takes it over (its own warn) and pays no setup. */
+const looks = new WeakMap                                   ();
+export function sunGl(key        , make                , warn             )        {
+  const was = looks.get(key), ear = was === undefined ? { warn } : Object.assign(was.ear, { warn }), look = was?.look ?? lookOn(make(), ear);
+  return (looks.set(key, { look, ear }), look);
+}
+/** One GL pass on `canvas`. `ear.warn` hears the first fallback only; a restored context sets up again, stage by stage, like the first. */
+function lookOn(canvas          , ear     )        {
+  let gl            = null, stage = 0, dead = false, waited = 0, prog             = null, said = false, fence             = null;
   const cap = { w: 0, h: 0, allocs: 0 }, at                                              = { tile: null, view: null, sky: null };
-  const fail = (why        )          => ((dead = true), said || warn(`sunny look ${SUN_GL_FALLBACK}: ${why}`), (said = true), false);
-  /** One shader compiled and attached to the program (made with the first). */
+  /** r5: a fence after the link and after the warm-up, polled once a frame (never waited on), says the GPU has done that work. */
+  const signalled = (g    )          => fence !== null && g.getSyncParameter(fence, g.SYNC_STATUS) === g.SIGNALED;
+  const fail = (why        )          => ((dead = true), said || ear.warn(`sunny look ${SUN_GL_FALLBACK}: ${why}`), (said = true), false);
   const attach = (g    , type        , src        )          => {
     const s = g.createShader(type);
     prog ??= g.createProgram();
@@ -89,29 +93,29 @@ export function sunGl(canvas          , warn                           , wake   
     (g) => ((g.getShaderPrecisionFormat(g.FRAGMENT_SHADER, g.HIGH_FLOAT)?.precision ?? NO_BITS) < SUN_GL.highpBits ? fail("no highp float") : (g.getExtension(PARALLEL.ext), true)),
     (g) => attach(g, g.VERTEX_SHADER, SUN_VS),
     (g) => attach(g, g.FRAGMENT_SHADER, SUN_FS),
-    (g) => prog !== null && (g.linkProgram(prog), true),
-    (g) => (g.getExtension(PARALLEL.ext) === null ? (waited += 1) >= SUN_GL.linkWaitFrames : prog !== null && g.getProgramParameter(prog, PARALLEL.done) === true),
+    (g) => prog !== null && (g.linkProgram(prog), (fence = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0)), true),
+    (g) => (waited += 1) >= SUN_GL.linkWaitFrames || signalled(g) || (g.getExtension(PARALLEL.ext) !== null && prog !== null && g.getProgramParameter(prog, PARALLEL.done) === true),
     (g) => {
       if (prog === null || g.getProgramParameter(prog, g.LINK_STATUS) !== true) return fail("shader link");
       g.useProgram(prog);
       for (const [unit, name] of ["art", "top"].entries()) g.uniform1i(g.getUniformLocation(prog, name), unit);
-      g.pixelStorei(g.UNPACK_ALIGNMENT, 1);
-      g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL, g.NONE);
+      for (const [k, v] of [[g.UNPACK_ALIGNMENT, 1], [g.UNPACK_COLORSPACE_CONVERSION_WEBGL, g.NONE]]         ) g.pixelStorei(k, v);
       for (const name of ["tile", "view", "sky"]         ) at[name] = g.getUniformLocation(prog, name);
       return true;
     },
     (g, cw, ch) => (alloc(g, cw, ch), true),
-    (g) => (g.viewport(0, 0, WARM_PX, WARM_PX), g.drawArrays(g.TRIANGLES, 0, 3), g.flush(), true),
+    (g) => (g.viewport(0, 0, WARM_PX, WARM_PX), g.drawArrays(g.TRIANGLES, 0, 3), (fence = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0)), g.flush(), (waited = 0), true),
+    (g) => (waited += 1) >= SUN_GL.linkWaitFrames || signalled(g),
   ];
   canvas.addEventListener?.("webglcontextlost", (e) => (e?.preventDefault(), fail("context lost")));
-  canvas.addEventListener?.("webglcontextrestored", () => (([gl, stage, dead, waited, prog, cap.w, cap.h] = [null, 0, false, 0, null, 0, 0]), wake()));
-  const ready = (cw        , ch        )          => {
+  canvas.addEventListener?.("webglcontextrestored", () => (([gl, stage, dead, waited, prog, cap.w, cap.h] = [null, 0, false, 0, null, 0, 0])));
+  const ready = (view                                                  )          => {
     if (dead || gl?.isContextLost() === true) return false;
     if (stage === steps.length) return true;
     gl ??= canvas.getContext(SUN_GL.context, SUN_GL.attrs);
     if (gl === null) return fail("no WebGL2");
-    stage += steps[stage]?.(gl, cw, ch) === true && !dead ? 1 : 0;
-    return false;
+    stage += steps[stage]?.(gl, view.artW + 1, view.artH + 1) === true && !dead ? 1 : 0;
+    return stage === steps.length;
   };
   return {
     ready, cap,
@@ -121,7 +125,7 @@ export function sunGl(canvas          , warn                           , wake   
       alloc(g, w, h);
       g.viewport(0, 0, w, h);
       g.activeTexture(g.TEXTURE0);
-      g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, g.RGBA, g.UNSIGNED_BYTE, art);
+      g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, art);
       g.activeTexture(g.TEXTURE0 + 1);
       g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, w, h, g.RED, g.UNSIGNED_BYTE, top);
       g.uniform2f(at.tile, tileW, tileH);

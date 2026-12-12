@@ -1,5 +1,5 @@
 {
-  "commit": "f4c15bab80754cd53820158621fc074ad8471317",
+  "commit": "15d6ab9cb48f81c29726624d99954cb227b080df",
   "node": "24.22.3",
   "entry": "index.html",
   "files": {
@@ -87,8 +87,8 @@
     "src/rules/turns/action-budget.js": "82c585bb64ddb77e59bc241b2f4005c0652c4b57a4d23bd576f8e8a80a4af945",
     "src/rules/turns/bot-ability-priority.js": "dfe93c940555e9e4cce7dd43fb56ae4e8c9be7923dbec8722dadbada170268ea",
     "src/runtime/canvas/canvas2d.js": "6473763bf223950162175eee57a13b34fe0f3cdc0704e4d73c40f5b7f029a4a4",
-    "src/runtime/canvas/sun-gl.js": "26f3b28ed7e84b307fdce92b24560859326e120fd5db79a1d344f0f9d1085fc8",
-    "src/runtime/host/raf-driver.js": "99462834ed130d94ef362c6dace7050225eef8c5e97f802292e6e39da49a8210",
+    "src/runtime/canvas/sun-gl.js": "5d5ed7d748ea7e7deef94f98aee3699cc17829ff146f9485d16812c258996e32",
+    "src/runtime/host/raf-driver.js": "1bc43e8f4326a1efb9dd17559f0468640f6b7636b80adaa01249c4c21f01740c",
     "src/runtime/input/gestures.js": "5a2083141e12a7d8ab99ef549578f151f0b336ac2f7919aa5c5cb7eed2d91ddd",
     "src/runtime/render/bakes.js": "17e25c2cf6bad0a70d987f4fef07f0fbfaaf59197b0f5d453e421653fb4c236e",
     "src/runtime/render/camera.js": "10c3912dd643a56bfab78856e19d0a675932c2e881ffe98f642c11fa3b97a2b6",

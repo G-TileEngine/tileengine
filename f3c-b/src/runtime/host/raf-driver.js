@@ -35,9 +35,9 @@ export const SUN_DEFAULT = false;
 export const SUN_SKY = true;
 /** UX addendum (2): the band the look never touches (the in-game HUD). */
 export const HUD_BAND = "ui";
-/** The look's bytes (Law 13, reported as sun.bytes): per art px of the view, the art canvas 4 and the mask 1; per px of the GL capacity, the GL canvas 4, the art texture 4 and the mask texture 1. Nothing else is kept. */
-export const VIEW_B = 5, CAP_B = 9;
-const NO_WARN = ()       => undefined, AGAIN = Number.NEGATIVE_INFINITY;
+/** The look's bytes (Law 13, reported as sun.bytes): per art px of the view the mask 1; per px of the art canvas 4 (N1: it is drawn at the GL capacity once that is made, the view its top-left, so a zoom step resizes nothing); per px of the GL capacity, the GL canvas 4, the art texture 4 and the mask texture 1. Nothing else is kept. */
+export const VIEW_B = 1, ART_B = 4, CAP_B = 9;
+const NO_WARN = ()       => undefined;
 const LITE = { frames: 60, onMs: 25, offMs: 18, holdMs: 10_000, holdMaxMs: 300_000, gapMs: 1000 }         ;
 
 export function createDriver(o               )         {
@@ -64,32 +64,24 @@ export function createDriver(o               )         {
     ...(o.budgetBytes === undefined ? {} : { budgetBytes: o.budgetBytes }),
     ...(o.pixels === undefined ? {} : { pixels: o.pixels }),
   };
-  const backend = canvas2d(o.canvas, opts), sun = o.sun ?? SUN_DEFAULT, artC = sun ? opts.makeCanvas(1, 1) : null, artG = artC?.getContext("2d") ?? null, lookC = sun ? opts.makeCanvas(1, 1) : null, look = lookC === null ? null : sunGl(lookC                       , o.env.warn ?? NO_WARN, () => (stats.rev += 1)), art = artC === null ? null : canvas2d(artC, opts), main = o.canvas.getContext("2d");
-  const alphas = new Map                (), sunStats = { passes: 0, skips: 0, bytes: 0, allocs: 0 }, drawn = art ?? backend;
+  const backend = canvas2d(o.canvas, opts), sun = o.sun ?? SUN_DEFAULT, artC = sun ? opts.makeCanvas(1, 1) : null, artG = artC?.getContext("2d") ?? null, look = sun ? sunGl(o.env.OffscreenCanvas ?? o.env.document, () => opts.makeCanvas(1, 1)                       , o.env.warn ?? NO_WARN) : null, art = artC === null ? null : canvas2d(artC, opts), main = o.canvas.getContext("2d");
+  const alphas = new Map                (), sunStats = { passes: 0, skips: 0, bytes: 0, allocs: 0 }, drawn = art ?? backend, standing = new Set        ();
   /** UX addendum (2): the HUD band is drawn onto the art view after the look, ungraded; this pen draws without clearing the frame. */
   const hudPen           = { beginFrame: () => undefined, endFrame: () => undefined, drawImage: (...a) => art?.drawImage(...a), fillRect: (...a) => art?.fillRect(...a) };
-  /** The mask's standing set, reused every frame (cleared and refilled by sunTop; at most one frame's standing cmds). */
-  const standing = new Set        ();
   let top = new Uint8Array(0), graded = "", gradedOf                     = null;
   /** Alpha for the "on top" mask: the host's pixels, else one read of the loaded sheet, kept for at most imagesMax ids. */
   const alphaOf = (id        )                     => {
     const px = o.pixels?.(id), img = images.get(id)                                                                     , hit = alphas.get(id);
     if (px !== undefined || hit !== undefined || img?.width === undefined || img.height === undefined || art === null) return px ?? hit;
-    if (alphas.size >= max) {
-      alphas.clear();
-    }
-    const got = art.frame(id, 0, img.width, img.height);
-    if (got !== undefined) {
-      alphas.set(id, got);
-    }
-    return got;
+    const got = (alphas.size >= max ? alphas.clear() : undefined, art.frame(id, 0, img.width, img.height));
+    return got === undefined ? got : (alphas.set(id, got), got);
   };
   /** F3c-b: the frame at 1x on the art canvas (one px past each edge for the sub-art-px pan), the look on the GPU (sun-gl.ts) drawn back over it, the HUD ungraded, then one scaled draw. */
   const drawSun = (scene             , fit     , cam     , base     , view      )         => {
     const w = fit.artW + 1, h = fit.artH + 1, fit1      = { ...fit, s: 1, devW: w, devH: h, padX: 0, padY: 0 };
     const cam1      = { ...cam, devX: Math.floor(cam.devX / fit.s), devY: Math.floor(cam.devY / fit.s) }, raw = buildDrawList(scene, fit1, cam1, o.clock.now(), o.clock.stepMs), list = steadyUi(raw, cam1.devX - Math.floor(base.devX / fit.s), cam1.devY - Math.floor(base.devY / fit.s));
     if (art === null || artC === null || artG === null || main === null || look === null) return list.dueMs;
-    const setting = look.wait, most = setting ? fitView(fit.devW, fit.devH, Math.min(fit.s, o.sunFloorS?.() ?? fit.s), scene.tileW, scene.tileH) : fit, on = setting && (stats.draws === 0 || art.stats.capped) ? false : look.ready(Math.max(w, most.artW + 1), Math.max(h, most.artH + 1));
+    const on = !look.wait && look.ready(fit);
     /** QA must-fix 3: a drawn frame whose draw list, view, pan, lights, tile layers, loaded art and look state equal the last graded frame's reuses that image (no upload, no GL pass). */
     const sig = `${w}x${h}@${scene.tileW}x${scene.tileH}|${on}|${cam1.devX},${cam1.devY}|${images.size}|${JSON.stringify(view.lights ?? null)}|${JSON.stringify(list.cmds)}`;
     const world           = { ...list, cmds: list.cmds.filter((cmd) => cmd.band !== HUD_BAND) }, hud           = { cmds: list.cmds.filter((cmd) => cmd.band === HUD_BAND), dueMs: list.dueMs };
@@ -98,14 +90,11 @@ export function createDriver(o               )         {
     if (!same) {
       art.world(scene, stats.rev);
       const lights = view.lights;
-      present(art, fit1, world, clear, lights === undefined ? undefined : () => art.lights(lights, fit1, cam1));
+      present(art, { ...fit1, devW: Math.max(w, look.cap.w), devH: Math.max(h, look.cap.h) }, world, clear, lights === undefined ? undefined : () => art.lights(lights, fit1, cam1));
       top = top.length === w * h ? top : new Uint8Array(w * h);
-      if (on) {
-        sunTop(raw.stand === undefined ? world : { ...world, stand: raw.stand }, w, h, alphaOf, top, [-cam1.devX, -cam1.devY, scene.cols * scene.tileW - cam1.devX, scene.rows * scene.tileH - cam1.devY], standing);
-      }
-      const graded1 = on && look.apply(artC, artG, top, w, h, scene.tileW, scene.tileH, SUN_SKY);
+      const graded1 = on && (sunTop(raw.stand === undefined ? world : { ...world, stand: raw.stand }, w, h, alphaOf, top, [-cam1.devX, -cam1.devY, scene.cols * scene.tileW - cam1.devX, scene.rows * scene.tileH - cam1.devY], standing), look.apply(artC, artG, top, w, h, scene.tileW, scene.tileH, SUN_SKY));
       sunStats.passes += graded1 ? 1 : 0;
-      [sunStats.bytes, sunStats.allocs] = [w * h * VIEW_B + look.cap.w * look.cap.h * CAP_B, look.cap.allocs];
+      [sunStats.bytes, sunStats.allocs] = [w * h * VIEW_B + artC.width * artC.height * ART_B + look.cap.w * look.cap.h * CAP_B, look.cap.allocs];
       present(hudPen, fit1, hud, clear);
       graded = on && !graded1 ? "" : sig;
       gradedOf = scene;
@@ -113,8 +102,7 @@ export function createDriver(o               )         {
     backend.beginFrame(fit, clear);
     main.drawImage(artC, 0, 0, w, h, fit.padX - (cam.devX - cam1.devX * fit.s), fit.padY - (cam.devY - cam1.devY * fit.s), w * fit.s, h * fit.s);
     backend.endFrame();
-    /** While setup runs (one stage per frame, never in Test's first frame or a frame that used its whole build budget), draw again next frame, including the frame after the last stage. */
-    return on || !setting ? list.dueMs : AGAIN;
+    return list.dueMs;
   };
   const onVis = ()       => {
     if (o.env.document.visibilityState === "hidden") { if (handle !== 0) o.env.cancelAnimationFrame(handle); handle = 0; lastTs = null; frac = 0; return; }
@@ -147,7 +135,8 @@ export function createDriver(o               )         {
     const fit = fitView(dev.w, dev.h, view.s, current.tileW, current.tileH), base = snapCamera(view.x, view.y, fit.s);
     const cam = shakeCam(base, (view.shake?.x ?? 0) * fit.s, (view.shake?.y ?? 0) * fit.s, current.cols * current.tileW, current.rows * current.tileH, fit);
     const stamp             = { rev: stats.rev, tMs: o.clock.now(), s: fit.s, devW: fit.devW, devH: fit.devH, camDevX: cam.devX, camDevY: cam.devY };
-    if (!needsDraw(prev, due, stamp) && !(drawn.busy() && (!drawn.stats.missing || drawn.stats.capped))) return;
+    /** EA r5 rulings 1 and 2: while the look sets up, one stage runs in a frame that draws nothing (its whole budget spare, the plain picture still up; never Test's first frame or one that builds), sized for the pinch floor; the stage that finishes asks for a graded draw. */
+    if (!needsDraw(prev, due, stamp) && !(drawn.busy() && (!drawn.stats.missing || drawn.stats.capped))) return void (stats.rev += look?.wait === true && look.ready(fitView(fit.devW, fit.devH, Math.min(fit.s, o.sunFloorS?.() ?? fit.s), current.tileW, current.tileH)) ? 1 : 0);
     if (art !== null) {
       prev = stamp;
       due = drawSun(current, fit, cam, base, view);
