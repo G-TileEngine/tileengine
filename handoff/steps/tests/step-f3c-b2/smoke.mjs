@@ -1,9 +1,10 @@
-// Step F3c-b2 r5 Test smoke (kit, not counted). PLAYWRIGHT_CORE=<dir> CHROME=<bin> node handoff/steps/tests/step-f3c-b2/smoke.mjs <repo> <port> [shot dir]
+// Step F3c-b2 r6 Test smoke (kit, not counted). PLAYWRIGHT_CORE=<dir> CHROME=<bin> node handoff/steps/tests/step-f3c-b2/smoke.mjs <repo> <port> [shot dir]
 // Builds the maker, makes a fresh demo project, taps Test at 390x844 and 360x800 (dpr 3), and checks the sunny look on the real board, now one WebGL2 pass: no per-frame read-back of the art view (no getImageData, putImageData or readPixels once Test runs),
 // held frames reuse the graded image, F3c-a's shadows still draw, the GL output equals the JS reference (sun.ts sunTables + sunApply on the uploaded art and mask) with 0 px off by more than 2 at the smoke zoom and at s 1 (the largest art view),
-// the HUD is byte-identical with the look on and off, the run is quiet and says no fallback. At 390 it also checks the fallback: WebGL2 denied draws Test ungraded and says "sunny look ungraded: no WebGL2" once; a lost context (WEBGL_lose_context) draws ungraded and says "context lost" once, and restoreContext grades again.
+// the HUD is byte-identical with the look on and off, the run is quiet and says no fallback. At 390 and 360 (r6: both widths) it also checks the fallback: WebGL2 denied draws Test ungraded and says "sunny look ungraded: no WebGL2" once; a lost context (WEBGL_lose_context) draws ungraded and says "context lost" once, and restoreContext grades again.
 // r4: a walk over Test's whole pinch range reallocates nothing on the GPU (no texStorage2D, no GL canvas resize) once set up. r5: setup runs one stage per rAF frame (context, vs, fs, link, the wait on the link's fence, check, alloc, warm-up, the settle on its fence), each in a frame where the driver draws nothing,
 // so the board never changes while it runs (V1), with each stage frame's cost printed; no 2D canvas is resized over the zoom walk (N1: the art canvas stays at the GL capacity); Back to maker then Test again (open 2) makes no GL context, shader, link or texture, and every drawn frame is graded.
+// r6: the code is r5's on the new main; check 1 prints only the held-clock counts (QA r5b); checks 8 and 9 run at both widths.
 // Saves the Test shot, 4x crops of the sky band and glow corner and of the vignette corner, a 4x crop of a unit mid-walk and the look on/off shots; prints a PROXY line (headless desktop, proxy only) with the look's CPU-side cost split (upload, GL draw, composite).
 import { createServer } from "node:http"; import { createRequire } from "node:module"; import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"; import { tmpdir } from "node:os"; import { extname, join, normalize, resolve, sep } from "node:path"; import { pathToFileURL } from "node:url";
 const PW = process.env.PLAYWRIGHT_CORE ?? "playwright-core", req = createRequire(PW.endsWith("/") ? PW : `${PW}/`), { chromium } = req(PW.endsWith("/") ? `${PW}index.js` : `${PW}/index.js`);
@@ -69,7 +70,7 @@ const glCheck = async (page, s) => {
 try {
   for (const [width, height] of [[390, 844], [360, 800]]) {
     const { ctx, page, errs, ext, warns } = await open(width, height);
-    const [k1, g1, p1] = await page.evaluate(() => [window.__driver.sun.skips, window.__sun.gets + window.__sun.puts + window.__sun.reads, window.__driver.sun.passes]);
+    const [g1, p1] = await page.evaluate(() => [window.__sun.gets + window.__sun.puts + window.__sun.reads, window.__driver.sun.passes]);
     await page.waitForTimeout(1000);
     const a = await page.evaluate(() => ({ s: window.__cam.s, passes: window.__driver.sun.passes, skips: window.__driver.sun.skips, back: window.__sun.gets + window.__sun.puts + window.__sun.reads, mul: window.__sun.mul, draws: window.__driver.stats.draws, w: document.querySelector("#board").width, h: document.querySelector("#board").height, bytes: window.__driver.sun.bytes }));
     /** QA must-fix 3: Test draws nothing while the view holds, so forced redraws (touch) of the held frame must reuse the graded image. r5b (QA R1): the demo board's idle animations step about 12 times a second, so the play clock is held (paused) across the forced redraws; one settling redraw first brings the graded image to the held time, then all 5 must reuse it. */
@@ -84,7 +85,7 @@ try {
       if (!wasPaused) c.resume();
       return out;
     });
-    check(`1 look on the GPU, held frames reuse it @${width}`, p1 > 0 && a.passes <= a.draws && held.reused === 5 && held.passes === 0 && held.moved === 0 && held.paused, `GL passes ${a.passes} in ${a.draws} drawn frames (${p1} before a 1 s hold), held frames reusing the graded image ${k1} -> ${a.skips} over the hold; with the play clock held, ${held.reused} of 5 forced redraws reused it and ${held.passes} graded (all 5 must reuse it; reused/graded after each: ${held.per}), clock moved ${held.moved} ms; board ${a.w}x${a.h} s ${a.s}, look memory ${(a.bytes / 2 ** 20).toFixed(2)} MiB (VIEW_B 1 B + ART_B 4 B per art px, CAP_B 9 B per capacity px)`);
+    check(`1 look on the GPU, held frames reuse it @${width}`, p1 > 0 && a.passes <= a.draws && held.reused === 5 && held.passes === 0 && held.moved === 0 && held.paused, `GL passes ${a.passes} in ${a.draws} drawn frames (${p1} before a 1 s wait); with the play clock held, ${held.reused} of 5 forced redraws reused it and ${held.passes} graded (all 5 must reuse it; reused/graded after each: ${held.per}), clock moved ${held.moved} ms; board ${a.w}x${a.h} s ${a.s}, look memory ${(a.bytes / 2 ** 20).toFixed(2)} MiB (VIEW_B 1 B + ART_B 4 B per art px, CAP_B 9 B per capacity px)`);
     check(`2 F3c-a shadows still draw @${width}`, a.mul >= 6, `${a.mul} multiply draws on the art view`);
     if (SHOTS !== "") writeFileSync(join(SHOTS, `${width}-test.png`), await page.screenshot({ scale: "device" }));
     /** 4x crops of the view, straight from the board: the top-left 4 x 3 tiles (sky band and glow) and the bottom-right 4 x 3 tiles (the vignette corner). */
@@ -173,7 +174,6 @@ try {
     check(`12 Test open 2: setup 0, every drawn frame graded @${width}`, o2.ctx === n0.ctx && o2.compile === n0.compile && o2.link === n0.link && o2.allocs === n0.allocs && o2.draws > 0 && o2.passes > 0 && o2.passes + o2.skips === o2.draws, `contexts ${n0.ctx} -> ${o2.ctx}, shaders ${n0.compile} -> ${o2.compile}, links ${n0.link} -> ${o2.link}, texStorage2D ${n0.allocs} -> ${o2.allocs}; open 2 drew ${o2.draws} frames: ${o2.passes} GL passes + ${o2.skips} reused`);
     check(`7 quiet, no fallback said @${width}`, errs.length === 0 && ext.length === 0 && warns.length === 0, errs.concat(ext, warns).join(" | ") || "ok");
     await ctx.close();
-    if (width !== 390) continue;
     /** The named fallback in the browser: WebGL2 denied. */
     const no = await open(width, height, { __noGl: true }), n = await no.page.evaluate(() => ({ passes: window.__driver.sun.passes, draws: window.__driver.stats.draws }));
     check(`8 no WebGL2: Test draws ungraded and says so once @${width}`, n.passes === 0 && n.draws > 0 && no.errs.length === 0 && no.warns.length === 1 && no.warns[0] === "sunny look ungraded: no WebGL2", `${n.draws} drawn frames, ${n.passes} GL passes, said [${no.warns.join(" | ")}], errors [${no.errs.join(" | ")}]`);
