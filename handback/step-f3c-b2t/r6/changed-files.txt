@@ -1,0 +1,3 @@
+A	tools/f3c-b-trial/build.ts
+A	tools/f3c-b-trial/trial.ts
+M	tools/play-stage/page.ts
