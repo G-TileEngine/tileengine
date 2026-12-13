@@ -60,8 +60,11 @@ export function sunTables(w        , h        , tileW        , tileH        , sk
 /** The "on top" mask, from this frame's draw list (UX Q2b): a pixel is 1 where a standing object or unit (`stand`) is the last base draw, 0 under ground and above-unit tiles (trees). Off the map (outside `map`, view px x0, y0, x1, y1) is 1: no shafts on the letterbox. */
 export function sunTop(list          , w        , h        , alpha                                    , out            , map                                           , stand              = new Set())       {
   const [mx0, my0, mx1, my1] = map;
+  /** EA r6 (phone tables r5, ?cell=48 open 2): off the map 1, on it 0, a row at a time (native fill, not a branch per px). */
   for (let y = 0; y < h; y += 1) {
-    for (let x = 0; x < w; x += 1) out[y * w + x] = x < mx0 || y < my0 || x >= mx1 || y >= my1 ? 1 : 0;
+    out.fill(1, y * w, y * w + w);
+    const inMap = y >= my0 && y < my1;
+    out.fill(0, y * w + Math.min(w, Math.max(0, Math.ceil(mx0))), inMap ? y * w + Math.max(0, Math.min(w, Math.ceil(mx1))) : y * w);
   }
   /** QA (F3c-b1 note): the caller passes one Set it reuses every frame (the driver does), refilled here; it never holds more than this list's standing cmds. */
   stand.clear();

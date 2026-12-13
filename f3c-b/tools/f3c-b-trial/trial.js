@@ -1,25 +1,35 @@
-/** F3c-b2 r5 phone trial: loaded before Test's own page in a dev build of tools/play-stage, so it times the look in Test exactly as players get it (the GPU pass of sun-gl.ts). Four conditions of at least 600 drawn frames each (still: forced redraws of a held view, so the unchanged-frame skip shows; pan: the camera ping-pongs, so every frame is graded; zoom: s walks every level Test's pinch allows, from its ceiling down to the pinch floor and back, one level each ZOOM_MS; floor: a pan held at the pinch floor, Test's largest view), then the table the CEO pastes.
+/** F3c-b2 phone trial (r6): loaded before Test's own page in a dev build of tools/play-stage, so it times the look in Test exactly as players get it (the GPU pass of sun-gl.ts). Four conditions of at least 600 drawn frames each (still: forced redraws of a held view, so the unchanged-frame skip shows; pan: the camera ping-pongs, so every frame is graded; zoom: s walks every level Test's pinch allows, from its ceiling down to the pinch floor and back, one level each ZOOM_MS; floor: a pan held at the pinch floor, Test's largest view), then the table the CEO pastes.
  * Per row the look's cost is split (CPU side: the art upload, the GL draw, the composite back onto the art view) with GPU time when the device has EXT_disjoint_timer_query_webgl2. ?cap=60 caps the page at 60 Hz; ?cell=48 walks the levels Test allows for 48 px cells; ?kx=3 takes a board with 3 backing px per CSS px; ?look=off denies WebGL2, so Test draws the same frames ungraded (the same-device baseline). After the rows, one graded frame is read back once and checked against the JS reference (sun.ts) on this device's GPU.
  * r4: the GL setup line times each stage of sun-gl.ts's SUN_STAGES (one per frame) and the whole frame it ran in; the zoom row splits frames where the scale stepped from the rest and counts GPU (re)allocations (texStorage2D) during each row; every row counts frames over the 8 ms backstop, times the board blit (the art view scaled onto the board) and a fixed CPU probe once a second, so a slower look-off row on one phone can be told apart (our frame work vs the phone's clocks).
- * r5: setup runs in frames that draw nothing, so each stage is timed with the whole frame it ran in; the context is the one hitch CoS accepted (11 Dec), every other stage and the first graded frame are held to the 8 ms backstop. No floor frame is drawn before the rows (V1). A last row opens Test a second time in this page (a second driver, as the maker's next Test makes) and counts its GL setup calls (0) and graded frames. */
+ * r5: setup runs in frames that draw nothing, so each stage is timed with the whole frame it ran in; the context is the one hitch CoS accepted (11 Dec), every other stage and the first graded frame are held to the 8 ms backstop. No floor frame is drawn before the rows (V1). A last row opens Test a second time in this page (a second driver, as the maker's next Test makes) and counts its GL setup calls (0) and graded frames.
+ * r6 (QA r5 phone tables): the trial seats Test's camera at its zoom before the first frame (in the first frame's own callback, so the page needs only `__load` in its dev hooks) and checks the first drawn frame's scale (V2); setup lists sun-gl's r6 stages (size, art, mask, upload, warm, back, each behind a fence) and the worst undrawn frame before the first graded one; with ?cell or ?kx the zoom row walks past the project's pinch floor, so the look may regrow there once (at most 2 GPU allocs, none in a frame that draws anew); the zoom row splits scale steps from other graded frames and from reused ones; Test open 2 loads the page's art as the maker's next Test does and splits its frame time. */
 import { SUN_STAGES } from "../../src/runtime/canvas/sun-gl.js";
 import { createDriver, SUN_SKY,                                                   } from "../../src/runtime/host/raf-driver.js";
 import { sunApply, sunTables } from "../../src/runtime/render/sun.js";
 import { floorS } from "../play-stage/camera-touch.js";
 import { CAP_MS, DROP, FLOOR, dropped, ends, panK, stats } from "../f3c-trial/table.js";
 /** The CEO's Ruling 10 look gates (F3c-T2/T3): frame p95, dropped share of gaps, look memory; a hitch is a gap over HITCH_X panel intervals; GL setup is judged at SETUP_MS (the CEO's 4 ms target; 8 ms is his backstop). */
-export const GATE = { p95Ms: 8.3, droppedPct: 1, mb: 8 }         , SETUP_MS = { target: 4, backstop: 8 }         , HITCH_X = 2, HZ60_MS = 1000 / 60, UNSEEN = 0, S_MIN = 1, PAN_SPAN = 0.5, VIEW_ART = { w: 160, h: 112 }, SETTLE = 5, ZOOM_TOP = 6, ZOOM_MS = 300, PAN_MS = 3000, MB = 2 ** 20, IDLE_MS = 1000, AGAIN_MS = 3000, OFF_BY = 2, NS = 1e6, PROBE_N = 200_000;
+export const GATE = { p95Ms: 8.3, droppedPct: 1, mb: 8 }         , SETUP_MS = { target: 4, backstop: 8 }         , HITCH_X = 2, HZ60_MS = 1000 / 60, UNSEEN = 0, S_MIN = 1, PAN_SPAN = 0.5, VIEW_ART = { w: 160, h: 112 }, SETTLE = 5, ZOOM_TOP = 6, ZOOM_MS = 300, PAN_MS = 3000, MB = 2 ** 20, IDLE_MS = 1000, REGROW_ALLOCS = 2, AGAIN_MS = 3000, OFF_BY = 2, NS = 1e6, PROBE_N = 200_000;
 export const CONDS = { still: 10_000, pan: 6_000, zoom: 10_000, floor: 6_000 }         ;
                                                                 
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      
                                                       
                                                                                                             
 const host = window                   , q = new URLSearchParams(location.search), CAP = q.get("cap") === "60", CELL = Number(q.get("cell")), KX = Number(q.get("kx")), OFF = q.get("look") === "off", PAST = CELL > 0 || KX > 0;
-const ms           = [], gaps           = [], out           = [], part = { up: []            , draw: []            , comp: []            , look: []            , gpu: []            , blit: []            , probe: []            , step: []            , other: []             };
+const ms           = [], gaps           = [], out           = [], part = { up: []            , draw: []            , comp: []            , look: []            , gpu: []            , blit: []            , probe: []            , step: []            , other: []            , reused: []            , rest: []             };
 /** Setup stages seen (name, the call's ms, the whole frame's ms), in order, until the first graded draw; `tagged` are this frame's. */
 const stages                                                  = [], tagged                                   = [], calls           = [];
 const cur = { up: 0, draw: 0, comp: 0, setup: 0, ctx: 0, blit: 0 }, gls = new WeakSet        (), pend                      = [], check                                                                                                          = { want: false };
-let last = 0, ran = 0, size = "", calm = 0, lost = false, mb = 0, gpuOn = false, par = false, boot = 0, graded = false, vp = 0, allocs = 0, sWas = 0, first = 0;
+let last = 0, ran = 0, size = "", calm = 0, lost = false, mb = 0, gpuOn = false, par = false, boot = 0, graded = false, vp = 0, allocs = 0, sWas = 0, first = 0, firstS = 0, seatS = 0, before = 0, allocNow = false, drawnAllocs = 0;
+/** r6 (QA V2): Test's zoom for this trial, the largest s that still shows VIEW_ART art px of a devW x devH board; the trial seats Test's camera with it in the first frame's own callback, before that frame draws. */
+const kitS = (devW        , devH        )         => Math.max(S_MIN, Math.floor(Math.min(devW / VIEW_ART.w, devH / VIEW_ART.h)));
+/** The page's board in backing px, as Test's seat measures it (CSS size x devicePixelRatio). */
+const seat = (cam     )         => {
+  const board = document.querySelector("canvas");
+  cam.s = kitS((board?.clientWidth ?? UNSEEN) * devicePixelRatio, (board?.clientHeight ?? UNSEEN) * devicePixelRatio);
+  return cam.s;
+};
+const seen = (name        )          => tagged.concat(stages).some((x) => x.name === name);
 /** Wraps a prototype method; `around` runs it and may time it. */
 const wrap = (proto        , name        , around                                                               )       => {
   const fn = (proto                      )[name];
@@ -47,11 +57,13 @@ const stage = (name        , call               )          => {
 };
 for (const C of [OffscreenCanvas, HTMLCanvasElement]) wrap(C.prototype, "getContext", (call, self, a) => (a[0] !== "webgl2" ? call() : OFF ? null : (gls.add(self          ), stage(SUN_STAGES[0], call))));
 const P = WebGL2RenderingContext.prototype;
-wrap(P, "compileShader", (call) => stage(tagged.concat(stages).some((x) => x.name === "vs") ? "fs" : "vs", call));
+wrap(P, "compileShader", (call) => stage(seen("vs") ? "fs" : "vs", call));
 wrap(P, "linkProgram", (call) => stage("link", call));
 wrap(P, "getProgramParameter", (call, self, a) => (a[1] === (self                          ).LINK_STATUS ? stage("check", call) : call()));
-wrap(P, "getSyncParameter", (call) => stage(tagged.concat(stages).some((x) => x.name === "warm") ? "settle" : "wait", call));
-wrap(P, "texStorage2D", (call) => ((allocs += 1), stage("alloc", call)));
+/** r6: a fence poll is "wait" (the link), "settle" (after the composite back) or else the gate before the frame's GPU stage; a fence made with nothing else in the frame is "size" (the GL canvas resized just before it). */
+wrap(P, "getSyncParameter", (call) => stage(!seen("check") ? "wait" : seen("back") ? "settle" : "gate", call));
+wrap(P, "fenceSync", (call) => (tagged.every((x) => x.name === "gate") ? stage("size", call) : call()));
+wrap(P, "texStorage2D", (call) => ((allocs += 1), (allocNow = true), stage(seen("art") && !tagged.some((x) => x.name === "art") ? "mask" : "art", call)));
 wrap(P, "viewport", (call, _, a) => ((vp = (a[2]          ) * (a[3]          )), call()));
 wrap(P, "texSubImage2D", (call, _, a) => {
   if (check.want && !(a[8] instanceof Uint8Array)) {
@@ -60,11 +72,15 @@ wrap(P, "texSubImage2D", (call, _, a) => {
   if (check.want && a[8] instanceof Uint8Array) {
     check.mask = (a[8]              ).slice();
   }
-  return timed("up", call);
+  return graded ? timed("up", call) : stage("upload", call);
 });
 wrap(P, "drawArrays", (call, self) => {
   const gl = self       ;
   if (vp === 1) return stage("warm", call);
+  /** The first graded frame's own art upload is the graded frame, not a setup stage. */
+  if (!graded && tagged.at(-1)?.name === "upload") {
+    tagged.pop();
+  }
   graded = true;
   if (gl.gpu === undefined) {
     gl.gpu = gl.getExtension("EXT_disjoint_timer_query_webgl2")                                  ;
@@ -88,7 +104,7 @@ wrap(P, "drawArrays", (call, self) => {
   }
   return r;
 });
-for (const P2 of [OffscreenCanvasRenderingContext2D.prototype, CanvasRenderingContext2D.prototype]) wrap(P2, "drawImage", (call, _, a) => (gls.has(a[0]          ) ? timed("comp", call) : P2 === CanvasRenderingContext2D.prototype && a[0] instanceof OffscreenCanvas ? timed("blit", call) : call()));
+for (const P2 of [OffscreenCanvasRenderingContext2D.prototype, CanvasRenderingContext2D.prototype]) wrap(P2, "drawImage", (call, _, a) => (gls.has(a[0]          ) ? (graded ? timed("comp", call) : stage("back", call)) : P2 === CanvasRenderingContext2D.prototype && a[0] instanceof OffscreenCanvas ? timed("blit", call) : call()));
 /** A fixed CPU job (PROBE_N square roots), timed once a second during a row: the same work on every row, so its time shows the phone's CPU clock, not ours. */
 const SINK = new Float64Array(1), probe = ()       => {
   const t0 = performance.now();
@@ -124,14 +140,22 @@ window.requestAnimationFrame = (cb                      )         => raf(functio
   boot += cur.ctx + cur.setup;
   Object.assign(cur, { up: 0, draw: 0, comp: 0, setup: 0, ctx: 0, blit: 0 });
   tagged.length = 0;
-  const s0 = performance.now(), sNow = host.__cam?.s ?? UNSEEN;
+  /** r6 (QA V2): the page made its camera while loading, so the first frame callback after that seats it, before any frame draws. */
+  seatS = seatS === 0 && host.__cam !== undefined ? seat(host.__cam) : seatS;
+  const s0 = performance.now(), sNow = host.__cam?.s ?? UNSEEN, d0 = host.__driver?.stats.draws ?? UNSEEN, k0 = host.__driver?.sun.skips ?? UNSEEN;
+  allocNow = false;
   cb(t);
+  drawnAllocs += allocNow && (host.__driver?.stats.draws ?? UNSEEN) > d0 && (host.__driver?.sun.skips ?? UNSEEN) === k0 ? 1 : 0;
   const took = performance.now() - s0;
   ms.push(took);
-  (sNow === sWas ? part.other : part.step).push(took);
+  (sNow !== sWas ? part.step : cur.draw > 0 ? part.other : part.reused).push(took);
+  part.rest.push(took - cur.up - cur.draw - cur.comp - cur.blit);
   sWas = sNow;
-  for (const x of tagged.splice(0)) stages.push({ ...x, frame: took });
+  const mine = tagged.splice(0), lone = mine.length === 1;
+  for (const x of mine) stages.push(...(lone || x.name !== "gate" ? [{ ...x, frame: took }] : []));
+  before = graded || !stages.some((x) => x.name === SUN_STAGES[0]) || mine.some((x) => x.name === SUN_STAGES[0]) || ((host.__driver?.stats.draws ?? UNSEEN) > d0 && (host.__driver?.sun.skips ?? UNSEEN) === k0) ? before : Math.max(before, took);
   first = first === 0 && graded ? took : first;
+  firstS = firstS === 0 && (host.__driver?.stats.draws ?? UNSEEN) > 0 ? host.__cam?.s ?? UNSEEN : firstS;
   if (cur.blit > 0) {
     part.blit.push(cur.blit);
   }
@@ -152,13 +176,13 @@ const pinch = (cell                                                        )    
   return { lo, hi: Math.max(lo, Math.ceil(ZOOM_TOP * kx)), kx };
 };
 const row = (cond        , frames        , capped         , panel        , skips        , grew        )         => {
-  const f = stats(ms), g = gaps.slice(1), over = ms.filter((x) => x > SETUP_MS.backstop).length, zoom = cond === "zoom" ? ` | scale steps p95 ${p95(part.step)} over ${part.step.length}, other frames p95 ${p95(part.other)}` : "", drop = dropped(g, DROP.panel * panel), hitch = dropped(g, HITCH_X * panel), pct = g.length > 0 ? (100 * drop) / g.length : 0;
-  const pass = f.p95 <= GATE.p95Ms && pct <= GATE.droppedPct && mb <= GATE.mb && !lost && frames >= FLOOR && !capped && (grew === 0 || PAST);
-  return `${cond} ${frames} | frame p50 ${f1(f.p50)} p95 ${f1(f.p95)} max ${f1(f.max)} | look p95 ${p95(part.look)} (upload ${p95(part.up)}, draw ${p95(part.draw)}, composite ${p95(part.comp)}; ${part.look.length} graded, ${skips} reused) | GPU p95 ${p95(part.gpu)} | over ${SETUP_MS.backstop} ms ${over}${zoom} | GPU allocs ${grew}${PAST ? " (not gated: ?cell or ?kx walks past this project's own pinch floor, the look's capacity hint, so it may grow once there)" : ""} | blit p95 ${p95(part.blit)} | cpu probe p50 ${part.probe.length === 0 ? "n/a" : f1(stats(part.probe).p50)} | dropped ${drop} (${f1(pct)}%) @60Hz ${dropped(g, DROP.hz60)} | hitches ${hitch} | ${f1(mb)} MB | ${SETUP_MS.target} ms target ${f.p95 <= SETUP_MS.target ? "met" : "missed"} | ${pass ? "PASS" : "FAIL"}${capped ? " CAPPED" : ""}`;
+  const f = stats(ms), g = gaps.slice(1), over = ms.filter((x) => x > SETUP_MS.backstop).length, zoom = cond === "zoom" ? ` | scale steps p95 ${p95(part.step)} over ${part.step.length}, other graded frames p95 ${p95(part.other)} over ${part.other.length}, reused frames p95 ${p95(part.reused)}` : "", drop = dropped(g, DROP.panel * panel), hitch = dropped(g, HITCH_X * panel), pct = g.length > 0 ? (100 * drop) / g.length : 0;
+  const pass = f.p95 <= GATE.p95Ms && pct <= GATE.droppedPct && mb <= GATE.mb && !lost && frames >= FLOOR && !capped && (grew === 0 || (PAST && grew <= REGROW_ALLOCS && drawnAllocs === 0));
+  return `${cond} ${frames} | frame p50 ${f1(f.p50)} p95 ${f1(f.p95)} max ${f1(f.max)} | look p95 ${p95(part.look)} (upload ${p95(part.up)}, draw ${p95(part.draw)}, composite ${p95(part.comp)}; ${part.look.length} graded, ${skips} reused) | GPU p95 ${p95(part.gpu)} | over ${SETUP_MS.backstop} ms ${over}${zoom} | GPU allocs ${grew}${PAST ? ` (?cell or ?kx walks past this project's own pinch floor, the look's capacity: at most ${REGROW_ALLOCS}, once, in frames that draw nothing new)` : ""} | blit p95 ${p95(part.blit)} | cpu probe p50 ${part.probe.length === 0 ? "n/a" : f1(stats(part.probe).p50)} | dropped ${drop} (${f1(pct)}%) @60Hz ${dropped(g, DROP.hz60)} | hitches ${hitch} | ${f1(mb)} MB | ${SETUP_MS.target} ms target ${f.p95 <= SETUP_MS.target ? "met" : "missed"} | ${pass ? "PASS" : "FAIL"}${capped ? " CAPPED" : ""}`;
 };
 const run = (cond                    , panel        )                  => new Promise((done) => {
   const d = host.__driver, cam = host.__cam, play = host.__play, { lo, hi } = pinch(play?.cell), start = performance.now(), d0 = d?.stats.draws ?? UNSEEN, k0 = d?.sun.skips ?? UNSEEN;
-  for (const a of [ms, gaps, part.up, part.draw, part.comp, part.look, part.gpu, part.blit, part.probe, part.step, part.other]) a.length = 0;
+  for (const a of [ms, gaps, ...Object.values(part)]) a.length = 0;
   mb = 0;
   const a0 = allocs, timer = setInterval(probe, IDLE_MS);
   let k = 0, since = start;
@@ -205,10 +229,14 @@ const again = ()                  => new Promise((done) => {
   c.style.cssText = `position:fixed;left:-200vw;top:0;width:${box?.width ?? UNSEEN}px;height:${box?.height ?? UNSEEN}px`;
   document.body.append(c);
   host.__driver?.dispose();
-  ms.length = 0;
+  for (const a of [ms, ...Object.values(part)]) a.length = 0;
   const env = { requestAnimationFrame: (cb                      ) => requestAnimationFrame(cb), cancelAnimationFrame: (id        ) => cancelAnimationFrame(id), document, OffscreenCanvas, devicePixelRatio: kx }                      ;
   if (play === undefined || link === undefined) return done("Test open 2: n/a (no Test)");
-  const d = createDriver({ env, canvas: c                         , clock: play.world.clock, view: () => ({ scene: link.scene(play.scene(), { tMs: play.world.clock.now(), stepMs: play.world.clock.stepMs }), x: cam?.x ?? UNSEEN, y: cam?.y ?? UNSEEN, s: cam?.s ?? S_MIN }), load: () => Promise.reject(new Error("trial: open 2 loads no art")), sun: true, sunFloorS: () => floorS(c.width / (c.getBoundingClientRect().width || c.width), play.cell) });
+  /** r6 (QA r5 item 4): open 2 at Test's seat, as the maker's next Test opens; r5's ran at the floor row's scale, so it timed the floor pan again. */
+  if (cam !== undefined) {
+    cam.s = seatS;
+  }
+  const d = createDriver({ env, canvas: c                         , clock: play.world.clock, view: () => ({ scene: link.scene(play.scene(), { tMs: play.world.clock.now(), stepMs: play.world.clock.stepMs }), x: cam?.x ?? UNSEEN, y: cam?.y ?? UNSEEN, s: cam?.s ?? S_MIN }), load: host.__load ?? (() => Promise.reject(new Error("trial: no page loader"))), sun: true, sunFloorS: () => floorS(c.width / (c.getBoundingClientRect().width || c.width), play.cell) });
   d.start();
   const step = ()       => {
     d.touch();
@@ -216,7 +244,7 @@ const again = ()                  => new Promise((done) => {
     const f = stats(ms), ok = calls.length === n0 && allocs === a0 && (OFF || (d.sun.passes + d.sun.skips === d.stats.draws && d.sun.passes > 0));
     d.dispose();
     c.remove();
-    done(`Test open 2 (a second driver in this page, as the maker's next Test makes) ${d.stats.draws} | GL setup calls ${calls.length - n0} (${calls.slice(n0).join(", ") || "none"}) | ${d.sun.passes} graded + ${d.sun.skips} reused of ${d.stats.draws} drawn | frame p95 ${f1(f.p95)} max ${f1(f.max)} (its rAF callbacks) | ${ok ? "PASS" : "FAIL"}`);
+    done(`Test open 2 (a second driver in this page, as the maker's next Test makes, at the seat s ${cam?.s ?? UNSEEN}) ${d.stats.draws} | GL setup calls ${calls.length - n0} (${calls.slice(n0).join(", ") || "none"}) | ${d.sun.passes} graded + ${d.sun.skips} reused of ${d.stats.draws} drawn | frame p95 ${f1(f.p95)} max ${f1(f.max)} (its rAF callbacks; look p95 ${p95(part.look)}: upload ${p95(part.up)}, draw ${p95(part.draw)}, composite ${p95(part.comp)}; blit p95 ${p95(part.blit)}; the rest p95 ${p95(part.rest)}) | ${ok ? "PASS" : "FAIL"}`);
   };
   raf(step);
 });
@@ -231,17 +259,18 @@ const ready = ()       => {
   }
   host.__hud?.hideBanner();
   play.followId = null;
-  /** The kit smoke's zoom: the largest s that still shows VIEW_ART art px. */
-  Object.assign(cam, { x: 0, y: 0, follow: null, s: Math.max(1, Math.floor(Math.min((box?.width ?? UNSEEN) / VIEW_ART.w, (box?.height ?? UNSEEN) / VIEW_ART.h))) });
+  /** The kit smoke's zoom (kitS), as the trial seated it before the first frame. */
+  Object.assign(cam, { x: 0, y: 0, follow: null, s: kitS(box?.width ?? UNSEEN, box?.height ?? UNSEEN) });
   box?.addEventListener("contextlost", () => (lost = true));
   void (async () => {
     /** The panel: the median rAF gap while Test idles (nothing drawn), so a slow page cannot widen its own drop threshold. */
     gaps.length = 0;
     await wait(IDLE_MS);
     const panel = stats(gaps.slice(1)).p50, range = pinch(play.cell), top = Math.max(UNSEEN, ...stages.filter((x) => x.name !== SUN_STAGES[0]).map((x) => x.frame)), ctx = stages.find((x) => x.name === SUN_STAGES[0]);
-    out.push(`F3c-b2 r5 · ${navigator.userAgent.replace(/^.*?\(([^)]*)\).*$/, "$1")} · dpr ${devicePixelRatio} · board ${box?.width}x${box?.height} s ${cam.s} · cap ${CAP ? "60" : "off"} · look ${OFF ? "off (WebGL2 denied: the same frames ungraded)" : "on (GPU)"} · gates: frame p95 <= ${GATE.p95Ms} ms, dropped <= ${GATE.droppedPct}%, look <= ${GATE.mb} MB, no context loss, >= ${FLOOR} frames, GPU allocs 0 (the ${SETUP_MS.target} ms target is printed per row)`,
+    out.push(`F3c-b2 r6 · ${navigator.userAgent.replace(/^.*?\(([^)]*)\).*$/, "$1")} · dpr ${devicePixelRatio} · board ${box?.width}x${box?.height} s ${cam.s} · cap ${CAP ? "60" : "off"} · look ${OFF ? "off (WebGL2 denied: the same frames ungraded)" : "on (GPU)"} · gates: frame p95 <= ${GATE.p95Ms} ms, dropped <= ${GATE.droppedPct}%, look <= ${GATE.mb} MB, no context loss, >= ${FLOOR} frames, GPU allocs 0 (the ${SETUP_MS.target} ms target is printed per row)`,
       `panel ${f1(panel)} ms (${panel > 0 ? Math.round(1000 / panel) : 0} Hz, the median rAF gap while Test idles); dropped = a gap over ${DROP.panel} x panel; hitch = a gap over ${HITCH_X} x panel; @60Hz = a gap over ${DROP.hz60} ms`,
-      `GL setup, one stage per frame that draws nothing (CoS 11 Dec: the context is the one accepted hitch; every other stage frame and the first graded frame at most ${SETUP_MS.backstop} ms): ${stages.map((x) => `${x.name} ${f1(x.call)} in a ${f1(x.frame)} ms frame`).join(", ") || "none seen"}; context ${f1(ctx?.call ?? UNSEEN)} ms in a ${f1(ctx?.frame ?? UNSEEN)} ms frame (accepted, the first Test open in a page only); worst other setup frame ${f1(top)} ms ${top <= SETUP_MS.backstop ? "PASS" : "FAIL"}; first graded frame ${f1(first)} ms ${first <= SETUP_MS.backstop ? "PASS" : "FAIL"}; ${f1(boot)} ms at boot before any frame; parallel compile ${par ? "yes" : "no"}; GPU timer ${gpuOn ? "EXT_disjoint_timer_query_webgl2" : "n/a"}`,
+      `GL setup, one stage per frame that draws nothing new (CoS 11 Dec: the context is the one accepted hitch; every other stage frame and the first graded frame at most ${SETUP_MS.backstop} ms): ${stages.map((x) => `${x.name} ${f1(x.call)} in a ${f1(x.frame)} ms frame`).join(", ") || "none seen"}; context ${f1(ctx?.call ?? UNSEEN)} ms in a ${f1(ctx?.frame ?? UNSEEN)} ms frame (accepted, the first Test open in a page only); worst other setup frame ${f1(top)} ms ${top <= SETUP_MS.backstop ? "PASS" : "FAIL"}; first graded frame ${f1(first)} ms ${first <= SETUP_MS.backstop ? "PASS" : "FAIL"}; worst undrawn frame before it (the context's aside) ${f1(before)} ms; ${f1(boot)} ms at boot before any frame; parallel compile ${par ? "yes" : "no"}; GPU timer ${gpuOn ? "EXT_disjoint_timer_query_webgl2" : "n/a"}`,
+      `first drawn frame at s ${firstS}, the trial's seat s ${seatS} (QA V2: no frame at the page's own fitted scale) ${firstS === seatS && seatS > 0 ? "PASS" : "FAIL"}; GPU allocs in frames that drew anew so far ${drawnAllocs} (r6: 0; a frame reusing the last image may run a stage)`,
       `zoom walks s ${range.hi} down to ${range.lo} and back (Test's pinch range for ${CELL > 0 ? CELL : play.cell.w} px cells at ${f1(range.kx)} board px per CSS px), one level each ${ZOOM_MS} ms; floor: a pan at s ${range.lo}; look ms are CPU side (the GPU's share shows in the frame gaps and GPU p95)`);
     for (const cond of Object.keys(CONDS)                          ) out.push(await run(cond, panel));
     out.push(await verdict(play.cell), await again(), `context lost: ${lost ? "yes" : "no"}`);
