@@ -1,22 +1,27 @@
 import { BAYER, BAYER_N, GLOW, QUANT, SHAFT, SKY, VIGNETTE, WASH } from "../render/index.ts";
 /** F3c-b2 (EA rulings 10 and 11 Dec): the look's per-pixel pass on the GPU, no read-back. One WebGL2 draw grades the composed art view with sun.ts's r6b chain (sunTables then sunApply, the JS reference the U4 gate checks) in a fragment shader at highp.
- * r4 (phone tables r3): the GL canvas and both textures are made once at a capacity (Law 13: the view at the host's pinch floor, rounded up to `capStep`) and only grow; each frame draws a w x h sub-rect (viewport, texSubImage2D), so a zoom step reallocates nothing. r5 (phone tables r4): one look per realm, kept across Test opens, so only the first open sets it up; setup stages run only in frames that draw nothing. */
-export const SUN_GL = { context: "webgl2", attrs: { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false }, highpBits: 23, capStep: 64, linkWaitFrames: 30 } as const;
+ * r4 (phone tables r3): the GL canvas and both textures are made once at a capacity (Law 13: the view at the host's pinch floor, rounded up to `capStep`) and only grow; each frame draws a w x h sub-rect (viewport, texSubImage2D), so a zoom step reallocates nothing. r5 (phone tables r4): one look per realm, kept across Test opens, so only the first open sets it up; setup stages run only in frames that draw nothing.
+ * r6 (phone tables r5): a drawn frame never allocates (`fits` says no and the frame shows the plain picture); a view past the capacity regrows it once, straight to `growPx` (at least that view), in frames that draw nothing. */
+export const SUN_GL = { context: "webgl2", attrs: { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false }, highpBits: 23, capStep: 64, linkWaitFrames: 30, growPx: 2 ** 18 } as const;
 /** Named fallback: no WebGL2, no fragment highp (mediump cannot hold the U4 gate), a failed compile or link, or a lost context draw the frame ungraded, said once, until the context is restored. */
 export const SUN_GL_FALLBACK = "ungraded";
-/** Setup (CoS 11 Dec: the one context hitch at the first Test open accepted, no other frame over the 8 ms backstop): one stage per frame that draws nothing (the driver's call), the plain picture until the last. "wait" holds at most `linkWaitFrames` such frames (fewer once the link's fence signals or KHR_parallel_shader_compile says done) so the GPU process finishes the link before it is asked; "warm" is a 1 px draw so a driver that compiles at first draw does it here, and "settle" holds (as "wait") until the GPU has done it, so the first graded frame waits on nothing. */
-export const SUN_STAGES = ["context", "vs", "fs", "link", "wait", "check", "alloc", "warm", "settle"] as const;
-const PARALLEL = { ext: "KHR_parallel_shader_compile", done: 0x91b1 } as const, NO_BITS = 0, WARM_PX = 1;
+/** Setup (CoS 11 Dec: the one context hitch at the first Test open accepted, no other frame over the 8 ms backstop): one stage per frame that draws nothing (the driver's call), the plain picture until the last. "wait" holds at most `linkWaitFrames` such frames (fewer once the link's fence signals or KHR_parallel_shader_compile says done) so the GPU process finishes the link before it is asked; "warm" is a 1 px draw so a driver that compiles at first draw does it here, and "settle" holds (as "wait") until the GPU has done it, so the first graded frame waits on nothing.
+ * r6: the allocation is three stages, one GPU piece each (the GL canvas size, the art texture, the mask texture, immutable texStorage2D); each GPU stage ends on a fence and the next starts only once it signals (or after `linkWaitFrames`); "upload" makes the first full uploads (the host's art canvas and mask buffer) and "back" the first composite onto the art canvas, each behind a fence too, so the first graded frame does nothing for the first time. */
+export const SUN_STAGES = ["context", "vs", "fs", "link", "wait", "check", "size", "art", "mask", "upload", "warm", "back", "settle"] as const;
+const PARALLEL = { ext: "KHR_parallel_shader_compile", done: 0x91b1 } as const, NO_BITS = 0, WARM_PX = 1, REGROW_AT = SUN_STAGES.indexOf("size");
 type Obj = object;
 type GlConst = "TEXTURE_2D" | "TEXTURE0" | "RGBA" | "RGBA8" | "R8" | "RED" | "UNSIGNED_BYTE" | "NEAREST" | "CLAMP_TO_EDGE" | "TEXTURE_MIN_FILTER" | "TEXTURE_MAG_FILTER" | "TEXTURE_WRAP_S" | "TEXTURE_WRAP_T" | "UNPACK_ALIGNMENT" | "UNPACK_COLORSPACE_CONVERSION_WEBGL" | "NONE" | "VERTEX_SHADER" | "FRAGMENT_SHADER" | "LINK_STATUS" | "HIGH_FLOAT" | "TRIANGLES" | "SYNC_GPU_COMMANDS_COMPLETE" | "SYNC_STATUS" | "SIGNALED";
 export type Gl = Record<GlConst, number> & {
   createShader(type: number): Obj | null, shaderSource(s: Obj, src: string): void, compileShader(s: Obj): void, getExtension(name: string): unknown, flush(): void, fenceSync(c: number, f: number): Obj | null, getSyncParameter(s: Obj, n: number): unknown, createProgram(): Obj | null, attachShader(p: Obj, s: Obj): void, linkProgram(p: Obj): void, getProgramParameter(p: Obj, n: number): unknown, useProgram(p: Obj): void,
-  getUniformLocation(p: Obj, name: string): Obj | null, uniform1i(at: Obj | null, v: number): void, uniform2f(at: Obj | null, a: number, b: number): void, getShaderPrecisionFormat(s: number, p: number): { readonly precision: number } | null, createTexture(): Obj | null, bindTexture(t: number, tex: Obj | null): void, activeTexture(unit: number): void, texParameteri(t: number, p: number, v: number): void, pixelStorei(p: number, v: number): void, texStorage2D(t: number, levels: number, fmt: number, w: number, h: number): void,
+  getUniformLocation(p: Obj, name: string): Obj | null, uniform1i(at: Obj | null, v: number): void, uniform2f(at: Obj | null, a: number, b: number): void, getShaderPrecisionFormat(s: number, p: number): { readonly precision: number } | null, createTexture(): Obj | null, deleteTexture(tex: Obj | null): void, bindTexture(t: number, tex: Obj | null): void, activeTexture(unit: number): void, texParameteri(t: number, p: number, v: number): void, pixelStorei(p: number, v: number): void, texStorage2D(t: number, levels: number, fmt: number, w: number, h: number): void,
   texSubImage2D(...a: readonly (number | Obj)[]): void, viewport(x: number, y: number, w: number, h: number): void, drawArrays(mode: number, first: number, n: number): void, isContextLost(): boolean,
 };
 export type GlCanvas = { width: number; height: number; getContext(id: typeof SUN_GL.context, attrs: typeof SUN_GL.attrs): Gl | null; addEventListener?(type: string, fn: (e?: { preventDefault(): void }) => void): void };
-/** `ready(view)` runs at most one setup stage (sized for that art view, one px past each edge) and says whether the look can grade; `apply`, only in a frame where `ready` said true, grades the top-left w x h of `art` and draws it 1:1 onto `back` (the graded w x h sits at the GL canvas's bottom-left); `cap` is that canvas's size and how often it was made. */
-export type SunGl = { ready(view: { readonly artW: number; readonly artH: number }): boolean; readonly wait: boolean; readonly cap: { w: number; h: number; allocs: number }; apply(art: Obj, back: { drawImage(img: object, sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number): void }, top: Uint8Array, w: number, h: number, tileW: number, tileH: number, sky: boolean): boolean };
+/** `ready(view, warm)`, only in a frame that draws nothing, runs at most one setup (or regrow) stage, sized for that art view one px past each edge (at least the largest view `fits` turned down) and warmed with `warm`, and says whether the look can grade. `fits(w, h)`, in a drawn frame, says whether it can grade a w x h view now (no stage, no allocation). `apply`, only in a frame where `fits` said true, grades the top-left w x h of `art` and draws it 1:1 onto `back` (the graded w x h sits at the GL canvas's bottom-left). `cap` is that canvas's size and how often it was made. */
+export type Back = { drawImage(img: object, sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number): void };
+/** What "upload" sends and "back" draws onto: the host's art canvas, its mask buffer and the art canvas's 2D context, each at least the view. */
+export type Warm = { readonly art: Obj; readonly top: Uint8Array; readonly back: Back };
+export type SunGl = { ready(view: { readonly artW: number; readonly artH: number }, warm: Warm): boolean; readonly wait: boolean; readonly cap: { w: number; h: number; allocs: number }; fits: (w: number, h: number) => boolean; apply(art: Obj, back: Back, top: Uint8Array, w: number, h: number, tileW: number, tileH: number, sky: boolean): boolean };
 const f = (n: number): string => (Number.isInteger(n) ? `${n}.0` : `${n}`), v3 = (a: readonly number[]): string => `vec3(${a.map(f).join(", ")})`, [DA, DB] = SHAFT.dir;
 /** The JS reference rounds the shaft field up in float64, so a far-tail field still lights Bayer cell 0 until the product rounds to 0 below 2^-1075; float32 underflows first, so the shader keeps that tail by its log. */
 const F64_ZERO_LN = -1075 * Math.LN2;
@@ -63,9 +68,11 @@ export function sunGl(key: object, make: () => GlCanvas, warn: Ear["warn"]): Sun
 /** One GL pass on `canvas`. `ear.warn` hears the first fallback only; a restored context sets up again, stage by stage, like the first. */
 function lookOn(canvas: GlCanvas, ear: Ear): SunGl {
   let gl: Gl | null = null, stage = 0, dead = false, waited = 0, prog: Obj | null = null, said = false, fence: Obj | null = null;
-  const cap = { w: 0, h: 0, allocs: 0 }, at: Record<"tile" | "view" | "sky", Obj | null> = { tile: null, view: null, sky: null };
-  /** r5: a fence after the link and after the warm-up, polled once a frame (never waited on), says the GPU has done that work. */
+  const cap = { w: 0, h: 0, allocs: 0 }, want = { w: 0, h: 0 }, tex: (Obj | null)[] = [null, null], at: Record<"tile" | "view" | "sky", Obj | null> = { tile: null, view: null, sky: null };
+  /** r5: a fence after the link and after the warm-up, polled once a frame (never waited on), says the GPU has done that work. r6: after every GPU stage, and `gate` lets the next stage run once it signals (or after `linkWaitFrames`). */
   const signalled = (g: Gl): boolean => fence !== null && g.getSyncParameter(fence, g.SYNC_STATUS) === g.SIGNALED;
+  const fenced = (g: Gl): boolean => ((fence = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0)), g.flush(), (waited = 0), true);
+  const gate = (g: Gl): boolean => fence === null || signalled(g) || (waited += 1) >= SUN_GL.linkWaitFrames ? ((fence = null), (waited = 0), true) : false;
   const fail = (why: string): boolean => ((dead = true), said || ear.warn(`sunny look ${SUN_GL_FALLBACK}: ${why}`), (said = true), false);
   const attach = (g: Gl, type: number, src: string): boolean => {
     const s = g.createShader(type);
@@ -76,20 +83,23 @@ function lookOn(canvas: GlCanvas, ear: Ear): SunGl {
     g.attachShader(prog, s);
     return true;
   };
-  /** Grow-only: a view over the capacity remakes the canvas and both textures (unit 0 the art view, unit 1 the mask), rounded up to capStep. */
-  const alloc = (g: Gl, w: number, h: number): void => {
-    if (w <= cap.w && h <= cap.h) return;
-    [cap.w, cap.h] = [Math.max(cap.w, Math.ceil(w / SUN_GL.capStep) * SUN_GL.capStep), Math.max(cap.h, Math.ceil(h / SUN_GL.capStep) * SUN_GL.capStep)];
+  /** Grow-only, rounded up to capStep: the first size is the view asked; a regrow goes straight to `growPx` px of that view's shape (at least the view), so a walk past the capacity regrows once (Law 13). */
+  const size = (w: number, h: number): void => {
+    const k = cap.w === 0 ? 1 : Math.max(1, Math.sqrt(SUN_GL.growPx / (w * h)));
+    [cap.w, cap.h] = [Math.max(cap.w, Math.ceil((w * k) / SUN_GL.capStep) * SUN_GL.capStep), Math.max(cap.h, Math.ceil((h * k) / SUN_GL.capStep) * SUN_GL.capStep)];
     [canvas.width, canvas.height] = [cap.w, cap.h];
-    for (const [unit, fmt] of [g.RGBA8, g.R8].entries()) {
-      g.activeTexture(g.TEXTURE0 + unit);
-      g.bindTexture(g.TEXTURE_2D, g.createTexture());
-      for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.NEAREST], [g.TEXTURE_MAG_FILTER, g.NEAREST], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]] as const) g.texParameteri(g.TEXTURE_2D, k, v);
-      g.texStorage2D(g.TEXTURE_2D, 1, fmt, cap.w, cap.h);
-    }
     cap.allocs += 1;
   };
-  const steps: readonly ((g: Gl, cw: number, ch: number) => boolean)[] = [
+  /** One immutable texture at the capacity: unit 0 the art view (RGBA8), unit 1 the mask (R8); a regrow deletes the one it replaces. */
+  const make = (g: Gl, unit: number, fmt: number): void => {
+    g.activeTexture(g.TEXTURE0 + unit);
+    g.deleteTexture(tex[unit] ?? null);
+    tex[unit] = g.createTexture();
+    g.bindTexture(g.TEXTURE_2D, tex[unit] ?? null);
+    for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.NEAREST], [g.TEXTURE_MAG_FILTER, g.NEAREST], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]] as const) g.texParameteri(g.TEXTURE_2D, k, v);
+    g.texStorage2D(g.TEXTURE_2D, 1, fmt, cap.w, cap.h);
+  };
+  const steps: readonly ((g: Gl, cw: number, ch: number, warm: Warm) => boolean)[] = [
     (g) => ((g.getShaderPrecisionFormat(g.FRAGMENT_SHADER, g.HIGH_FLOAT)?.precision ?? NO_BITS) < SUN_GL.highpBits ? fail("no highp float") : (g.getExtension(PARALLEL.ext), true)),
     (g) => attach(g, g.VERTEX_SHADER, SUN_VS),
     (g) => attach(g, g.FRAGMENT_SHADER, SUN_FS),
@@ -103,26 +113,37 @@ function lookOn(canvas: GlCanvas, ear: Ear): SunGl {
       for (const name of ["tile", "view", "sky"] as const) at[name] = g.getUniformLocation(prog, name);
       return true;
     },
-    (g, cw, ch) => (alloc(g, cw, ch), true),
-    (g) => (g.viewport(0, 0, WARM_PX, WARM_PX), g.drawArrays(g.TRIANGLES, 0, 3), (fence = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0)), g.flush(), (waited = 0), true),
-    (g) => (waited += 1) >= SUN_GL.linkWaitFrames || signalled(g),
+    (g, cw, ch) => gate(g) && (size(cw, ch), fenced(g)),
+    (g) => gate(g) && (make(g, 0, g.RGBA8), fenced(g)),
+    (g) => gate(g) && (make(g, 1, g.R8), fenced(g)),
+    (g, cw, ch, warm) => gate(g) && (g.activeTexture(g.TEXTURE0), g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, cw, ch, g.RGBA, g.UNSIGNED_BYTE, warm.art), g.activeTexture(g.TEXTURE0 + 1), g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, cw, ch, g.RED, g.UNSIGNED_BYTE, warm.top), fenced(g)),
+    (g) => gate(g) && (g.viewport(0, 0, WARM_PX, WARM_PX), g.drawArrays(g.TRIANGLES, 0, 3), fenced(g)),
+    (g, _cw, _ch, warm) => gate(g) && (warm.back.drawImage(canvas, 0, cap.h - WARM_PX, WARM_PX, WARM_PX, cap.w - WARM_PX, cap.h - WARM_PX, WARM_PX, WARM_PX), fenced(g)),
+    (g) => gate(g),
   ];
   canvas.addEventListener?.("webglcontextlost", (e) => (e?.preventDefault(), fail("context lost")));
-  canvas.addEventListener?.("webglcontextrestored", () => (([gl, stage, dead, waited, prog, cap.w, cap.h] = [null, 0, false, 0, null, 0, 0])));
-  const ready = (view: { readonly artW: number; readonly artH: number }): boolean => {
+  canvas.addEventListener?.("webglcontextrestored", () => (([gl, stage, dead, waited, prog, fence, cap.w, cap.h, tex[0], tex[1]] = [null, 0, false, 0, null, null, 0, 0, null, null])));
+  const fits = (w: number, h: number): boolean => w <= cap.w && h <= cap.h;
+  const ready = (view: { readonly artW: number; readonly artH: number }, warm: Warm): boolean => {
     if (dead || gl?.isContextLost() === true) return false;
-    if (stage === steps.length) return true;
+    const w = Math.max(view.artW + 1, want.w), h = Math.max(view.artH + 1, want.h);
+    if (stage === steps.length && fits(w, h)) return true;
+    stage = stage === steps.length ? REGROW_AT : stage;
     gl ??= canvas.getContext(SUN_GL.context, SUN_GL.attrs);
     if (gl === null) return fail("no WebGL2");
-    stage += steps[stage]?.(gl, view.artW + 1, view.artH + 1) === true && !dead ? 1 : 0;
+    stage += steps[stage]?.(gl, w, h, warm) === true && !dead ? 1 : 0;
     return stage === steps.length;
   };
   return {
     ready, cap,
+    fits(w, h) {
+      const ok = !dead && stage === steps.length && fits(w, h);
+      [want.w, want.h] = ok || dead ? [want.w, want.h] : [Math.max(want.w, w), Math.max(want.h, h)];
+      return ok;
+    },
     apply(art, back, top, w, h, tileW, tileH, on) {
       const g = gl;
-      if (g === null) return false;
-      alloc(g, w, h);
+      if (g === null || !fits(w, h)) return false;
       g.viewport(0, 0, w, h);
       g.activeTexture(g.TEXTURE0);
       g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, art);
@@ -135,6 +156,6 @@ function lookOn(canvas: GlCanvas, ear: Ear): SunGl {
       back.drawImage(canvas, 0, cap.h - h, w, h, 0, 0, w, h);
       return true;
     },
-    get wait() { return !dead && stage < steps.length; },
+    get wait() { return !dead && (stage < steps.length || !fits(want.w, want.h)); },
   };
 }
