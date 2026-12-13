@@ -1,0 +1,6 @@
+ src/runtime/canvas/sun-gl.ts            | 83 +++++++++++++++++++------------
+ src/runtime/host/raf-driver.ts          | 48 +++++++++++++++---
+ src/runtime/render/sun.ts               |  5 +-
+ tests/FLOOR                             |  2 +-
+ tests/runtime/render/sun-driver.test.ts | 87 ++++++++++++++++++++++++---------
+ 5 files changed, 161 insertions(+), 64 deletions(-)
