@@ -1,0 +1,53 @@
+# QA review: step-f3c-b2s r6 hand-back (PR #156)
+
+QA & Build Guard, 2026-12-13 (London). One review of the builder's branch `step/step-f3c-b2s-r6-chatA`, same method as the #155 review (`step-f3c-b2-r6-handback-review.md`), judged against the b2s kit QA passed (`step-f3c-b2-r6-kit-review.md`: guide `a6ee6624`, EA trial `da5468a9`, tree `2460aaa4`). QA only: nothing was merged, pushed, commented on the PR or edited. EA's `verify-*.sh` scripts were not run. CoS's greens are not counted: every number below is QA's own rerun in fresh worktrees.
+
+## Verdict
+**PASS** for the builder branch. **No findings, no rework.** The branch is the kit's code, byte for byte, on top of #155's head, and every check QA reran reproduces the hand-back.
+Merge still waits on the CEO's phone rows, and #155 and #156 merge together, #155 first. Whether b2s clears the phone setup and zoom FAILs is not known until those rows. Nothing below is a phone result.
+**On CoS's note about `check:diff`'s base:** it does not matter here (see the section below). QA ran it against `9d88aa4e` explicitly: 0 findings.
+
+## What was checked
+- **Identity (GitHub and the fetched refs):** PR #156 is open and mergeable, base `step/step-f3c-b2-r6-chatA` = `9d88aa4e` (#155's head, which is still not in `main`), head `step/step-f3c-b2s-r6-chatA` at tip `31378007` (tree `61c279bd`), code head `af7909aa` (tree `169133b2`). All equal CoS's claims.
+- **Linear, two commits:** `9d88aa4e` to `af7909aa` (code) to `31378007` (hand-back). No merge commits. The code commit's parent is `9d88aa4e`, the tip's parent is the code head.
+- **Scope:** the code commit changes exactly 5 paths, the guide's Files list: `src/runtime/canvas/sun-gl.ts` +52 −31, `src/runtime/host/raf-driver.ts` +40 −8, `src/runtime/render/sun.ts` +4 −1, `tests/FLOOR` +1 −1, `tests/runtime/render/sun-driver.test.ts` +64 −23 = **161 + 64 = 225 counted, limit 400** (each file equals the Files table's numstat). The hand-back commit adds only `handback/step-f3c-b2s/r6/` (15 files: HANDBACK.md, changed-files.txt, stat.txt, 12 PNG shots) and touches nothing else. Nothing in `src/core`, `src/sim`, `src/project` or `src/rules` changed. `tests/FLOOR` is 1355 (#155's 1352 + 3).
+- **Blobs against the guide (Files table, guide sha `a6ee6624`, the copy now in the tree):** all 5 equal the table at both the code head and the tip: sun-gl.ts `3e655835`, raf-driver.ts `a3f643de`, sun.ts `8f478001`, FLOOR `4422c3ed`, sun-driver.test.ts `2d79fd99`. They are also the blobs of EA's trial tree `2460aaa4`. `tools/art-bake/body.ts` is `4977e22c`, unchanged.
+- **Counted paths equal the trial tree:** the code head against `2460aaa4` differs only in `docs/`, `handoff/` and `handback/` paths (the #155 hand-back, the guides, QA's kit review and the kit folders). No path under `src`, `tests`, `tools`, `data`, `fixtures`, `scripts` or the package files differs.
+- **Kit files:** the shipped test is byte for byte the kit's (`39f63875…`, the file in `tests/` equals the kit copy). The kit's `SHA256SUMS` is `cc097708` and `sha256sum -c` is clean on all four entries.
+- **Law, by diff grep on the 96 added `src` lines:** no `requestAnimationFrame`, timer, `Date`, `performance`, random, `readPixels`, `getImageData`, `clientWaitSync`, or import from `tools/`. UNIT and TILE untouched. Own entry and pack, no copied trees, no scope creep (the five QA items plus Ruling 6 and the row fill, as the kit review read them).
+- **Hand-back hygiene:** `handback-paths.py` (kit copy) on the r6 folder: `handback paths: 0 hits`. A search of HANDBACK.md, changed-files.txt and stat.txt for the box, temp and home path roots, `file://`, `ghp_`, `github_pat` and `Bearer`: none.
+
+## QA reruns (own worktrees of the code head, the tip and #155's head; nothing taken from the builder's or CoS's numbers)
+| Check | Result |
+|---|---|
+| green, code head `af7909aa` | `ℹ tests 1355`, `pass 1355`, `fail 0`, exit 0; `check:floor` OK (1355 / 1355); `check:diff` 0; state and law OK |
+| green, tip `31378007` | same: 1355 / 1355, floor OK, `check:diff` 0, exit 0 |
+| U4 gate | `U4 gate: 0 px off by more than 2, worst 2` on both |
+| tsc | root 0 errors; tools: exactly the three known lines (effect-designer/page.ts(101,28) TS18047; maker/home.ts(194,221) and (194,266) TS7053). eslint `--max-warnings 0` is part of green: clean |
+| Plants, code head | F3c-b2s **30/30**; F3c-b1 without M5 **34/34**; F3c-a **38/38**; tree clean after each |
+| Plants, #155's head (the base) | F3c-b2 **43/43**; F3c-b1 **35/35** (M5 present); tree clean |
+| M5 retired | the unmodified `plants-f3c-b1.py` on the code head stops at its anchor check: `AssertionError: ('M5 the off-map edge takes shafts', 0)`. The per-px off-map line is gone (Ruling 4's row fill replaced it), so M5 has nothing to plant on, as the guide says. The script with only that tuple dropped runs 34/34 |
+| 25 smokes (solo, the checkpoint fixture reset after each) | **25 / 25 pass**; the ok counts are exactly double the builder's @390 / @360 pairs (s0 14, s10b 8, s10c 8, s10d 8, s11a 6, s11a2 6, s11b 6, s11c1 6, s3 18, s4a 16, s4b 16, s4c 18, s5a 16, s5b 16, s5c 16, s6a 18, s6b 16, s6c 18, s6d 14, s7 20, s8 16, s8c 8, s9 12, s9b 14, s9c 6) |
+| Kit smoke (`step-f3c-b2s/smoke.mjs`), 3 runs | **3 / 3 SMOKE PASS, 30 ok each**. Check 1: `5 of 5 forced redraws reused it and 0 graded`, clock moved 0 ms. Check 5: GL 0 px off by more than 2 at s 2 and s 1, both widths. Check 10: worst non-context setup frame 1.6 to 3.4 ms, first graded frame 4.7 to 5.5 ms at 390 and 2.8 to 4.0 ms at 360. Check 11: a zoom walk reallocates nothing (`texStorage2D 0`, 2D canvas resizes 0). Check 12: open 2 setup 0. Check 13 (no WebGL2, zoom resizes no 2D canvas): ok. Check 14 (past the pinch floor): `the first frame at s 1: GL passes 0; then texStorage2D 2 … 1 graded; a second walk there: texStorage2D 0; allocations in frames that drew anew so far 0` at both widths |
+
+## `check:diff`'s base: does it matter?
+`scripts/check-diff.ts` takes its base from the merge-base of `HEAD` with `origin/main` (L126 to L134). With #155 not yet in `main`, that is `1cdc3226`, so the printed `base 1cdc3226` is the gate scanning **#155's lines plus #156's lines together**. That is a superset of #156's own diff, so it is stricter, not blind. QA ran it three more ways against `9d88aa4e`, the real parent: `check-diff 9d88aa4e af7909aa`, `… 31378007` and `… ` (working tree): **0 findings each**. Once #155 is in `main`, the wired base moves to it and the gate scans #156 alone. QA's own Rule 8 scan of the 96 added `src` lines (a braceless `if`, `else`, `for` or `while` whose body is not `return` or `continue`; two statements on one line) found one braceless `for` body, the texParameteri loop in `sun-gl.ts`. It is r5's line carried and re-indented, inside code the kit review read, and Rule 8 limits braceless `if`, so it is not a finding. The hand-back's "the only new braceless if returns" is accurate.
+
+## The stack
+- **Merge order works.** `git merge-tree` of `9d88aa4e` (#155) with the tip gives tree `61c279bd`, equal to the tip's own tree: #156 adds exactly its own five files and the hand-back folder on top of #155, with no conflict. Merging the tip into the current `main` (which is `1cdc3226` plus QA's docs only) also merges clean, to tree `f5cee8d9` (this carries #155's changes too, because #156 is stacked on it). After #155 lands, check that GitHub's retargeted #156 shows only the five files and the hand-back folder.
+- **b2t r6 trial patch (EA `e0132c9b`, tree `65852bc5`) applies cleanly on `31378007`:** `git apply --check` and `git apply` pass. It touches `tools/f3c-b-trial/build.ts` (+31), `tools/f3c-b-trial/trial.ts` (+282) and `tools/play-stage/page.ts` (+1 −1): **315 counted, limit 327**. The patch's sha is `41ada601…`, equal to the share copy QA passed. The resulting tree differs from EA's `65852bc5` in 41 paths, all under `docs/`, `handoff/` or `handback/`; no path under `src`, `tests`, `tools`, `data` or `fixtures` differs. So `31378007` is a sound base for the b2t paste.
+
+## Hand-back honesty and drift
+- HANDBACK.md names the right base, code head, tree and branch. Its numbers match QA's reruns: green 1355/0 with the floor, gate worst 2, plants 30/30, 34/34 without M5, 38/38, 43/43 and 35/35 on the base, the 25 smokes' ok counts, kit smoke 30 ok `SMOKE PASS` with checks 13 and 14, GL 0 px off at both widths, tsc the three base errors, 225 counted of 400, the five blobs and `body.ts` `4977e22c`.
+- Decisions: QA checked each cited line against the code (sun-gl.ts L5, L7, L10, L11, L27; raf-driver.ts L33, L35, L37, L39, L40, L42, L126; sun.ts L26, L61): each points at the named item, including `growPx`, `REGROW_AT` and `sunFloorS`.
+- The smoke paragraph says the checkpoint smoke ran in its own worktree so its fixture rewrite could not cross into a later build, and that all 25 passed first time. That matches the s6c carry QA confirmed in #155's review (base behaviour, not b2s).
+- The plants list is honest (the other sets are carried, "not rerun" where they were). No token anywhere.
+
+## Notes (not blocking, none an EA edit)
+- **D1 (same as #155):** Decisions says "one look per host canvas maker". The `WeakMap` in `sun-gl.ts` (L58 on #155, shifted here) is keyed on the caller's key, which gives one look per page, as the guide says.
+- **D2:** the hand-back's kit-smoke PROXY lines are slower than QA's quiet-box runs: frame p95 8.1 ms at 390 and 6.3 ms at 360 against QA's 4.5 to 5.6 ms and 4.1 to 4.9 ms, context frame 10.8 ms against QA's 3.9 to 4.1 ms. The hand-back does not say other work was running. They are headless proxy lines, not a gate. The setup lines agree: first graded 5.0 and 3.5 ms against QA's 4.7 to 5.5 and 2.8 to 4.0 ms.
+- **Carries (kit review N1 to N5, unchanged):** Ruling 6 is a partial fix (Test with FX lights live and a seat above the pinch floor never sets up the look; the carry line names the FX/lighting slice); a regrow past the floor shows the plain picture for a few frames; the b2t table does not notice a window resize; the throttled first graded frame is still 14.6 ms in the headless proxy, so the phones remain the real test; the b2t guide's doc drifts (Rulings 4, 5a, 9) and B's `VERIFY.md` line 14. The s6c fixture-order flake from the #155 review is unchanged and not b2s's.
+
+## Before merge
+1. **Phone rows** on the Red Magic 9 Pro and the S21 Ultra from the b2t r6 page, published only with the CEO's typed OK in QA's chat naming the commit (CoS or EA saying he agreed is not approval). The gate rows are in the kit review.
+2. **Merge order:** #155, then #156, then the F3c-b2t PR on `31378007`. #153 and #154 are superseded and should be closed.
