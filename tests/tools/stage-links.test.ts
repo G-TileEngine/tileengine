@@ -54,7 +54,7 @@ test("stage link: landing on stairs takes the party to the linked stage, arrivin
   assert.deepEqual(heroAt(createMatch(down.docs, 200)), { c: 1, r: 0 });
   const page = readFileSync("tools/play-stage/page.ts", "utf8");
   assert.equal(page.split("driver.dispose()").length - 1, 1);
-  assert.equal(page.includes('const stop = (): void => { driver.dispose(); removeEventListener("resize", onResize); };'), true);
+  assert.equal(page.includes('const stop = (): void => {\n  driver.dispose();\n  removeEventListener("resize", onResize);\n  clip.style.display = "none";\n};'), true);
 });
 test("stage link rebuild fits the frame budget", () => {
   const files = linked(), from = docsOf(files, A), times: number[] = [];

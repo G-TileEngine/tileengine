@@ -4,6 +4,7 @@ export { SUN_FS, SUN_GL, SUN_GL_FALLBACK, SUN_STAGES, SUN_VS, sunGl, type Gl, ty
 
 export type Ctx2D = {
   imageSmoothingEnabled: boolean; globalCompositeOperation: string; fillStyle: unknown;
+  clearRect?: (x: number, y: number, w: number, h: number) => void;
   save(): void; restore(): void; beginPath(): void; rect(x: number, y: number, w: number, h: number): void; clip(): void;
   fillRect(x: number, y: number, w: number, h: number): void; translate(x: number, y: number): void; scale(x: number, y: number): void; fill?(): void;
   drawImage(img: object, sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number): void; createImageData?(w: number, h: number): { data: Uint8ClampedArray }; putImageData?(data: { data: Uint8ClampedArray }, x: number, y: number): void; getImageData?(x: number, y: number, w: number, h: number): { data: Uint8ClampedArray };
