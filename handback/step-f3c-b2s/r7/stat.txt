@@ -1,0 +1,10 @@
+ src/runtime/canvas/canvas2d.ts          |   1 +
+ src/runtime/canvas/sun-gl.ts            | 105 ++++++++++++++-------
+ src/runtime/host/raf-driver.ts          | 102 +++++++++++++++++---
+ src/runtime/render/sun.ts               |   5 +-
+ tests/FLOOR                             |   2 +-
+ tests/runtime/render/sun-driver.test.ts | 161 +++++++++++++++++++++++++-------
+ tests/tools/stage-links.test.ts         |   2 +-
+ tools/play-stage/index.html             |   2 +-
+ tools/play-stage/page.ts                |  20 +++-
+ 9 files changed, 308 insertions(+), 92 deletions(-)
