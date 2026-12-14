@@ -1,27 +1,28 @@
 import { BAYER, BAYER_N, GLOW, QUANT, SHAFT, SKY, VIGNETTE, WASH } from "../render/index.js";
 /** F3c-b2 (EA rulings 10 and 11 Dec): the look's per-pixel pass on the GPU, no read-back. One WebGL2 draw grades the composed art view with sun.ts's r6b chain (sunTables then sunApply, the JS reference the U4 gate checks) in a fragment shader at highp.
  * r4 (phone tables r3): the GL canvas and both textures are made once at a capacity (Law 13: the view at the host's pinch floor, rounded up to `capStep`) and only grow; each frame draws a w x h sub-rect (viewport, texSubImage2D), so a zoom step reallocates nothing. r5 (phone tables r4): one look per realm, kept across Test opens, so only the first open sets it up; setup stages run only in frames that draw nothing.
- * r6 (phone tables r5): a drawn frame never allocates (`fits` says no and the frame shows the plain picture); a view past the capacity regrows it once, straight to `growPx` (at least that view), in frames that draw nothing. */
-export const SUN_GL = { context: "webgl2", attrs: { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false }, highpBits: 23, capStep: 64, linkWaitFrames: 30, growPx: 2 ** 18 }         ;
+ * r6 (phone tables r5): a drawn frame never allocates (`fits` says no and the frame shows the plain picture); a view past the capacity regrows it once, straight to `growPx` (at least that view), in frames that draw nothing.
+ * r7 (phone tables r6, WebView): the GL canvas is the page's own on-screen canvas, shown under the board, so a graded frame is drawn once, by the GPU, and never copied onto a 2D canvas (GL to 2D stalls 8 to 10 ms a frame in Android WebView); with alpha, its pixels outside the graded view are clear. */
+export const SUN_GL = { context: "webgl2", attrs: { alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false }, highpBits: 23, capStep: 64, linkWaitFrames: 30, growPx: 2 ** 18 }         ;
 /** Named fallback: no WebGL2, no fragment highp (mediump cannot hold the U4 gate), a failed compile or link, or a lost context draw the frame ungraded, said once, until the context is restored. */
 export const SUN_GL_FALLBACK = "ungraded";
-/** Setup (CoS 11 Dec: the one context hitch at the first Test open accepted, no other frame over the 8 ms backstop): one stage per frame that draws nothing (the driver's call), the plain picture until the last. "wait" holds at most `linkWaitFrames` such frames (fewer once the link's fence signals or KHR_parallel_shader_compile says done) so the GPU process finishes the link before it is asked; "warm" is a 1 px draw so a driver that compiles at first draw does it here, and "settle" holds (as "wait") until the GPU has done it, so the first graded frame waits on nothing.
- * r6: the allocation is three stages, one GPU piece each (the GL canvas size, the art texture, the mask texture, immutable texStorage2D); each GPU stage ends on a fence and the next starts only once it signals (or after `linkWaitFrames`); "upload" makes the first full uploads (the host's art canvas and mask buffer) and "back" the first composite onto the art canvas, each behind a fence too, so the first graded frame does nothing for the first time. */
-export const SUN_STAGES = ["context", "vs", "fs", "link", "wait", "check", "size", "art", "mask", "upload", "warm", "back", "settle"]         ;
-const PARALLEL = { ext: "KHR_parallel_shader_compile", done: 0x91b1 }         , NO_BITS = 0, WARM_PX = 1, REGROW_AT = SUN_STAGES.indexOf("size");
+/** Setup (CoS 11 Dec: the one context hitch at the first Test open accepted, no other frame over the 8 ms backstop): one stage per frame that draws nothing (the driver's call), the plain picture until the last. "wait" holds at most `linkWaitFrames` such frames (fewer once the link's fence signals or KHR_parallel_shader_compile says done) so the GPU process finishes the link before it is asked; "warm" runs the driver's last sun pass and a full-view draw (r7, QA F3: the first graded frame paid both cold, 8.1 ms on the S21) so a driver that compiles at first draw does it here, and "settle" holds (as "wait") until the GPU has done it, so the first graded frame waits on nothing.
+ * r6: the allocation is three stages, one GPU piece each (the GL canvas size, the art texture, the mask texture, immutable texStorage2D); each GPU stage ends on a fence and the next starts only once it signals (or after `linkWaitFrames`); "upload" makes the first full uploads (the host's art canvas and mask buffer) and "back" the first composite onto the art canvas, each behind a fence too, so the first graded frame does nothing for the first time.
+ * r7: the first size comes with the context (the canvas is sized before getContext, so its drawing buffer is made once, in the context's frame); "size" sizes it only on a regrow. "show" clears it and lets the host show it (still under the plain picture), so its first composite is not the first graded frame's. */
+export const SUN_STAGES = ["context", "vs", "fs", "link", "wait", "check", "size", "art", "mask", "upload", "warm", "show", "settle"]         ;
+const PARALLEL = { ext: "KHR_parallel_shader_compile", done: 0x91b1 }         , NO_BITS = 0, REGROW_AT = SUN_STAGES.indexOf("size");
                   
-                                                                                                                                                                                                                                                                                                                                                                                                                                   
+                                                                                                                                                                                                                                                                                                                                                                                                                                                        
                                             
                                                                                                                                                                                                                                                                                                                                                                                                                                      
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        
-                                                                                                                                                                                                       
+                                                                                                                                                                                                                                                                                                
   
                                                                                                                                                                                                                             
-/** `ready(view, warm)`, only in a frame that draws nothing, runs at most one setup (or regrow) stage, sized for that art view one px past each edge (at least the largest view `fits` turned down) and warmed with `warm`, and says whether the look can grade. `fits(w, h)`, in a drawn frame, says whether it can grade a w x h view now (no stage, no allocation). `apply`, only in a frame where `fits` said true, grades the top-left w x h of `art` and draws it 1:1 onto `back` (the graded w x h sits at the GL canvas's bottom-left). `cap` is that canvas's size and how often it was made. */
-                                                                                                                                                    
-/** What "upload" sends and "back" draws onto: the host's art canvas, its mask buffer and the art canvas's 2D context, each at least the view. */
-                                                                                        
-                                                                                                                                                                                                                                                                                                                                                             
+/** `ready(view, warm)`, only in a frame that draws nothing, runs at most one setup (or regrow) stage, sized for that art view one px past each edge (at least the largest view `fits` turned down) and warmed with `warm`, and says whether the look can grade. `fits(w, h)`, in a drawn frame, says whether it can grade a w x h view now (no stage, no allocation). `apply`, only in a frame where `fits` said true, grades the top-left w x h of `art` onto the GL canvas, 1:1 at its bottom-left, the rest clear. `cap` is that canvas's size and how often it was made. */
+/** What "upload" sends and "show" calls: the host's art canvas and mask buffer, each at least the view, and the host's hook that shows the GL canvas. */
+                                                                                                
+                                                                                                                                                                                                                                                                                                                                                 
 const f = (n        )         => (Number.isInteger(n) ? `${n}.0` : `${n}`), v3 = (a                   )         => `vec3(${a.map(f).join(", ")})`, [DA, DB] = SHAFT.dir;
 /** The JS reference rounds the shaft field up in float64, so a far-tail field still lights Bayer cell 0 until the product rounds to 0 below 2^-1075; float32 underflows first, so the shader keeps that tail by its log. */
 const F64_ZERO_LN = -1075 * Math.LN2;
@@ -84,11 +85,14 @@ function lookOn(canvas          , ear     )        {
     return true;
   };
   /** Grow-only, rounded up to capStep: the first size is the view asked; a regrow goes straight to `growPx` px of that view's shape (at least the view), so a walk past the capacity regrows once (Law 13). */
-  const size = (w        , h        )       => {
+  const size = (w        , h        )          => {
     const k = cap.w === 0 ? 1 : Math.max(1, Math.sqrt(SUN_GL.growPx / (w * h)));
-    [cap.w, cap.h] = [Math.max(cap.w, Math.ceil((w * k) / SUN_GL.capStep) * SUN_GL.capStep), Math.max(cap.h, Math.ceil((h * k) / SUN_GL.capStep) * SUN_GL.capStep)];
-    [canvas.width, canvas.height] = [cap.w, cap.h];
+    const [cw, ch] = [Math.max(cap.w, Math.ceil((w * k) / SUN_GL.capStep) * SUN_GL.capStep), Math.max(cap.h, Math.ceil((h * k) / SUN_GL.capStep) * SUN_GL.capStep)];
+    [cap.w, cap.h] = [cw, ch];
+    if (cw === canvas.width && ch === canvas.height) return false;
+    [canvas.width, canvas.height] = [cw, ch];
     cap.allocs += 1;
+    return true;
   };
   /** One immutable texture at the capacity: unit 0 the art view (RGBA8), unit 1 the mask (R8); a regrow deletes the one it replaces. */
   const make = (g    , unit        , fmt        )       => {
@@ -113,14 +117,18 @@ function lookOn(canvas          , ear     )        {
       for (const name of ["tile", "view", "sky"]         ) at[name] = g.getUniformLocation(prog, name);
       return true;
     },
-    (g, cw, ch) => gate(g) && (size(cw, ch), fenced(g)),
+    (g, cw, ch) => gate(g) && (fits(cw, ch) || !size(cw, ch) || fenced(g)),
     (g) => gate(g) && (make(g, 0, g.RGBA8), fenced(g)),
     (g) => gate(g) && (make(g, 1, g.R8), fenced(g)),
     (g, cw, ch, warm) => gate(g) && (g.activeTexture(g.TEXTURE0), g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, cw, ch, g.RGBA, g.UNSIGNED_BYTE, warm.art), g.activeTexture(g.TEXTURE0 + 1), g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, cw, ch, g.RED, g.UNSIGNED_BYTE, warm.top), fenced(g)),
-    (g) => gate(g) && (g.viewport(0, 0, WARM_PX, WARM_PX), g.drawArrays(g.TRIANGLES, 0, 3), fenced(g)),
-    (g, _cw, _ch, warm) => gate(g) && (warm.back.drawImage(canvas, 0, cap.h - WARM_PX, WARM_PX, WARM_PX, cap.w - WARM_PX, cap.h - WARM_PX, WARM_PX, WARM_PX), fenced(g)),
+    (g, cw, ch, warm) => gate(g) && (warm.prime(), g.viewport(0, 0, cw, ch), g.drawArrays(g.TRIANGLES, 0, 3), fenced(g)),
+    (g, _cw, _ch, warm) => gate(g) && (clear(g), warm.show(), fenced(g)),
     (g) => gate(g),
   ];
+  const clear = (g    )       => {
+    g.clearColor(0, 0, 0, 0);
+    g.clear(g.COLOR_BUFFER_BIT);
+  };
   canvas.addEventListener?.("webglcontextlost", (e) => (e?.preventDefault(), fail("context lost")));
   canvas.addEventListener?.("webglcontextrestored", () => (([gl, stage, dead, waited, prog, fence, cap.w, cap.h, tex[0], tex[1]] = [null, 0, false, 0, null, null, 0, 0, null, null])));
   const fits = (w        , h        )          => w <= cap.w && h <= cap.h;
@@ -129,6 +137,10 @@ function lookOn(canvas          , ear     )        {
     const w = Math.max(view.artW + 1, want.w), h = Math.max(view.artH + 1, want.h);
     if (stage === steps.length && fits(w, h)) return true;
     stage = stage === steps.length ? REGROW_AT : stage;
+    /** r7: the first size before the context, so its drawing buffer is made once (the context's frame). */
+    if (gl === null && cap.w === 0) {
+      size(w, h);
+    }
     gl ??= canvas.getContext(SUN_GL.context, SUN_GL.attrs);
     if (gl === null) return fail("no WebGL2");
     stage += steps[stage]?.(gl, w, h, warm) === true && !dead ? 1 : 0;
@@ -141,9 +153,10 @@ function lookOn(canvas          , ear     )        {
       [want.w, want.h] = ok || dead ? [want.w, want.h] : [Math.max(want.w, w), Math.max(want.h, h)];
       return ok;
     },
-    apply(art, back, top, w, h, tileW, tileH, on) {
+    apply(art, top, w, h, tileW, tileH, on) {
       const g = gl;
       if (g === null || !fits(w, h)) return false;
+      clear(g);
       g.viewport(0, 0, w, h);
       g.activeTexture(g.TEXTURE0);
       g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, art);
@@ -153,7 +166,6 @@ function lookOn(canvas          , ear     )        {
       g.uniform2f(at.view, w, h);
       g.uniform1i(at.sky, on ? 1 : 0);
       g.drawArrays(g.TRIANGLES, 0, 3);
-      back.drawImage(canvas, 0, cap.h - h, w, h, 0, 0, w, h);
       return true;
     },
     get wait() { return !dead && (stage < steps.length || !fits(want.w, want.h)); },

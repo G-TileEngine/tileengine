@@ -28,7 +28,11 @@ import { backingSize, buildDrawList, chunkedList, fitView, needsDraw, present, s
                          
                                                                                                                                                                                                                                   
                                     
+                                                                                                                                                                                                                                                                                 
+                             
   
+/** r7: the GL pane's two style fields the driver writes: shown once the look is set up (under the board's plain picture until a graded frame opens the board's hole), and placed over that hole. */
+                                                                                               
                                                                                                                                                                                                                                                                                                                                                                       
 export const SUN_DEFAULT = false;
 /** U3's sky band in Test and export (the U4 gate runs with it off). */
@@ -38,6 +42,8 @@ export const HUD_BAND = "ui";
 /** The look's bytes (Law 13, reported as sun.bytes): per px of the art canvas the mask buffer 1 and the canvas 4 (N1, r6: both grow only, in frames that draw nothing, to the GL capacity or else the pinch floor's view, the view their top-left, so a zoom step resizes nothing, look on or off); per px of the GL capacity, the GL canvas 4, the art texture 4 and the mask texture 1. Nothing else is kept. */
 export const VIEW_B = 1, ART_B = 4, CAP_B = 9;
 const NO_WARN = ()       => undefined;
+/** r7: the board over a shown GL pane is see-through but for the HUD band; the host paints the letterbox under the pane (play-stage: the board clip's background), and `PLAIN` marks a board holding the plain picture. */
+const SEE_THROUGH = "rgba(0, 0, 0, 0)", PLAIN = "plain";
 /** EA r6: no look (look off by option) has no capacity, so the art canvas grows for the view alone. */
 const NO_CAP = 0, roundUp = (n        )         => Math.ceil(n / SUN_GL.capStep) * SUN_GL.capStep;
 const LITE = { frames: 60, onMs: 25, offMs: 18, holdMs: 10_000, holdMaxMs: 300_000, gapMs: 1000 }         ;
@@ -66,11 +72,19 @@ export function createDriver(o               )         {
     ...(o.budgetBytes === undefined ? {} : { budgetBytes: o.budgetBytes }),
     ...(o.pixels === undefined ? {} : { pixels: o.pixels }),
   };
-  const backend = canvas2d(o.canvas, opts), sun = o.sun ?? SUN_DEFAULT, artC = sun ? opts.makeCanvas(1, 1) : null, artG = artC?.getContext("2d") ?? null, look = sun ? sunGl(o.env.OffscreenCanvas ?? o.env.document, () => opts.makeCanvas(1, 1)                       , o.env.warn ?? NO_WARN) : null, art = artC === null ? null : canvas2d(artC, opts), main = o.canvas.getContext("2d");
+  const pane = (o.sun ?? SUN_DEFAULT) ? o.sunPane : undefined, backend = canvas2d(o.canvas, opts), sun = pane !== undefined, artC = sun ? opts.makeCanvas(1, 1) : null, artG = artC?.getContext("2d") ?? null, look = pane === undefined ? null : sunGl(pane, () => pane, o.env.warn ?? NO_WARN), art = artC === null ? null : canvas2d(artC, opts), main = o.canvas.getContext("2d");
   const alphas = new Map                (), sunStats = { passes: 0, skips: 0, bytes: 0, allocs: 0 }, drawn = art ?? backend, standing = new Set        ();
   /** UX addendum (2): the HUD band is drawn onto the art view after the look, ungraded; this pen draws without clearing the frame. */
   const hudPen           = { beginFrame: () => undefined, endFrame: () => undefined, drawImage: (...a) => art?.drawImage(...a), fillRect: (...a) => art?.fillRect(...a) };
-  let top = new Uint8Array(0), room = top, graded = "", gradedOf                     = null;
+  /** r7: with the look shown the HUD band is drawn on the board instead, over the pane, scaled like the view. */
+  const boardPen           = { beginFrame: () => undefined, endFrame: () => undefined, drawImage: (...a) => backend.drawImage(...a), fillRect: (...a) => backend.fillRect(...a) };
+  let top = new Uint8Array(0), room = top, graded = "", gradedOf                     = null, shown = false, boardKey = PLAIN, vis = "", tf = "", prime             = ()       => undefined;
+  /** r7: style writes only when they change (a reused frame that does not pan writes nothing). */
+  const put = (v        , t        )       => {
+    if (pane === undefined || (v === vis && t === tf)) return;
+    [vis, tf] = [v, t];
+    Object.assign(pane.style, { visibility: v, transform: t });
+  };
   /** Alpha for the "on top" mask: the host's pixels, else one read of the loaded sheet, kept for at most imagesMax ids. */
   const alphaOf = (id        )                     => {
     const px = o.pixels?.(id), img = images.get(id)                                                                     , hit = alphas.get(id);
@@ -78,7 +92,7 @@ export function createDriver(o               )         {
     const got = (alphas.size >= max ? alphas.clear() : undefined, art.frame(id, 0, img.width, img.height));
     return got === undefined ? got : (alphas.set(id, got), got);
   };
-  /** F3c-b: the frame at 1x on the art canvas (one px past each edge for the sub-art-px pan), the look on the GPU (sun-gl.ts) drawn back over it, the HUD ungraded, then one scaled draw. */
+  /** F3c-b: the frame at 1x on the art canvas (one px past each edge for the sub-art-px pan), then the look on the GPU (sun-gl.ts) onto the pane. r7: the board shows the plain picture (one scaled draw, HUD included) until a frame grades, then is clear but for the HUD band (the host paints the letterbox under the pane), redrawn only when the HUD or its view changes. */
   const drawSun = (scene             , fit     , cam     , base     , view      )         => {
     const w = fit.artW + 1, h = fit.artH + 1, fit1      = { ...fit, s: 1, devW: w, devH: h, padX: 0, padY: 0 };
     const cam1      = { ...cam, devX: Math.floor(cam.devX / fit.s), devY: Math.floor(cam.devY / fit.s) }, raw = buildDrawList(scene, fit1, cam1, o.clock.now(), o.clock.stepMs), list = steadyUi(raw, cam1.devX - Math.floor(base.devX / fit.s), cam1.devY - Math.floor(base.devY / fit.s));
@@ -89,7 +103,7 @@ export function createDriver(o               )         {
     const world           = { ...list, cmds: list.cmds.filter((cmd) => cmd.band !== HUD_BAND) }, hud           = { cmds: list.cmds.filter((cmd) => cmd.band === HUD_BAND), dueMs: list.dueMs };
     const same = sig === graded && scene.ground === gradedOf?.ground && scene.above === gradedOf.above && !art.busy();
     sunStats.skips += same ? 1 : 0;
-    /** EA r6: a frame that reuses the last image (no art redraw, upload or GL pass; the blit only) has an undrawn frame's spare budget, so it may run one look stage too (Test redraws every frame while FX lights are live). */
+    /** EA r6: a frame that reuses the last image (no art redraw, upload or GL pass) has an undrawn frame's spare budget, so it may run one look stage too (Test redraws every frame while FX lights are live). */
     if (same && quiet(fit, scene)) {
       stats.rev += 1;
     }
@@ -99,15 +113,41 @@ export function createDriver(o               )         {
       present(art, { ...fit1, devW: Math.max(w, artC.width), devH: Math.max(h, artC.height) }, world, clear, lights === undefined ? undefined : () => art.lights(lights, fit1, cam1));
       room = room.length >= w * h ? room : new Uint8Array(w * h);
       top = top.length === w * h ? top : room.subarray(0, w * h);
-      const graded1 = on && (sunTop(raw.stand === undefined ? world : { ...world, stand: raw.stand }, w, h, alphaOf, top, [-cam1.devX, -cam1.devY, scene.cols * scene.tileW - cam1.devX, scene.rows * scene.tileH - cam1.devY], standing), look.apply(artC, artG, top, w, h, scene.tileW, scene.tileH, SUN_SKY));
+      const tops = ()       => sunTop(raw.stand === undefined ? world : { ...world, stand: raw.stand }, w, h, alphaOf, top, [-cam1.devX, -cam1.devY, scene.cols * scene.tileW - cam1.devX, scene.rows * scene.tileH - cam1.devY], standing);
+      /** r7 (QA F3): a plain frame keeps its sun pass for setup's "warm" stage, so the first graded frame runs no cold code. */
+      prime = on ? prime : tops;
+      const graded1 = on && (tops(), look.apply(artC, top, w, h, scene.tileW, scene.tileH, SUN_SKY));
       sunStats.passes += graded1 ? 1 : 0;
       [sunStats.bytes, sunStats.allocs] = [room.length * VIEW_B + artC.width * artC.height * ART_B + look.cap.w * look.cap.h * CAP_B, look.cap.allocs];
-      present(hudPen, fit1, hud, clear);
+      if (!graded1) {
+        present(hudPen, fit1, hud, clear);
+      }
       graded = on && !graded1 ? "" : sig;
       gradedOf = scene;
+      shown = graded1;
     }
-    backend.beginFrame(fit, clear);
-    main.drawImage(artC, 0, 0, w, h, fit.padX - (cam.devX - cam1.devX * fit.s), fit.padY - (cam.devY - cam1.devY * fit.s), w * fit.s, h * fit.s);
+    const ox = fit.padX - (cam.devX - cam1.devX * fit.s), oy = fit.padY - (cam.devY - cam1.devY * fit.s);
+    if (!shown) {
+      put("hidden", tf);
+      boardKey = PLAIN;
+      backend.beginFrame(fit, clear);
+      main.drawImage(artC, 0, 0, w, h, ox, oy, w * fit.s, h * fit.s);
+      backend.endFrame();
+      return list.dueMs;
+    }
+    /** The pane at the board's top-left, in CSS px (k board px per CSS px): its graded view (its bottom-left w x h) lands where the plain picture would, the translate rounded in device px (then divided by the device pixel ratio) so the composited pane lands on whole device px (r7b, QA R3). */
+    const k = fit.devW / (o.canvas.clientWidth || fit.devW), dpr = o.env.devicePixelRatio || k;
+    const snap = (v        )         => Math.round((v / k) * dpr) / dpr;
+    put("visible", `translate(${snap(ox)}px, ${snap(oy - (look.cap.h - h) * fit.s)}px) scale(${fit.s / k})`);
+    /** QA F4 (zoom steps): with no HUD the board stays clear whatever the view, so a scale step redraws nothing on it. */
+    const key = hud.cmds.length === 0 ? "" : `${fit.devW}x${fit.devH}|${fit.padX},${fit.padY},${fit.artW}x${fit.artH}@${fit.s}|${ox},${oy}|${JSON.stringify(hud.cmds)}`;
+    if (key === boardKey) return list.dueMs;
+    boardKey = key;
+    main.clearRect?.(0, 0, fit.devW, fit.devH);
+    backend.beginFrame(fit, SEE_THROUGH);
+    main.translate(ox, oy);
+    main.scale(fit.s, fit.s);
+    present(boardPen, fit1, hud, clear);
     backend.endFrame();
     return list.dueMs;
   };
@@ -124,10 +164,11 @@ export function createDriver(o               )         {
   grow(1, 1);
   /** A frame that draws nothing sizes them for the pinch floor's view (that frame only), so look on or off a zoom step resizes nothing; else it runs at most one look stage (setup or regrow). */
   const floorOf = (fit     , scene             )      => fitView(fit.devW, fit.devH, Math.min(fit.s, o.sunFloorS?.() ?? fit.s), scene.tileW, scene.tileH);
-  const stageOf = (v     )          => artC !== null && artG !== null && look?.wait === true && look.ready(v, { art: artC, top: room, back: artG });
+  const stageOf = (v     )          => artC !== null && artG !== null && look?.wait === true && look.ready(v, { art: artC, top: room, show: () => put("visible", tf), prime: () => prime() });
   const prep = (fit     , scene             )          => {
     const v = floorOf(fit, scene);
-    return !grow(v.artW + 1, v.artH + 1) && stageOf(v);
+    /** r7: a lost context under a shown look asks for a draw, so the board's hole closes on the plain picture. */
+    return (shown && look !== null && !look.fits(look.cap.w, look.cap.h)) || (!grow(v.artW + 1, v.artH + 1) && stageOf(v));
   };
   /** A reused frame runs a stage only once they hold the floor's view (sizing them would blank the image it shows). */
   const quiet = (fit     , scene             )          => {
@@ -196,6 +237,7 @@ export function createDriver(o               )         {
       o.env.document.removeEventListener("visibilitychange", onVis); ro?.disconnect(); backend.dispose(); images.clear(); asked.clear(); recent.clear(); flight.clear();
       art?.dispose();
       alphas.clear();
+      put("hidden", tf);
     },
   };
 }
