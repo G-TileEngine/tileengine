@@ -16,9 +16,9 @@ Evidence (team share, not in the repo): `/workspace/share/maker-look/art0/styles
 - **Grid:** square tiles. Every recipe takes the tile size as an input. The baseline is baked at 48 px (the main bake) and at 32 px. The plan default stays 32 px unless the CEO rules a different size. The map and Test read the tile size from `map.tile`, else `settings.tileSize`, else 16 (F3a). F3b sets `settings.tileSize: 32` in the demo template, so the demo map and Test draw the pack at 32 px; projects without the setting keep 16.
 - **Camera:** three-quarter top-down on a square grid, with no isometric diamonds. The ground tile stays square. Things that stand up (walls, trees, houses, units) show their front face and grow up into the tile above.
 - **Light:** one sun from the top-left (`LIGHT` in `common.py`). Lit sides face up-left, and cast shadows fall short to the lower right. The same light applies to every tile, sprite and frame.
-- **Baked from recipes, not live 3D:** the maker and the bake tool run the same JavaScript recipes to make PNGs. The phone only draws pictures. No WebGL, 3D library or AI service ships, and nothing goes online.
+- **Baked from recipes, not live 3D:** the maker and the bake tool run the same JavaScript recipes to make PNGs. The phone only draws pictures. No 3D library or AI service ships, and nothing goes online. Canvas2D draws everything (world and HUD). In Test and exported games, WebGL2 may only grade or present that Canvas2D frame, never draw sprites, 3D or meshes; without WebGL2 the game shows the same frame ungraded.
 - **Deterministic:** the same recipe, seed and tile size give byte-identical PNGs on every run.
-- **Shown sharp:** whole-number zoom and nearest filtering on the phone, as today.
+- **Shown sharp:** whole-number zoom and nearest filtering in Test and exported games. The maker map's 48 px cell shows 32 px art at 1.5× for touch size; that is a known exception, logged as a finding, until the maker gets whole-number zoom.
 - **Whole pixels:** foot points and placements are whole pixels. Python rounds half to even and the engine rounds half up, so half pixels drift by 1 px (seen in the sprites test).
 
 ## 2. The B look (what the baseline is)
