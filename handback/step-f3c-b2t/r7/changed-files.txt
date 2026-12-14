@@ -1,0 +1,6 @@
+M	tests/FLOOR
+A	tests/tools/f3c-b-trial-gate.test.ts
+A	tools/f3c-b-trial/build.ts
+A	tools/f3c-b-trial/gate.ts
+A	tools/f3c-b-trial/trial.ts
+M	tools/play-stage/page.ts
