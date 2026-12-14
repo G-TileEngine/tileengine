@@ -6,7 +6,7 @@ Status: **ruled 27 Nov 2026 (decision 5).** The CEO typed both answers in the Ch
 - **Method (the CEO answered "Yes"):** port the Python bake recipes to JavaScript in `tools/art-bake/`, so the maker draws the art from recipes. This **replaces M1, M2 and M3**.
 - **Void:** the 27 Nov 04:57 decision card that reported "M3" was false; the CEO did not pick it. It counts for nothing, and the M3 option draft is retired.
 
-Evidence (team share, not in the repo): `/workspace/share/maker-look/art0/styles-code/`.
+Evidence (team share, not in the repo): maker-look art0 styles-code.
 - `b-r6b/`: the baseline checkpoint (`SHA256SUMS` sha256 69e57b61…, README 1c2f902f…). Village at 48 px and 32 px, 1x, 4x and side-by-sides.
 - `b-r6b-rain/`: the weather checkpoint (`SHA256SUMS` db395384…, README 94afafbd…). The same village in rain, 48 px, with a 4-frame GIF.
 - `b-r6b-sprites/`: the in-engine test (README 485ddec3…, `manifest.json` 7187b351…). 30 sprites (26 props plus 4 units: knight-01, knight-02, boy and farmer) cut out with foot points and contact shadows, drawn by the maker's own renderer.
