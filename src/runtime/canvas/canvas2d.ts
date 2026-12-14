@@ -1,4 +1,6 @@
 import { CHUNK, LOOK, STEPS, isStatic, type Cam, type DrawOp, type Fit, type LightPlan, type Pixels, type RenderScene, type Renderer, type Sheet, type TileLayer } from "../render/index.ts";
+/** F3c-b2 r3: the look's GPU pass is part of this backend (the host imports the backend through this file only, step 29). */
+export { SUN_FS, SUN_GL, SUN_GL_FALLBACK, SUN_STAGES, SUN_VS, sunGl, type Gl, type GlCanvas, type SunGl } from "./sun-gl.ts";
 
 export type Ctx2D = {
   imageSmoothingEnabled: boolean; globalCompositeOperation: string; fillStyle: unknown;
