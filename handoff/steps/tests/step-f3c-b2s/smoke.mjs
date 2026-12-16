@@ -75,11 +75,14 @@ const open = async (width, height, init = {}, dpr = 3) => {
 const glCheck = async (page, s) => {
   await page.evaluate((k) => { window.__sun.want = 1; if (k !== null) window.__cam.s = k; window.__cam.x += window.__play.cell.w; window.__driver.touch(); }, s);
   await page.waitForFunction(() => window.__sun.got.length > 0, null, { timeout: 10000 });
-  const c = await page.evaluate(() => { const g = window.__sun.got.shift(); window.__cam.x -= window.__play.cell.w; window.__driver.touch(); return { ...g, cell: window.__play.cell, s: window.__cam.s }; });
-  const { w, h } = c, art = new Uint8ClampedArray(c.art); sunApply(art, sunTables(w, h, c.cell.w, c.cell.h, true), new Uint8Array(c.mask));
+  // F4b carry (QA PR #158 review §1): the arrays come back as one base64 string each (no per-sample objects), with the page's own counts; node checks its decoded counts equal the page's before comparing.
+  const c = await page.evaluate(() => { const g = window.__sun.got.shift(), b64 = (v) => { const u = new Uint8Array(v), parts = []; for (let i = 0; i < u.length; i += 0x8000) parts.push(String.fromCharCode(...u.subarray(i, i + 0x8000))); return btoa(parts.join("")); }; window.__cam.x -= window.__play.cell.w; window.__driver.touch(); const n = { art: g.art.length, out: g.out.length, mask: g.mask.length, ones: Array.prototype.filter.call(g.mask, (v) => v > 0).length }; return { w: g.w, h: g.h, art: b64(g.art), out: b64(g.out), mask: b64(g.mask), n, cell: window.__play.cell, s: window.__cam.s }; });
+  const { w, h } = c, art = new Uint8ClampedArray(Buffer.from(c.art, "base64")), out = new Uint8Array(Buffer.from(c.out, "base64")), mask = new Uint8Array(Buffer.from(c.mask, "base64")), ones = mask.filter((v) => v > 0).length;
+  if (art.length !== c.n.art || out.length !== c.n.out || mask.length !== c.n.mask || ones !== c.n.ones) throw new Error(`check 5 transfer: page ${JSON.stringify(c.n)} vs node ${JSON.stringify({ art: art.length, out: out.length, mask: mask.length, ones })}`);
+  c.out = out; c.mask = mask; sunApply(art, sunTables(w, h, c.cell.w, c.cell.h, true), mask);
   let off = 0, worst = 0;
   for (let i = 0; i < w * h; i += 1) { let d = 0; for (let k = 0; k < 3; k += 1) d = Math.max(d, Math.abs(art[i * 4 + k] - c.out[((h - 1 - Math.floor(i / w)) * w + (i % w)) * 4 + k])); off += d > 2 ? 1 : 0; worst = Math.max(worst, d); }
-  return { off, worst, w, h, s: c.s, ones: c.mask.filter((v) => v > 0).length };
+  return { off, worst, w, h, s: c.s, ones };
 };
 /** r7b (QA R3, N2): the board's hole against the GL output, every px. The pane is panned by fractions of an art px with the play clock held and no reset between fractions (a compositor may treat a transform that moves from one fraction to another differently from one that leaves a whole px); the translate must equal the pan's own (the first pan's translate less the pan's sub-art-px offset in device px: placed by the driver's geometry, not read from the style string), and each screenshot (device scale, the board's box cut out) must equal, in every board px the board leaves clear, the GL output placed by the pane's own transform (its translate in device px must be whole). */
 const onScreen = async (page, pans) => {
