@@ -19,4 +19,4 @@ In the maker, the Objects tool gets a picker of the project's object art (the tw
 About 300–380 counted lines: picker and sheet ~90, fit helper and ghost ~80, write/move/delete ~60, nudge (data plus pad plus engine read) ~70, manifest column and generator ~30, tests ~60. If the trial goes over 400, split it as F4b2a (picker, ghost, write, move, delete, manifest column) then F4b2b (the nudge, which is the part waiting on the CN), so F4b2a could run before the CN if the EA rules that.
 
 ## Open questions for EA (not guessed)
-- **Q3.** Should F4b2 split so that the placement UI without the nudge (F4b2a) can run before DSK's CN lands? EA ruling 6 currently keeps the nudge in F4b2 and makes all of F4b2 wait.
+- **Q3.** Should F4b2 split so that the placement UI without the nudge (F4b2a) can run before DSK's CN lands? EA ruling 6 currently keeps the nudge in F4b2 and makes all of F4b2 wait. **EA answer (16 Dec): no split now; F4b2 stays one step and waits on DSK's CN-031.**

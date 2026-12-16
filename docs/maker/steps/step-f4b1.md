@@ -1,23 +1,38 @@
 # step-f4b1: placed objects in Test, live footprints, and the per-chunk cast layer (maker overhaul plan F4b, part 1 of 2)
 
-Step id: step-f4b1          Revision: **r1** (EA kit, 2026-12-16)
+Step id: step-f4b1          Revision: **r2** (EA rework kit, 2026-12-16; r1 was the same day), **r2b** docs-only fix of QA's r2 kit review M1 (the canopy and braziers the r2 page drops; no code change). Why r2: QA's served check of the r1 trial page (sha256 `6d3b99057bf4dac76e830e682ded51298aba143c0261ba8144afc66d9b34479d`) **FAILED**: the built `f4b/` page draws neither oak, nor the house, nor the cast layer (0 of 3 object assets known, 0 cast chunk draws), because it opens the bundled fixture `fixtures/demo.tileproj`, which has no pictures. QA's code review of PR #160 passed with no must-fix; everything in r1 stands.
 Repo: https://github.com/G-TileEngine/tileengine (you push your own step branch only; see Delivery)
-Base commit: **main `54a263c3592ad382d97a52d1f06ee3ee14edeb02`** (it contains roadmap r16c `b3d71e4e`, which CoS requires F4b to sit on). Green on that base: **1360 pass, 0 fail**, `tests/FLOOR` 1360.
-Branch: **step/step-f4b1-r1-chatA**, from that base. Never commit to main. Chief Of Staff opens the PR.
-Delivery (CN-028): one builder chat (ChatA), one QA review, and a rework round if QA finds must-fixes. Commit HANDBACK.md as the branch's last commit, then push once with `GH_BUILDER_TOKEN` through the one-shot credential helper in handoff/HAND-BACK.md (keep the single quotes). Push `step/step-f4b1-r1-chatA` only.
-Hand-back location: handback/step-f4b1/r1/HANDBACK.md (shape: handoff/HAND-BACK.md; summary lines only, no full test log, no local paths).
+Base commit: **the r1 builder tip `361023456c138c306810a47cd025f00e7d5438b9`** (PR #160, branch `step/step-f4b1-r1-chatA`, unmerged; its parent is the r1 code head `16905015`, tree `8688a3a0c999984da47a9edc89c35dcf9648883d`). That branch was cut from the **kit commit `b9e1b4b0b53d807d7ac4e265fbc48bf1a0a3ce69`** (main's F4b kit), whose parent is main `54a263c3` (it contains roadmap r16c `b3d71e4e`). Main is now `eeeeafc5` (QA's PR #160 review and QA's F4b1 served check, both docs only). Green on the base: **1366 pass, 0 fail**, `tests/FLOOR` 1366.
+Step size: measure from the kit commit, **never from `54a263c3`** (that would count the kit commit's docs and kit lines): `sh scripts/step-size.sh b9e1b4b0b53d807d7ac4e265fbc48bf1a0a3ce69`. It is also the merge-base with main, so plain `sh scripts/step-size.sh` prints the same. Run it with no untracked files in the tree (the script counts every line of an untracked file).
+Branch: **step/step-f4b1-r2-chatA**, from that base (the repo's rework naming, as `step/step-11a-export-mvp-r2-chatA`). The same ChatA builder chat as r1. Never commit to main. Chief Of Staff opens the PR (it supersedes PR #160).
+Delivery (CN-028): one builder chat (ChatA), one QA review, and a rework round if QA finds must-fixes. Commit HANDBACK.md as the branch's last commit, then push once with `GH_BUILDER_TOKEN` through the one-shot credential helper in handoff/HAND-BACK.md (keep the single quotes). Push `step/step-f4b1-r2-chatA` only.
+Hand-back location: handback/step-f4b1/r2/HANDBACK.md (shape: handoff/HAND-BACK.md; summary lines only, no full test log, no local paths).
 Order (plan L88 after r9c): F4b (this step, then step-f4b2) → F5 → F6 → RE. RE is not part of F4b.
 
 Depends on (read only): `docs/maker/ux/maker-overhaul-plan.md` L21, L84, L88; `docs/maker/roadmap.md` L123 (the F4 row: the footprint cells, house 2 × 1); `handoff/dsk-rulings/2026-11-29-f4b-footprint-nudge.md` (N1 footprint live, N2 nudge, N3 no bump); `docs/maker/steps/step-f3c-a.md` L26, L35, L362; `docs/maker/steps/step-f3c-b2.md` L479; `docs/qa/step-f3c-b2-r7c-kit-review.md`; `docs/qa/step-f3c-b2t-r7c-phone-rows.md`.
-Kit: `handoff/steps/tests/step-f4b1/` (`plants-f4b1.py`, `smoke.mjs`, `SHA256SUMS`). The kit push also carries two kit fixes (s6c and the B kit smoke's check 5; § Carry table rows 23, 24) and the b2t guide's doc fixes (rows 19, 20, 26).
+Kit: r1's `handoff/steps/tests/step-f4b1/` (`plants-f4b1.py`, `smoke.mjs`, `SHA256SUMS`; tracked at the base) and **r2's `handoff/steps/tests/step-f4b1-r2/`** (`served.mjs`, `plants-f4b1-r2.py`, `SHA256SUMS`). The r2 kit and this guide are on main, not at the base: read the guide with `git show origin/main:docs/maker/steps/step-f4b1.md`, and copy the r2 kit **outside the working tree** (`git archive origin/main handoff/steps/tests/step-f4b1-r2 | tar -x -C <a temp folder>`), check it with its `SHA256SUMS`, and run it from there. Never commit either. The kit push also carries two kit fixes (s6c and the B kit smoke's check 5; § Carry table rows 23, 24) and the b2t guide's doc fixes (rows 19, 20, 26).
 
 > Working style (REQUIRED): use all your helper agents for review, tests and cross-checks, take your time, never rush, and self-review against Acceptance. HANDBACK.md must have § Helpers & self-review; without it the hand-back is REJECT (incomplete).
 
 ## Goal (plain words)
 The demo map gets its two oak trees and the red house as real placed things. Test draws them standing in the world, and each one throws its baked shadow on the ground. The shadows merge where they overlap instead of stacking, and they are drawn in map-sized pieces (one per 16 × 16-tile chunk), so a big map pays only for the chunks a shadow reaches. A placed thing now takes up its whole footprint: a 2 × 1 house fills two cells, not one. The maker only writes data (`objects[]` on the map); the engine reads it and runs the rules. Placing things from the maker's Objects tool is the next step, **step-f4b2**.
 
+## r2: what changes and why (plain words)
+The phone trial page is a separate build of the play page (`node tools/f3c-b-trial/build.ts`). In r1 it opened the demo bundled into the play page, `fixtures/demo.tileproj`. That copy has the three placed objects on its map but no pictures, so the page lists the oaks and the house and then skips them, with no shadows. Test opens the maker's demo project, `data/templates/demo.tileproj`, which has the pictures. Green, the kit smoke and the hand-back shots all ran Test, so all of them passed. r2 makes the trial page open the same demo project Test opens, with its pictures. It adds one test and a smoke check that runs on the built page itself, so this can't slip through again.
+
+## r2 rulings (EA, 16 Dec 2026)
+- **R1 Base and size.** Base, branch and the size command are in the header. r2 adds **37** counted lines (+33 −4). The whole step is **395 of 400** against the kit commit. FLOOR's r1 and r2 edits fold into one changed line, so the sum is 395, not 397. If 400 can't hold, stop and report; don't wrap, split or join lines to fit.
+- **R2 The fix: one source of truth, through the export's own route.** Only `tools/f3c-b-trial/build.ts` (the trial builder) changes. After the dev play build it writes the demo project Test opens. Every `.json` of `data/templates/demo.tileproj` goes through the exported game's `filesModule` (`tools/export/game.ts`) into `project/files.js`. Its pictures are copied to `project/assets/`. The page is marked with the export's `markPage` (`data-game="project/files.js"`). The page then boots through the play page's existing exported-game route (`runGame` in `tools/play-stage/page.ts`: `openProject(files)`, pictures fetched from `project/`). That is the same `openProject` Test calls on a fresh demo project (`tools/maker/test-launch.ts`). There is no new runtime code. Nothing is copied into `fixtures/**`, and the template is read, never written. `trial.json` gains `"project": "data/templates/demo.tileproj"`, so a published page names its data.
+- **R3 Why not the other fixes.** (a) Pointing `tools/play-stage/project.ts`'s bundled imports at the template would break things. Every test that opens the bundled demo (`bundledDocs`, `openBundled`: play-levels, touch-play, f3a-pictures, play-stage carries and more) would change: pinned histories, and the cell from 16 to 32 px. The pictures would ship in the standalone play page and its release build. The bundled path would need its own picture loader. That is far past the 40 lines left, and another step's scope. (b) Adding asset rows and pictures to `fixtures/demo.tileproj` copies the asset tree, which is ruled out. It would also turn the F3b generator's direction around (fixture → template, checked byte for byte). (c) The trial-build fix touches nothing else. The standalone play page (`/play-stage/`), the maker, game exports, the APK and every test keep the bundled fixture as they are, and the template's bytes don't change.
+- **R4 What the page now shows.** The trial page shows what Test shows: 32 px cells (the template's ART2 pack), the tileset ground, unit sprites, the oaks, the house and their cast shadows. The r1 page showed the fixture's 16 px coloured blocks. So `f4b/` phone rows are not comparable one-for-one with `f3c-b/` rows. The r2 page also drops the bundled demo's canopy and braziers: the old route, `openBundled` (`tools/play-stage/project.ts` L104–108), adds `DEMO_LOOKS` (three swaying canopy cells, plus two braziers with flame frames and point lights), while the route r2 uses, `openProject` (L99), sets looks to `{ canopy: [], braziers: [] }`. Test has none of these either, so the page matches Test, but the phone rows now measure a much more idle look: QA's headless numbers at 390 (a proxy), graded/reused frames from r1 to r2: still 407/193 → 134/466, zoom 315/286 → 88/513, Test open 2 91/91 → 25/157. With `?hold=1`, r2 draws 97 frames in 8 s; r1 drew 313. **EA ruling (16 Dec):** the `f4b/` rows gate only what F4b adds (placed objects and the cast layer); they do not cover the lit look on their own. `f3c-b/` stays the baseline for the lit look (canopy and braziers), and those earlier gated results stand. On the bundled route F4b adds no cast draws, because the served check showed 0, so it adds no cost there. The lit look and cast shadows together are not measured yet: that is a carry, owner EA, gated when Test or the trial page gains canopy and braziers, before RE. The gates themselves are unchanged (Ruling 10 and the 14 Dec 02:33 phone ruling).
+- **R5 The served check (kit, not counted).** `served.mjs` checks the built trial page itself, at 390 × 844 and 360 × 800, dpr 3, `?hold=1`. With no folder given, it builds one with `tools/f3c-b-trial/build.ts`, the builder CoS publishes with. Given a folder, such as a copy of gh-pages `f4b/` or a staged build, it serves that folder as it is. Its checks: 1 the page opens and draws; 2 the three demo objects are in the scene at their cells; **3 object assets known to the scene, 3 of 3**; **4 cast chunk draws, more than 0**; 5 quiet (no page error, HTTP error or outside call). `plants-f4b1-r2.py` has three plants, and each must fail both the new test and the served smoke. **R1** is the r1 bug itself (the r1 code head's `build.ts`: the bundled fixture, no pictures). **R2** copies the pictures where the page doesn't look. **R3** leaves the page unmarked, so it opens the bundled fixture.
+- **R6 One new test.** `tests/tools/f4b1-trial-page.test.ts` builds the trial page into a temp folder. It checks that the page is marked, that `DEMO` is the template, and that the three object assets are in `project/files.js` with their pictures in `project/assets/`. FLOOR goes from 1366 to 1367.
+- **R7 Named values and bounds (Laws 12, 13).** `DEMO` names the demo project path. `PROJECT` and `FILES` are reused from `tools/play-stage/game.ts`, so there is no new default. The build writes a fixed set per run (one module and the template's 10 pictures). Nothing changes at run time.
+- **R8 Unchanged.** Every r1 ruling, file and test stands. `tools/art-bake/body.ts` stays blob `4977e22cad7ab3a146442c6eca93aadbef3cdef6`. The B kit's `SHA256SUMS` stays `cb9e37b4`. Nothing changes in `src/**`, and nothing game-specific goes in `src/core/**` or `src/sim/**`.
+- **R9 Guide fixes (this kit push, not the builder).** The phone checklist line no longer calls the trial page "Test's page" (r1 L726 drift). § Open questions and carry row 9 now carry the EA's answers (QA N2). QA's N1 also goes in as two listed docs lines: b2t L3 and b2s L623 read "Ruling 16" for `?hold=1`, not 13.
+
 ## Rulings
-1. **Scope.** Engine and Test only. The counted files are the Files table below. Nothing in `tools/maker/**`, `tools/art-bake/**`, `src/project/**`, `src/rules/**`, `src/sim/**`, `docs/**` or any kit folder.
+1. **Scope.** Engine and Test only, plus the trial builder `tools/f3c-b-trial/build.ts` in r2. The counted files are the Files table below, with its r2 rows. Nothing in `tools/maker/**`, `tools/art-bake/**`, `src/project/**`, `src/rules/**`, `src/sim/**`, `docs/**` or any kit folder.
 2. **Demo objects (EA rulings 1–3).** The source fixture `fixtures/demo.tileproj` map gets three `objects[]` rows, one per line, and the template is regenerated with `npx tsx tools/project/pack-template.ts`, so the F3b generator byte-equality test still holds. The rows: `oak-1` (oak-400) at (4, 2), `oak-2` (oak-417) at (5, 5), and `house-1` (house-red) at (3, 6) with footprint **2 × 1** (roadmap L123). All three are **non-blocking** (no `blocks`), so the demo's pinned play histories do not change. The house's right cell (4, 6) is the demo's existing wall block. Its art covers that cell, and nothing changes in play.
 3. **Footprints live (DSK N1; EA rulings 4, 5).** In `src/core/grid/grid.ts`, `at` is the footprint's bottom-left cell and `{w, h}` grows right and up: columns `c … c+w−1`, rows `r−h+1 … r`. If any footprint cell is off the map, the grid notes **`footprintOffMap`** and skips the object. A blocking object whose footprint meets an earlier blocking footprint gets **`footprintOverlap`** and is skipped. Otherwise a blocking object shuts every footprint cell, and a non-blocking one shuts none. `footprintIgnored` is retired. The notices go through the grid's existing path, which `createWorld` already passes on (as `shoreInvalid` and the other named codes do). This is generic occupancy, not a game rule.
 4. **The per-chunk cast layer (method C; DSK D4).** `src/runtime/render/cast.ts` is new. A caster is a placed object's stored sprite `shadow` at its foot. `castRaster` paints every pixel whose centre is inside a shape with the shade ink (`SHADE.ink`) at **8/32** (`CAST32`). Overlaps keep the one alpha (max-merge, never stacked), so it is byte-equal to the F3c trial's `shade()` at `A32.cast` (test 1). `castChunks` makes one `fxGround` **multiply** overlay per `CHUNK` (16) × 16-tile chunk that a padded caster box meets, sized to the chunk and cut at the map edge. Its id is `cast:<rev>~cx,cy`. Stored shadows are already k-scaled at import (CN-030), so no k is applied here.
@@ -27,7 +42,7 @@ The demo map gets its two oak trees and the red house as real placed things. Tes
 8. **Restore QA r7c N1.** `tests/runtime/render/sun-driver.test.ts` gets the R3 snap test's `r.driver.dispose()` back.
 9. **Named values (Law 12).** `CAST32` (8), `CAST_ID` (`cast:`), `PAD` (1 px), `NO_ALPHA` (0), `NO_POINT`; `ONE_TILE` (1 × 1) in world-scene.ts; `ONE` (1) in objects.ts; `NO_TILESET` (`""`) in art.ts (it names the old literal on the line this step edits). The footprint default in grid.ts is `ONE` (1 × 1).
 10. **Bounded memory (Law 13).** The cast layer holds one raster per chunk that a shadow reaches (at most `ceil(cols/16) × ceil(rows/16)`, each at most 16 × 16 tiles), and it is replaced whole on a rebuild. Nothing grows per frame.
-11. **Size.** **360** counted lines (numstat + and − against the base, `handback/**` and `package-lock.json` excluded); the cap is 400. Over it, stop and report; don't wrap, split or join lines to fit.
+11. **Size.** r1: **360** counted lines. r2 adds 37, for **395** in all (`sh scripts/step-size.sh b9e1b4b0b53d807d7ac4e265fbc48bf1a0a3ce69`: numstat + and − against the kit commit, `handback/**` and `package-lock.json` excluded). The cap is 400. Over it, stop and report; don't wrap, split or join lines to fit.
 
 ## Re-pins (tests whose pinned values change, and why)
 Cause, for all of them: `map-12x12.json`'s blocking 2 × 1 rock now shuts (3, 3) and (4, 3), so seeded paths on that map change (Ruling 7).
@@ -62,7 +77,16 @@ Two tests drop the retired notice: `tests/project/map.test.ts` and `tests/sim/wo
 | `tools/play-stage/art.ts` | 3 | 1 | `ded72e60bae7f229ce1d8426b04dc002c1b7bf80` |
 | `tools/play-stage/board.ts` | 6 | 2 | `8cd693bb68131e955d8313e7c713dbb617be9fe7` |
 | `tools/play-stage/objects.ts` | 27 | 0 | `5927ce7975e5acb4072846653eceb462a6599c3a` |
-Counted: **360** of 400.
+Counted: **360** of 400 (r1).
+
+**r2 rows** (on top of the r1 tree; blobs at the r2 code commit; `tests/FLOOR`'s blob replaces the r1 row's):
+
+| File | + | − | blob |
+|---|---|---|---|
+| `tests/FLOOR` | 1 | 1 | `ce0a11d0eb149935469242f1e5bebd57aa2cd493` |
+| `tests/tools/f4b1-trial-page.test.ts` | 13 | 0 | `e4263e63accf3eb487b83d1737c7d0685cd6922f` |
+| `tools/f3c-b-trial/build.ts` | 19 | 3 | `a86bce33c944100e4d9c5b40f4b94a6c7be67da1` |
+r2 adds 37 lines against the r1 tip (+33 −4, FLOOR counted). The whole step is **395 of 400** against the kit commit.
 
 ## The code (make exactly this)
 New files are given in full; edited files as a unified diff against the base.
@@ -706,24 +730,97 @@ export function objectsOf(map: unknown): SceneObject[] {
 export const objectAssets = (map: unknown): string[] => [...new Set(objectsOf(map).map((o) => o.assetId))].sort();
 ```
 
-## Tests (6 new; FLOOR 1360 → 1366)
+### r2: `tools/f3c-b-trial/build.ts` (edit, against the r1 tip)
+```diff
+diff --git a/tools/f3c-b-trial/build.ts b/tools/f3c-b-trial/build.ts
+index 97ed007..a86bce3 100644
+--- a/tools/f3c-b-trial/build.ts
++++ b/tools/f3c-b-trial/build.ts
+@@ -1,9 +1,24 @@
+ import { execFileSync } from "node:child_process";
+-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
++import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+ import { dirname, join } from "node:path";
+ import { fileURLToPath } from "node:url";
+ import { build as play, refuse, ROOT, sha, toJs } from "../play-stage/build.ts";
++import { filesModule, markPage } from "../export/game.ts";
++import { FILES, PROJECT } from "../play-stage/game.ts";
+ /** F3c-b2 phone trial build (gh-pages subpath f3c-b/, published by CoS only with the CEO's typed OK; the merge waits on its tables): Test's page as a dev build (the driver and camera reachable), plus trial.js and the F3c-T table it reads, loaded before the page. trial.json names their sums beside play's build.json. */
++/** F4b1 r2 (QA served check, 16 Dec): the page opens the demo project Test opens, with its pictures, through the exported game's route (data-game, project/files.js, project/assets/). The bundled fixture has no assets, so its objects and their shadows are not drawn. */
++export const DEMO = "data/templates/demo.tileproj";
++function demo(out: string, root: string, sums: Record<string, string>): void {
++  const dir = join(root, DEMO), pics = join(out, PROJECT, "assets");
++  const files = filesModule(Object.fromEntries(readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".json")).map((rel) => [rel.replaceAll("\\", "/"), readFileSync(join(dir, rel), "utf8")])));
++  mkdirSync(pics, { recursive: true });
++  writeFileSync(join(out, FILES), files);
++  sums[FILES] = sha(files);
++  for (const name of readdirSync(join(dir, "assets")).sort()) {
++    copyFileSync(join(dir, "assets", name), join(pics, name));
++    sums[`${PROJECT}assets/${name}`] = sha(readFileSync(join(pics, name)));
++  }
++}
+ export const TRIAL = ["tools/f3c-b-trial/trial.ts", "tools/f3c-b-trial/gate.ts", "tools/f3c-trial/table.ts"] as const, TAG = '<script type="module" src="./tools/f3c-b-trial/trial.js"></script>';
+ export function build(out: string, commit: string, root: string = ROOT): string {
+   play(out, commit, root, true);
+@@ -14,9 +29,10 @@ export function build(out: string, commit: string, root: string = ROOT): string
+     writeFileSync(join(out, name), js);
+     sums[name] = sha(js);
+   }
+-  const html = readFileSync(join(out, "index.html"), "utf8").replace('<script type="module"', `${TAG}\n<script type="module"`);
++  demo(out, root, sums);
++  const html = markPage(readFileSync(join(out, "index.html"), "utf8")).replace('<script type="module"', `${TAG}\n<script type="module"`);
+   writeFileSync(join(out, "index.html"), html);
+-  const body = `${JSON.stringify({ commit, page: "tools/play-stage (dev build)", files: { ...sums, "index.html": sha(html) } }, null, 2)}\n`;
++  const body = `${JSON.stringify({ commit, page: "tools/play-stage (dev build)", project: DEMO, files: { ...sums, "index.html": sha(html) } }, null, 2)}\n`;
+   writeFileSync(join(out, "trial.json"), body);
+   return body;
+ }
+```
+
+### r2: `tests/tools/f4b1-trial-page.test.ts` (new)
+```ts
+import assert from "node:assert/strict";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { build, DEMO } from "../../tools/f3c-b-trial/build.ts";
+test("F4b1 r2 (QA served check): the trial page opens the demo project Test opens, with the three object pictures", () => {
+  const out = mkdtempSync(join(tmpdir(), "f4b1-trial-"));
+  build(out, "0".repeat(40));
+  const html = readFileSync(join(out, "index.html"), "utf8"), files = readFileSync(join(out, "project/files.js"), "utf8"), pics = readdirSync(join(out, "project/assets"));
+  rmSync(out, { recursive: true, force: true });
+  assert.deepEqual([html.includes('data-game="project/files.js"'), DEMO, ["asset_07aac8f778572536", "asset_fdf4ea322976111f", "asset_4e35d3f410735c07"].every((id) => files.includes(`"${id}"`) && pics.includes(`${id}.png`))], [true, "data/templates/demo.tileproj", true]);
+});
+```
+
+### r2: `tests/FLOOR` (edit)
+```
+1367
+```
+
+## Tests (6 new in r1, FLOOR 1360 → 1366; 1 new in r2, FLOOR 1366 → 1367)
 - `tests/core/grid.test.ts`: the footprint cells, `footprintOverlap` and `footprintOffMap` with the object skipped, and a non-blocking footprint closing nothing (+1).
 - `tests/runtime/render/f4b-cast.test.ts`: (1) the raster is byte-equal to the trial's `shade()` and merges to one alpha; (2) the chunks (ids, sizes, edge cut, none for an empty list); (3) the scene: the cast layer first and under a unit's contact shadow, the house's foot at its footprint centre (`ox` 16), the served pixels equal to the raster, the same list keeping the same layer, a new list rebuilding it, and no layer for an asset with no shadow (+3).
 - `tests/tools/f4b1-objects.test.ts`: `objectsOf` (defaults and skips) and the demo's Test (pictures, one objects array between frames, placement, non-blocking, the drawn offsets, and one cast chunk) (+2).
+- r2, `tests/tools/f4b1-trial-page.test.ts`: the built trial page is marked `data-game="project/files.js"`, `DEMO` is the template, and the three object assets are in `project/files.js` with their pictures in `project/assets/` (+1).
 
 ## Acceptance
-1. `npm ci && npm run green` exits 0: **1366 pass, 0 fail (ℹ tests 1366)**; `tests/FLOOR` 1366; `check:diff` findings 0; `eslint --max-warnings 0` clean; `tsc -p tools/tsconfig.json` shows only the three known lines (tools/effect-designer/page.ts(101,28) TS18047; tools/maker/home.ts(194,221) and (194,266) TS7053).
+1. `npm ci && npm run green` exits 0: **1367 pass, 0 fail (ℹ tests 1367)**; `tests/FLOOR` 1367; `check:diff` findings 0; `eslint --max-warnings 0` clean; `tsc -p tools/tsconfig.json` shows only the three known lines (tools/effect-designer/page.ts(101,28) TS18047; tools/maker/home.ts(194,221) and (194,266) TS7053).
 2. `python3 handoff/steps/tests/step-f4b1/plants-f4b1.py` prints **24/24 caught** and exits 0.
 3. `PLAYWRIGHT_CORE=<dir> CHROME=<chrome> node handoff/steps/tests/step-f4b1/smoke.mjs . 8874 <shot dir>` prints `SMOKE PASS` (7 checks at 390 and 360).
 4. The B kit smoke (`handoff/steps/tests/step-f3c-b2s/smoke.mjs`, with this kit's check-5 fix) passes at 390 and 360 (37 ok). With the oaks and the house in Test, the GPU look must still set up, grade and reuse frames. The 25 smokes pass at 390 and 360. s6c now writes to a temp dir, so it is order-free.
 5. Nothing game-specific in `src/core/**` or `src/sim/**` (the grid change is occupancy only); `tools/art-bake/body.ts` blob `4977e22cad7ab3a146442c6eca93aadbef3cdef6`; no new dependency.
-6. Hand-back items (card line 6, C3 and C4): the Test shot of the demo at 390 × 844 and 360 × 800 (the smoke's shot dir), and one 4× crop of cols 2–5, rows 4–7 showing an oak's shadow meeting the house and a unit beside a static cast shadow. Pictures go in the hand-back folder; no local paths.
+6. Hand-back items (card line 6, C3 and C4; r1's, made again at the r2 head): the Test shot of the demo at 390 × 844 and 360 × 800 (the smoke's shot dir), and one 4× crop of cols 2–5, rows 4–7 showing an oak's shadow meeting the house and a unit beside a static cast shadow. Pictures go in the hand-back folder; no local paths.
+7. **r2, the served check.** From the repo root with the r2 kit in a temp folder: `PLAYWRIGHT_CORE=<dir> CHROME=<chrome> node <kit>/served.mjs . 8875 "" <shot dir>` prints **SERVED SMOKE PASS**: 5 checks at 390 and at 360, with 3 of 3 object assets known and more than 0 cast chunk draws at each width. Put both lines (3 and 4, at each width) and the two shots (`390-served.png`, `360-served.png`) in the hand-back.
+8. **r2 plants.** `python3 <kit>/plants-f4b1-r2.py 8876` prints **3/3 caught**, `tracked files changed after the plants: 0`, and exits 0.
+9. **r2 size.** `sh scripts/step-size.sh b9e1b4b0b53d807d7ac4e265fbc48bf1a0a3ce69` prints **395 changed lines (+367 −28)** at the r2 code commit, with the tree clean.
 
 ## Must NOT
-No edits outside the Files table. Nothing in `src/project/**`, `src/rules/**`, `src/sim/**`, `src/types/**`, `tools/maker/**`, `tools/art-bake/**`, `tools/f3c-trial/**`, `tools/f3c-b-trial/**`, `docs/**`, any kit folder, `package.json` or `package-lock.json`. No game rule (HP, mana, cost). No stored field, no format change, no version bump (map stays v5), no nudge (step-f4b2). No clock, timer or randomness in `src/**`.
+No edits outside the Files table. In r2, nothing outside its three rows: in particular nothing in `tools/play-stage/**`, `tools/export/**`, `fixtures/**` or `data/templates/**`. Nothing in `src/project/**`, `src/rules/**`, `src/sim/**`, `src/types/**`, `tools/maker/**`, `tools/art-bake/**`, `tools/f3c-trial/**`, `tools/f3c-b-trial/**` other than r2's `build.ts`, `docs/**`, any kit folder, `package.json` or `package-lock.json`. No game rule (HP, mana, cost). No stored field, no format change, no version bump (map stays v5), no nudge (step-f4b2). No clock, timer or randomness in `src/**`.
 
 ## Phone-run checklist (F4b rows; the CEO's ruling of 14 Dec 2026 02:33 London, he typed "Yes")
-The page is the merged trial page, built from this step's builder head: `node tools/f3c-b-trial/build.ts <out>`. It is Test's page, so it now includes the oaks, the house and the cast layer. **Publishing needs the CEO's typed OK** (CoS, gh-pages subpath `f4b/`). Portrait only. Rulings 5, 7 and 8 of the F3c-b2s guide's checklist stand, and so do the `?hold=1` screenshots.
+The page is the trial page, built from this step's builder head: `node tools/f3c-b-trial/build.ts <out> <head>`. It is **not** Test's page. It is the play page as a dev build, with the trial loaded first. From r2 it opens the demo project Test opens (`data/templates/demo.tileproj`, with its pictures), so it shows the oaks, the house and the cast layer as Test does. **It has no demo canopy or braziers, as Test has none, so these rows are lighter than the r1 and `f3c-b/` rows (QA's M1; the numbers are in r2 ruling R4).** **EA ruling (16 Dec):** the `f4b/` rows gate only what F4b adds (placed objects and the cast layer); they do not cover the lit look on their own. `f3c-b/` stays the baseline for the lit look (canopy and braziers), and those earlier gated results stand. On the bundled route F4b adds no cast draws, because the served check showed 0, so it adds no cost there. The lit look and cast shadows together are not measured yet: that is a carry, owner EA, gated when Test or the trial page gains canopy and braziers, before RE. The gates themselves are unchanged (Ruling 10 and the 14 Dec 02:33 phone ruling). The r1 page opened the bundled fixture, which has no pictures, and drew none of them (QA's served check). **Before publishing, run `served.mjs` on the exact folder to be published; it must print SERVED SMOKE PASS.** **Publishing needs the CEO's typed OK** (CoS, gh-pages subpath `f4b/`). Portrait only. Rulings 5, 7 and 8 of the F3c-b2s guide's checklist stand, and so do the `?hold=1` screenshots.
 - **(a) Red Magic, Chrome outside Game Space:** frame cost (p95 and over-8 ms) is **report-only**. Every other gate stays, and the probe p50 is printed on every row. The Red Magic **Game Space WebView** set (the stock Browser through Game Space) stays **fully gated: 4 ms target, 8 ms backstop**.
 - **(b) S21, Chrome, is the Chrome frame gate, at 4/8 ms.** A fair run needs the probe p50 ≤ 2.0 ms on still, pan and floor. If the probe is over that and a frame row FAILs, it gets **one rerun** (ruling 8). Still over after that is an **open finding to EA, never a pass**.
 - **(c) Red Magic Chrome rows are still recorded.** Any dropped frame, any hitch, or more than 2% of frames over 8 ms **while the probe is at WebView level (~1.2 ms)** is a **FAIL**.
@@ -744,7 +841,7 @@ Paths and lines are on main `54a263c3`.
 | 6 | Objects placement UI (ghost footprint, "Can't stand here", 4-arrow nudge pad) | roadmap L123; plan L21 | **Deferred to F4b2** (EA ruling 8). See `step-f4b2.md`. |
 | 7 | Manifest `footprint: [w, h]` column (picker default) | DSK ruling N1 (L9) | **Deferred to F4b2.** Only the picker reads it. It is bake-tool output with no change notice. The `tools/art-bake/body.ts` blob must stay `4977e22c…`, so the column is written by the pack-manifest writer, not by body.ts. |
 | 8 | Keying shadow stamps by list identity | `docs/maker/steps/step-f3c-b1.md` L324 | **Closed for the cast layer** (keyed by the objects list and the assets, `castLayer`). **Contact stamps deferred** (owner EA, Milestone 1 render pass). Their `JSON.stringify` key (`world-scene.ts` `contacts()`) is correct. An identity key is only an optimisation, and it needs proof that every host keeps its shadow arrays stable between frames. |
-| 9 | Card line 6: the Test 4× crop with an oak shadow over a house and a unit beside a static cast shadow (C3, C4) | `docs/maker/steps/step-f3c-a.md` L49, L362 | **Closed as a hand-back item** (Acceptance 6): the builder's hand-back carries the Test shot at 390 and 360 and the 4× crop of cols 2–5, rows 4–7. **Open question for EA (Q1):** the cast layer is on the ground band, so an oak shadow meets the house's base but never darkens its walls. |
+| 9 | Card line 6: the Test 4× crop with an oak shadow over a house and a unit beside a static cast shadow (C3, C4) | `docs/maker/steps/step-f3c-a.md` L49, L362 | **Closed as a hand-back item** (Acceptance 6): the builder's hand-back carries the Test shot at 390 and 360 and the 4× crop of cols 2–5, rows 4–7. **EA answer (16 Dec):** ground-band cast is accepted, and the card is not reworded. An oak shadow meets the house's base and never darkens its walls. |
 | 10 | DSK's image-asset shadow question (`obj:`, `bld:`) | `docs/maker/steps/step-f3c-a.md` L26, L362 | **Deferred** (owner DSK, at F4b2's change notice). F4b1 casts only from sprite assets with a stored `shadow` (r43), and an asset without one casts nothing (test 3, last line). |
 | 11 | Size meta Law 12 and `moreRow` (QA F4a item 18) | `docs/qa/step-f4a-tools-r1-review.md` L12; `tools/maker/stage.ts` L115, L208 | **Deferred to F4b2.** It is maker code and F4b2 edits `tools/maker/stage.ts`; F4b1 does not touch `tools/maker/**`. |
 | 12 | UX toast note | `docs/maker/steps/step-f4a-tools.md` L45 (Ruling 10), L216–L217 | **Deferred to F4b2.** The Objects sheet's placement toasts follow Ruling 10 (above the bar, top while a sheet is open). |
@@ -766,13 +863,17 @@ Paths and lines are on main `54a263c3`.
 | 28 | S21 Chrome, look on: Test open 2 shows one 60–71 ms frame every time (look off max 7.2 ms) | `docs/qa/step-f3c-b2t-r7c-phone-rows.md` | **Deferred** (owner EA, a sun-gl slice after the F4b phone rows). F4b1 does not change the GPU look. The F4b rows print Test open 2 again, so the number stays visible. |
 | 29 | Red Magic stock Browser with its toolbar showing: End turn needs a scroll | `docs/qa/step-f3c-b2t-r7c-phone-rows.md` | **Deferred** (owner UX, Milestone 1 HUD pass). It is in-game HUD layout, not engine. The F4b checklist records it per row. |
 | 30 | Red Magic Chrome frame cost 9–10 ms | `docs/qa/step-f3c-b2t-r7c-phone-rows.md` | **Closed as ruled.** Report-only under the CEO's 14 Dec 02:33 ruling (checklist (a)). The FAIL lines in (c) still apply. |
+| 31 | The lit look (canopy and braziers) and the cast shadows together are not measured (QA r2 kit review M1; r2 ruling R4) | `docs/qa/step-f4b1-r2-kit-review.md`, M1 | **Deferred** (owner EA). Gated when Test or the trial page gains canopy and braziers, before RE. |
 
-## Open questions for EA (not guessed)
-- **Q1 (card line 6).** The cast layer is in the ground band, under standing things, as method C has it. So an oak's shadow reaches the house's base but never darkens the house's walls. If "an oak shadow over a house" means darkening the house sprite, that is a new rule: cast onto standing art, a second band. It is not in this step.
-- **Q2 (DSK's format row).** `docs/maker/data/project-format.md` L1030 still says the runtime occupies only `at`, with `footprintIgnored`. The DSK ruling retires that "once the EA's footprint slice lands" and folds it into the one F4b change notice (N3). F4b1 does not wait (EA ruling 6), but the format doc is wrong once F4b1 merges until DSK's CN lands. CoS should ask DSK to stage the CN (or the r-row) with F4b1's merge.
+## Open questions for EA (answered 16 Dec)
+- **Q1 (card line 6). EA answer (16 Dec):** ground-band cast is accepted, and the card is not reworded. The cast layer stays in the ground band, under standing things, as method C has it. An oak's shadow reaches the house's base and never darkens its walls. Casting onto standing art would be a new rule and is not planned.
+- **Q2 (DSK's format row).** `docs/maker/data/project-format.md` L1030 still says the runtime occupies only `at`, with `footprintIgnored`. The DSK ruling retires that "once the EA's footprint slice lands" and folds it into the one F4b change notice (N3). F4b1 does not wait (EA ruling 6), but the format doc is wrong once F4b1 merges until DSK's CN lands. **EA answer (16 Dec):** F4b1 does not wait. DSK corrects project-format L1030 and the core-types comments with **CN-031** at or right after F4b1's merge.
+- **Q3 (step-f4b2 split; on the F4b2 card). EA answer (16 Dec):** no split now. **r2b:** the F4b2 card's Q3 is corrected to this answer in the same kit push.
 
 ## Not in this step (carries)
 Everything marked Deferred in the carry table, with its owner. **step-f4b2** (the maker's Objects placement, ghost footprint, "Can't stand here", the nudge and its pad, the manifest `footprint` column, and the F4a maker carries) **waits on DSK's change notice for `nudge` and `nudgeInvalid`**.
 
 ## EA trial record
 EA trialled F4b1 locally (not on GitHub): trial commit `bc5cfcf7a23e65a15cf7514122ab4b572745a4cd`, tree `6ff794d27803aee4e5bae91069122dd58012fb70`, on main `54a263c3`, 360 counted lines. Green 1366 pass, 0 fail (ℹ tests 1366). Plants 24/24 caught. Kit smoke: SMOKE PASS (7 checks at 390 and 360, three runs; the smoke's own plants S1, C6, O1 and O5 each make it FAIL); the B kit smoke with the check-5 fix: 37 ok, SMOKE PASS.
+
+**r2 (EA, 16 Dec, local, not on GitHub):** trial commit `2ffb75a489eeaeb8a156e4201fa615514c1b910b`, tree `f197ec90de06b11db2be4b6ae24e0b2b2195830b`, on the r1 tip `36102345`. Step size **395** (+367 −28) against `b9e1b4b0`. Green **1367 pass, 0 fail**, floor 1367, `check:diff` 0 (base `b9e1b4b0`), tools tsc the three known lines. Served smoke on the r2 build: **SERVED SMOKE PASS**. At 390: 3 of 3 object assets known, 10 cast chunk draws. At 360: 3 of 3, 17. Served smoke on a copy of the live gh-pages `f4b/` (the r1 page, `36102345`): **SERVED SMOKE FAIL**. Check 3 reads 0 of 3 and check 4 reads 0 at both widths, exactly as QA found. Plants r2: **3/3 caught** (each fails the test and the smoke). Plants r1: 24/24. Kit smoke (Test): SMOKE PASS, 7 checks at both widths. B kit smoke: 37 ok, SMOKE PASS. With `SMOKE_PLAY` on the r2 trial build and `?hold=1`, check 17 still passes: 37 ok, SMOKE PASS. The full trial headless on the r2 page (a proxy, not a phone result): every row PASS, GL against the JS reference 0 px off by more than 2, and Test open 2 PASS.
