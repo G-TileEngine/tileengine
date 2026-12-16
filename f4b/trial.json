@@ -1,10 +1,22 @@
 {
-  "commit": "361023456c138c306810a47cd025f00e7d5438b9",
+  "commit": "faea7c6cdde67ea9c403a92633799368157da667",
   "page": "tools/play-stage (dev build)",
+  "project": "data/templates/demo.tileproj",
   "files": {
     "tools/f3c-b-trial/trial.js": "93fec3f9a41f13860ff71228e63f25c5ce288653db700e96e8b870038e475d59",
     "tools/f3c-b-trial/gate.js": "d8ee751b6d445d8083d7f83fc9f13894f55bb9feb9bb6b44e72f759e4e237925",
     "tools/f3c-trial/table.js": "67ffb3fa42e1d5c1c66ce4d1282872eae4dc9fb85952829162e3f7f7049e9b85",
-    "index.html": "f6146e1d3ba008f157464b2c450398e3276ec1f8e8c896e28b2338fe34be0820"
+    "project/files.js": "22f366ec1595d609834d335068dd4a0bc92c264c10dbe9b8267aa13fd2f613df",
+    "project/assets/asset_07aac8f778572536.png": "07aac8f7785725367c9e9f0c2b5d99a7648728c482c3957ae12ff4c3196f3140",
+    "project/assets/asset_176b2fee9de99983.png": "176b2fee9de999832732bc4c26a7156cee266d87359981a259aacf3a4e71cbf4",
+    "project/assets/asset_1acb525986a436a3.png": "1acb525986a436a3915843ea27c6e9a55d4b1bab1acde3c5f0acfa31b85baa94",
+    "project/assets/asset_341db3a88e232227.png": "341db3a88e2322279a86cabf29eb69970e087d2e1470d8d2c23e3561eca14dc1",
+    "project/assets/asset_455dbbb90711c7fe.png": "455dbbb90711c7fe86a709338caccc3cf37f436c00a35a8faf9ce6b00dff8ff2",
+    "project/assets/asset_4e35d3f410735c07.png": "4e35d3f410735c075f808c299ad7ca8308f9cab6a734b3e072f3abfa7110a89c",
+    "project/assets/asset_71a22df8baed503f.png": "71a22df8baed503f528c5c12810807774ca39c986f400adda9ce025608c9e80b",
+    "project/assets/asset_943a88e4667c9547.png": "943a88e4667c9547de34ab877197d565ee0bb407a972ee3dd86e6ccc85abf7af",
+    "project/assets/asset_a5c0832297ce0b31.png": "a5c0832297ce0b31f50f0daf1de2febd5246ead0c3ba4ebca1940d23c7b7894a",
+    "project/assets/asset_fdf4ea322976111f.png": "fdf4ea322976111f686abc0a10d65de279b43f380b5ec3cef6341707b4f8776d",
+    "index.html": "c3e49fb744d2b7be5562157d47c69ef2cdf51cb2a6016b1cbbc30133b901913b"
   }
 }
