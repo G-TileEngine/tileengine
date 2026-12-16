@@ -14,7 +14,7 @@ const idle = (): SimWorld => { const world = createWorld(input("stage-fixed")); 
 const cell = (c: number, r: number): Intent => ({ type: "TargetCell", at: { c, r } });
 const sel = (unitId: string): Intent => ({ type: "SelectUnit", unitId });
 test("the test AI as intents through the player driver gives the same 50-seed histories, byte for byte", () => {
-  const pins = [["stage-fixed", ["player", "wolves"], 48, 2, "afc89d56f89737ea6b86d1a8c66bed31a2f3005aaa4d0ce37484830b880bee75"], ["stage-weighted", ["player", "rival"], 22, 28, "b8007292ad5af0b6555009c05c1945a5a9a89ef510f8044a87d5da2b3c02ef6c"]] as const;
+  const pins = [["stage-fixed", ["player", "wolves"], 48, 2, "afc89d56f89737ea6b86d1a8c66bed31a2f3005aaa4d0ce37484830b880bee75"], ["stage-weighted", ["player", "rival"], 22, 28, "6a38aa3b1d4dfd0abbbd08bf038e2a481d04b90f36c77e22f1d87b533e3ba65f"]] as const;
   for (const [stage, sides, win, lose, hash] of pins) {
     const count = { win: 0, lose: 0, draw: 0, timeout: 0 }; const histories = [];
     for (let seed = 1; seed <= 50; seed += 1) {

@@ -96,15 +96,15 @@ test("wrapEdges is ignored with a notice", () => {
   assert.equal(grid.step({ c: 0, r: 0 }, "w"), null);
 });
 
-test("non-1x1 footprint plays 1x1", () => {
+test("non-1x1 footprint closes every cell of the footprint (F4b: footprint live)", () => {
   const map = blank(2, 1);
   const grid = createGrid({
     ...map,
     objects: [{ id: "wide", at: { c: 0, r: 0 }, blocks: true, footprint: { w: 2, h: 1 } }],
   }, TILES);
-  assert.deepEqual(grid.notices.map((n) => n.code), ["footprintIgnored"]);
+  assert.deepEqual(grid.notices.map((n) => n.code), []);
   assert.equal(grid.isOpen({ c: 0, r: 0 }), false);
-  assert.equal(grid.isOpen({ c: 1, r: 0 }), true);
+  assert.equal(grid.isOpen({ c: 1, r: 0 }), false);
 });
 
 test("reachable respects walls, closed cells, maxSteps and isBlocked", () => {
@@ -118,4 +118,11 @@ test("reachable respects walls, closed cells, maxSteps and isBlocked", () => {
   assert.deepEqual(cells(9, (at) => at.c === 0 && at.r === 1), ["0,0:0"]);
   assert.deepEqual(grid.neighbours({ c: 0, r: 2 }).map((at) => `${at.c},${at.r}`), ["0,1", "1,2"]);
   assert.equal(grid.reachable({ c: 20, r: 0 }, 9).size, 0);
+});
+
+test("F4b footprint: at is the bottom-left cell and {w,h} grows right and up; off-map and blocking overlaps warn by name and the object is skipped; a non-blocking footprint closes nothing", () => {
+  const objects = [{ id: "house", at: { c: 1, r: 2 }, blocks: true, footprint: { w: 2, h: 2 } }, { id: "over", at: { c: 2, r: 1 }, blocks: true }, { id: "off", at: { c: 3, r: 0 }, blocks: true, footprint: { w: 1, h: 2 } }, { id: "oak", at: { c: 0, r: 0 }, footprint: { w: 1, h: 1 } }];
+  const grid = createGrid({ ...blank(4, 3), objects }, TILES), shut = [[1, 2], [2, 2], [1, 1], [2, 1]];
+  assert.deepEqual(grid.notices.map((n) => [n.code, n.at]), [["footprintOverlap", { c: 2, r: 1 }], ["footprintOffMap", { c: 3, r: 0 }]]);
+  assert.deepEqual([shut.every(([c, r]) => !grid.isOpen({ c: c ?? 0, r: r ?? 0 })), grid.isOpen({ c: 3, r: 0 }), grid.isOpen({ c: 0, r: 0 }), grid.isOpen({ c: 1, r: 0 })], [true, true, true, true]);
 });

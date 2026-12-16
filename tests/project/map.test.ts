@@ -15,7 +15,7 @@ test("the 6x9 and 12x12 fixtures load and build a grid (M8); unknown keys are dr
   assert.equal(small.doc.logic.terrain.length === 54 && big.doc.logic.terrain.length === 144 && !("layers" in small.doc) && "layers" in raw && createGrid(small.doc, tiles).isOpen({ c: 0, r: 0 }), true);
   const grid = createGrid(big.doc, tiles);
   assert.equal(grid.isOpen({ c: 5, r: 5 }) === false && grid.isOpen({ c: 3, r: 3 }) === false, true);
-  assert.deepEqual(grid.notices.map((n) => n.code), ["footprintIgnored"]);
+  assert.deepEqual(grid.notices.map((n) => n.code), []);
   const logic = raw.logic as { terrain: unknown };
   const dropped = readMap({ ...raw, paths: [], logic: { ...logic, lanes: [0] } });
   assert.equal(dropped.ok && !("paths" in dropped.doc) && !("lanes" in dropped.doc.logic), true);

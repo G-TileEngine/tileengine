@@ -7,7 +7,7 @@ import { bot, forward, reachFarRow, seedless } from "./ai.ts";
 import { input } from "./input.ts";
 import { counter, seatAll } from "./seats.ts";
 const base = { victory: reachFarRow, fuse: 60000, maxRounds: 40, maxSimMs: 600000 };
-const boards = [["stage-fixed", ["player", "wolves"], 48, 2, "afc89d56f89737ea6b86d1a8c66bed31a2f3005aaa4d0ce37484830b880bee75"], ["stage-weighted", ["player", "rival"], 22, 28, "b8007292ad5af0b6555009c05c1945a5a9a89ef510f8044a87d5da2b3c02ef6c"]] as const;
+const boards = [["stage-fixed", ["player", "wolves"], 48, 2, "afc89d56f89737ea6b86d1a8c66bed31a2f3005aaa4d0ce37484830b880bee75"], ["stage-weighted", ["player", "rival"], 22, 28, "6a38aa3b1d4dfd0abbbd08bf038e2a481d04b90f36c77e22f1d87b533e3ba65f"]] as const;
 const sha = (value: unknown): string => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 const botMatch = (stage: "stage-fixed" | "stage-weighted", sides: readonly ("player" | "wolves" | "rival")[], seed: number, intents: IntentHook = bot(seed)) => {
   const world = createWorld(seedless(input(stage, seed))), seats = seatAll(world, sides, intents, 200);

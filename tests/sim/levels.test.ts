@@ -53,11 +53,11 @@ test("levels smoke (step 18): both bars, the quick per-unit rules, replay and re
   }
   assert.deepEqual(lines, [
     "levels smoke btf-side stage-fixed seeds 1-20: win 18 lose 2 draw 0 timeout 0 reached 18 offers 17 unlocked 13 history 6b91cebadee3a4bfc960daecb92a6b51b673139250cbde83f5767b8cfda5fc53",
-    "levels smoke btf-side stage-weighted seeds 1-20: win 5 lose 15 draw 0 timeout 0 reached 64 offers 40 unlocked 40 history 3a58d03a4ee6980e394fe76d6343ca8bd5617151df6d099119c688a2f2592a64",
+    "levels smoke btf-side stage-weighted seeds 1-20: win 5 lose 15 draw 0 timeout 0 reached 64 offers 40 unlocked 40 history 8a639ef164ca230e436c783500f75f91a8679f2883c5ec41f3db36c4d7088261",
     "levels smoke btf-unit stage-fixed seeds 1-20: win 18 lose 2 draw 0 timeout 0 reached 0 offers 0 unlocked 0 history f09905f4472d21fa7c0b7726eef350b9d9ba07704f44fcc0e5cf127b1d78d9af",
-    "levels smoke btf-unit stage-weighted seeds 1-20: win 5 lose 15 draw 0 timeout 0 reached 8 offers 6 unlocked 3 history 885c1a7b242dc260ea640021230ea04e0cd85322178ff3862eccdb49b851bd44",
+    "levels smoke btf-unit stage-weighted seeds 1-20: win 5 lose 15 draw 0 timeout 0 reached 8 offers 6 unlocked 6 history ad8527d3f37c8aca30daeda3014d81ae18083fe166d71aaf98b8938ac4a69079",
     "levels smoke quick-unit stage-fixed seeds 1-20: win 18 lose 2 draw 0 timeout 0 reached 283 offers 167 unlocked 151 history 5a8d757fd935d9b95e1b589b8b4a5c672bfcaaf2cba0f914314715eff53f448d",
-    "levels smoke quick-unit stage-weighted seeds 1-20: win 5 lose 15 draw 0 timeout 0 reached 320 offers 160 unlocked 160 history ac883a9882f1a8c8315c666be603a697603aa466134a5e2f88be9503e03bcd30",
+    "levels smoke quick-unit stage-weighted seeds 1-20: win 5 lose 15 draw 0 timeout 0 reached 320 offers 160 unlocked 160 history 5f77a3cf20ae765be52cb647113464155950b6d022b17768f914eb09cec71c81",
   ]);
 });
 test("the chaos checks hold with levelling on and the run replays from its JSON", () => {
