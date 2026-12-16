@@ -1,0 +1,10 @@
+{
+  "commit": "361023456c138c306810a47cd025f00e7d5438b9",
+  "page": "tools/play-stage (dev build)",
+  "files": {
+    "tools/f3c-b-trial/trial.js": "93fec3f9a41f13860ff71228e63f25c5ce288653db700e96e8b870038e475d59",
+    "tools/f3c-b-trial/gate.js": "d8ee751b6d445d8083d7f83fc9f13894f55bb9feb9bb6b44e72f759e4e237925",
+    "tools/f3c-trial/table.js": "67ffb3fa42e1d5c1c66ce4d1282872eae4dc9fb85952829162e3f7f7049e9b85",
+    "index.html": "f6146e1d3ba008f157464b2c450398e3276ec1f8e8c896e28b2338fe34be0820"
+  }
+}
