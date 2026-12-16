@@ -1,3 +1,5 @@
+const NO_TILESET = "";
+import { objectAssets } from "./objects.ts";
 import type { Pixels } from "../../src/runtime/render/bakes.ts";
 import type { Anchor, Clip } from "../../src/runtime/render/types.ts";
 import type { SceneAsset, SceneLayer } from "../../src/runtime/scene/world-scene.ts";
@@ -24,7 +26,7 @@ export function layersOf(map: unknown): SceneLayer[] {
 }
 /** Tileset pictures the map's layers name and sprite pictures the units name, each once, sorted. */
 export function picturesFor(manifest: unknown, map: unknown, sprites: Readonly<Record<string, string>>): Picture[] {
-  const bag = assetsOf(manifest), ids = new Set([...layersOf(map).map((l) => l.tileset ?? ""), ...Object.values(sprites)]);
+  const bag = assetsOf(manifest), ids = new Set([...layersOf(map).map((l) => l.tileset ?? NO_TILESET), ...Object.values(sprites), ...objectAssets(map)]);
   return [...ids].sort().map((id) => [id, Object.hasOwn(bag, id) ? bag[id] : undefined] as const).flatMap(([id, meta]) => (isObj(meta) && (meta["kind"] === "tileset" || meta["kind"] === "sprite") && typeof meta["ext"] === "string" && /^[a-z0-9]{1,8}$/.test(meta["ext"]) ? [{ assetId: id, file: `assets/${id}.${meta["ext"]}`, tiles: meta["kind"] === "tileset" }] : []));
 }
 function clipsOf(meta: Obj, frames: number): Clip[] {

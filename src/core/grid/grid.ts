@@ -65,14 +65,38 @@ export function createGrid(map: CoreMap, tileTypes: readonly CoreTileType[], opt
       walls[j] = (walls[j] ?? 0) | (BIT[OPP[side]] ?? 0);
     }
   }
+  const ONE = { w: 1, h: 1 } as const;
+  const held = new Set<number>();
   for (const obj of map.objects ?? []) {
     if (!inBounds(obj.at)) {
       note(notices, "objectOffMap", "object off the map", obj.at);
       continue;
     }
-    const fp = obj.footprint;
-    if (fp !== undefined && (fp.w !== 1 || fp.h !== 1)) note(notices, "footprintIgnored", "footprint plays 1x1", obj.at);
-    if (obj.blocks === true) shut[index(obj.at)] = 1;
+    const fp = obj.footprint ?? ONE, cells: number[] = [];
+    let off = false;
+    for (let dc = 0; dc < fp.w; dc += 1) {
+      for (let dr = 0; dr < fp.h; dr += 1) {
+        const at = { c: obj.at.c + dc, r: obj.at.r - dr };
+        if (inBounds(at)) {
+          cells.push(index(at));
+        } else {
+          off = true;
+        }
+      }
+    }
+    if (off) {
+      note(notices, "footprintOffMap", "footprint off the map", obj.at);
+      continue;
+    }
+    if (obj.blocks !== true) continue;
+    if (cells.some((i) => held.has(i))) {
+      note(notices, "footprintOverlap", "footprint overlaps another blocking object", obj.at);
+      continue;
+    }
+    for (const i of cells) {
+      held.add(i);
+      shut[i] = 1;
+    }
   }
   const openAt = (i: number): boolean => types[i]?.open === true && shut[i] !== 1;
   const hasWall = (at: Sq, dir: Dir): boolean => inBounds(at) && ((walls[index(at)] ?? 0) & BIT[dir]) !== 0;
