@@ -1,0 +1,12 @@
+A	src/core/grid/footprint.ts
+M	src/core/grid/grid.ts
+M	src/core/grid/index.ts
+M	src/project/load/read-project.ts
+A	src/project/read/placed.ts
+M	src/runtime/scene/world-scene.ts
+M	tests/FLOOR
+A	tests/tools/f4b2a-stand-nudge.test.ts
+M	tools/art-bake/pack-manifest.json
+M	tools/art-bake/pack.ts
+M	tools/play-stage/board.ts
+M	tools/play-stage/objects.ts

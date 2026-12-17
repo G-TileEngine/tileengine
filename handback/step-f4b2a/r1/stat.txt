@@ -1,0 +1,13 @@
+ src/core/grid/footprint.ts            | 43 ++++++++++++++++++++
+ src/core/grid/grid.ts                 | 45 ++++++---------------
+ src/core/grid/index.ts                |  1 +
+ src/project/load/read-project.ts      |  7 ++++
+ src/project/read/placed.ts            | 40 +++++++++++++++++++
+ src/runtime/scene/world-scene.ts      | 18 ++++++---
+ tests/FLOOR                           |  2 +-
+ tests/tools/f4b2a-stand-nudge.test.ts | 75 +++++++++++++++++++++++++++++++++++
+ tools/art-bake/pack-manifest.json     | 14 ++++++-
+ tools/art-bake/pack.ts                | 14 +++++--
+ tools/play-stage/board.ts             |  2 +-
+ tools/play-stage/objects.ts           | 31 ++++++---------
+ 12 files changed, 229 insertions(+), 63 deletions(-)
