@@ -2,7 +2,7 @@
 
 The rebuild record for F4b2b (`step-f4b2b`), merged as PR #165. F4b2 was split because the whole step counted over the 400-line cap: F4b2a is the engine part (PR #164), and F4b2b is the maker's Objects tool. F4b2b adds the object art picker and placing with UX Option A: tap a tile to show the footprint ghost, green or red; tap another tile to move it; the same tile again does nothing; "Place here" places; "Can't stand here" shows with no place button when it doesn't fit; Cancel clears; a pan, pinch or slide never shows or moves the ghost. It also adds the object sheet with Blocks the way, the 4-arrow nudge pad, Move and Delete, and the two F4a maker carries.
 
-**Outcome.** F4b2b r1 merged as PR #165 on 17 Dec 2026 at 16:53 London, merge `ff48c3c2`, after QA's review **PASS, OK TO MERGE, no must-fixes** and the CEO's typed merge OK. Green on the merge: 1378 pass / 0 fail, `tests/FLOOR` **1378**. One builder round, no rework. QA's post-merge check is not yet included in this record.
+**Outcome.** F4b2b r1 merged as PR #165 on 17 Dec 2026 at 16:53 London, merge `ff48c3c2`, after QA's review **PASS, OK TO MERGE, no must-fixes** and the CEO's typed merge OK. Green on the merge: 1378 pass / 0 fail, `tests/FLOOR` **1378**. One builder round, no rework. QA's post-merge check **PASS, no findings** at `e7c3f3a7`: `docs/qa/step-f4b2b-postmerge-check.md`.
 
 Guide: `docs/maker/steps/step-f4b2b.md` (EA kit r2, 2026-12-17, sha256 `7d86933839367c2926bba401c11a45b6d2794482756679ba80041851eaeb434d`). Scope card: `docs/maker/steps/step-f4b2.md` r4.
 
@@ -20,7 +20,7 @@ Times below are Europe/London (UTC+0).
 | QA review, PR #165 | `docs/qa/step-f4b2b-pr165-review.md` sha256 `ba5be3bfd3e8c855737e7f3307831b59bcc17c0c0a81f14067101f1b48aa75d8`, **PASS, OK TO MERGE, no must-fixes**. QA reran everything from a fresh anonymous clone; the PR code diff is byte-equal to the r2 guide's embedded diff. QA's F1 probe (slow slide) passed at 390×844 and 360×800. No phone rows for this step: no page is published, and the guide does not ask for them |
 | CEO merge OK | 17 Dec 16:48, "OK merge #165", typed by the CEO in QA's chat. Chief Of Staff verified it first-hand in QA's transcript |
 | Merge #165 (F4b2b r1) | `ff48c3c2270de369f04d07eb763938f775fded3d` (17 Dec 16:53:00), tree `3792ff68a1e2c83fe5fbc9bf1848e29cac37c047`. Parents `8f9de5ba326d689af92fb749712fdf4bef8d9af7` and `04b95715f7d3f07cb6191dc594823aa3bb1a826e`. `merge-pr.sh` with `--expect-tree 3792ff68…` (the `git merge-tree` result, equal to the branch tip's tree because main had not moved); branch kept. `verify-merge` **PASS**, floor 1378: parent 2 is the picked tip, noreply, src/tests/tools diff equal, merge differs from the tip by nothing, tree matches, pins 5/5 unchanged, green 1378 / 0, smoke 0 failed |
-| QA post-merge | Not yet included in this record |
+| QA post-merge | `docs/qa/step-f4b2b-postmerge-check.md` sha256 `2e62e33813e07173c95c58365277f158f7bffdffd6dc9e0e5c99953535d8f459`, **PASS, no findings**, checked at `e7c3f3a7` |
 | Merge guard | `tools/art-bake/body.ts` blob `4977e22cad7ab3a146442c6eca93aadbef3cdef6`; `handoff/steps/tests/step-f3c-b2s/SHA256SUMS` sha256 `cb9e37b4c6e661a7b5315bb115b1d5afa32ca902c0484f888bd35b9df177f42f`; `src/types/core-types.ts` sha256 `897d51dbb6cd40565bde772bd3167da7a4fb9771f7b8edac201bcb358d2f552f` |
 | Tests | Main before F4b2b: 1374. F4b2b adds 4: **1378 pass / 0 fail**, `tests/FLOOR` **1378** |
 
