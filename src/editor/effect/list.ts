@@ -1,6 +1,7 @@
 import { copyName } from "../project/home.ts";
 import { SAVE, blankEffect, trashOf } from "./save.ts";
 import { WRITER, write, type Row } from "./writer.ts";
+import { aimKind, setAnswer } from "../unit/panel.ts";
 export const FX_KNOBS = ["hit_stop_ms", "hit_white_ms", "hit_white_mode", "shake", "shake_ms", "squash", "tint_ramp", "connect"] as const;
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -17,6 +18,26 @@ export function effectRows(bag: Record<string, Obj>): EffectRow[] {
     rows.push({ id, name: typeof doc["name"] === "string" ? doc["name"] : id, used });
   }
   return rows.sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+export type UseRow = { readonly setupId: string; readonly unit: string; readonly ability: string; readonly on: boolean };
+/** F5 "Use it on…" and "Used by": every unit ability with an Effect row (the wired attacks), in roster order, and whether it uses effect `id`. */
+export function useRows(bag: Record<string, Obj>, id: string): UseRow[] {
+  const rows: UseRow[] = [];
+  for (const [path, unit] of Object.entries(bag)) {
+    if (!path.startsWith("units/") || path.slice(6).includes("/") || !Array.isArray(unit["setupIds"])) continue;
+    for (const sid of unit["setupIds"]) {
+      const setup = typeof sid === "string" ? bag[`setups/${sid}.json`] : undefined, answers = setup?.["answers"], behaviour = setup?.["behaviourId"];
+      if (typeof sid !== "string" || setup === undefined || typeof behaviour !== "string" || aimKind(behaviour) === undefined) continue;
+      rows.push({ setupId: sid, unit: typeof unit["name"] === "string" ? unit["name"] : path, ability: typeof setup["name"] === "string" ? setup["name"] : behaviour, on: isObj(answers) && isObj(answers["effect"]) && answers["effect"]["value"] === id });
+    }
+  }
+  return rows;
+}
+/** One tap: that ability's Effect answer becomes effect `id` (whatever it was before); Undo puts it back. */
+export function useOn(bag: Record<string, Obj>, setupId: string, id: string): Record<string, Obj> {
+  const path = `setups/${setupId}.json`, setup = bag[path];
+  if (setup === undefined || pathOf(bag, id) === null) return bag;
+  return { ...bag, [path]: { ...setup, answers: setAnswer(isObj(setup["answers"]) ? setup["answers"] : {}, "effect", id, "none") } };
 }
 const pathOf = (bag: Record<string, Obj>, id: string): string | null => { for (const [path, doc] of Object.entries(bag)) if (path.startsWith("effects/") && !path.slice("effects/".length).includes("/") && doc["id"] === id) return path; return null; };
 export function newEffect(bag: Record<string, Obj>, id: string, at: string, mint: (prefix: string) => string): Record<string, Obj> {

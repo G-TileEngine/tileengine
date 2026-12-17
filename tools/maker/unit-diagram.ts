@@ -40,4 +40,7 @@ export function diagramOf(files: ProjectFiles, unitId: string, behaviourId: stri
 }
 export function diagramCells(files: ProjectFiles, unitId: string, behaviourId: string, answers: Obj | null): readonly ReachCell[] { const view = diagramOf(files, unitId, behaviourId, answers); if ("reason" in view) throw new Error(view.reason); return view.cells; }
 const amp = String.fromCharCode(38), esc = (t: string): string => t.replace(/[&<>"']/g, (ch) => ch === amp ? amp + "amp;" : ch === "<" ? amp + "lt;" : ch === ">" ? amp + "gt;" : ch === '"' ? amp + "quot;" : amp + "#39;");
+/** F5 compact card (style-spec §7): the 5 x 5 centre of the 7 x 7 reach grid, the unit's own cell marked. */
+export const MINI = { from: 1, to: 5, centre: 3 } as const;
+export function miniHtml(view: DiagramView): string { return "reason" in view ? diagramHtml(view) : `<div class="reach-grid mini" role="img" aria-label="Reach">${view.cells.filter((cell) => cell.c >= MINI.from && cell.c <= MINI.to && cell.r >= MINI.from && cell.r <= MINI.to).map((cell) => `<span class="${cell.c === MINI.centre && cell.r === MINI.centre ? "me" : cell.on ? "on" : "off"}"></span>`).join("")}</div>`; }
 export function diagramHtml(view: DiagramView): string { return "reason" in view ? `<p class="sub" data-diagram="off">${esc(playLine(view.reason))}</p>` : `<div class="reach-grid" role="img" aria-label="Reach">${view.cells.map((cell) => `<span${cell.on ? ' class="on"' : ""}>${cell.on ? "reach" : ""}</span>`).join("")}</div>`; }

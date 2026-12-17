@@ -9,7 +9,7 @@ export const HOUSE_ATTACK = "house:basic-attack";
 export const HOUSE_DOC: FxDocValues = { hit_stop_ms: 80, shake: 2, squash: true, hit_white_ms: 90, steps: [{ kind: "stamp", seconds: 0.25 }] };
 export const LINE_SHOT_DOC: FxDocValues = { connect_step: "fly", shake: 1, hit_white_ms: 60, tint_ramp: "fire", steps: [{ id: "fly", kind: "swerve", seconds: 0.2, bend: 1, outline: "on", light: "steady", light_radius: 2 }, { kind: "stamp", start_mode: "at-hit", seconds: 0.15, blend: "add", light: "pop", light_radius: 3 }, { kind: "particles", start_mode: "with-last", seconds: 0.3, particle_count: 12, particle_life_ms: 300 }] };
 export const FX_CLIP = { name: "spark", frames: [0, 1, 2, 3], ms: [60, 60, 60, 60] };
-const FX_SHEET = { id: "play:fx", columns: 4, fw: TILE, fh: TILE };
+export const FX_SHEET = { id: "play:fx", columns: 4, fw: TILE, fh: TILE };
 /** Exactly one effect ref. Empty or several effects stay undefined; the host supplies the house default. */
 export const refOf = (action: Action): string | undefined => (action.effects.length === 1 ? action.effects[0] : undefined);
 const stock = new Map<string, EffectValues>([[HOUSE_ATTACK, { rev: 1, values: HOUSE_DOC }], ["line-shot", { rev: 1, values: LINE_SHOT_DOC }]]);
