@@ -4,7 +4,7 @@ import { SHADOW_ID, badMs, clipEvents, clipPoints, createFxLive, createSeeThroug
 export type SceneAsset = { readonly sheet: Sheet; readonly clips?: readonly Clip[]; readonly tileProps?: Readonly<Record<string, { readonly anim?: string; readonly motion?: Motion | null }>>; readonly noMirror?: boolean; readonly box?: Box; readonly motion?: Motion | null; readonly styled?: boolean; readonly shadow?: readonly Shadow[] };
 export type SceneLayer = { readonly tileset: string | null; readonly aboveUnits: boolean; readonly visible: boolean; readonly tiles: readonly (number | null)[] };
 export type SceneUnit = { readonly id: string; readonly sprite: string; readonly at: { readonly c: number; readonly r: number }; readonly offset: { readonly dx: number; readonly dy: number } | null; readonly facing: "N" | "E" | "S" | "W" | null; readonly alive: boolean; readonly action?: string };
-export type SceneObject = { readonly assetId: string; readonly at: { readonly c: number; readonly r: number }; readonly z?: number; readonly motion?: Motion | null; readonly footprint?: { readonly w: number; readonly h: number } };
+export type SceneObject = { readonly assetId: string; readonly at: { readonly c: number; readonly r: number }; readonly z?: number; readonly motion?: Motion | null; readonly footprint?: { readonly w: number; readonly h: number }; readonly nudge?: { readonly x: number; readonly y: number } };
 export type SceneWorld = {
   readonly cols: number; readonly rows: number; readonly tileW: number; readonly tileH: number; readonly mapSeed: number;
   readonly assets: Readonly<Record<string, SceneAsset>>; readonly layers: readonly SceneLayer[];
@@ -45,8 +45,13 @@ function layersOf(world: SceneWorld, wm: WorldMotion, reduce: boolean): { ground
   return { ground, above };
 }
 
-/** A placed object's foot moves from its `at` cell's centre to the bottom-centre of its footprint's bottom row (art px; `at` is the bottom-left cell, the footprint grows right and up). */
-const objectShift = (o: SceneObject, world: SceneWorld): number => (((o.footprint ?? ONE_TILE).w - 1) * world.tileW) / 2;
+/** A placed object's foot moves from its `at` cell's centre to the bottom-centre of its footprint's bottom row (art px; `at` is the bottom-left cell, the footprint grows right and up), then by its checked nudge (r44: x right, y down). */
+const objectShift = (o: SceneObject, world: SceneWorld): { readonly ox: number; readonly oy: number } => {
+  const nudge = o.nudge ?? NO_NUDGE;
+  return { ox: (((o.footprint ?? ONE_TILE).w - 1) * world.tileW) / 2 + nudge.x, oy: nudge.y };
+};
+/** Law 12 (r44): an absent nudge is {x: 0, y: 0}. */
+const NO_NUDGE = { x: 0, y: 0 } as const;
 const ONE_TILE = { w: 1, h: 1 } as const;
 /** Placed objects move to the bottom-centre of their footprint as a draw offset (ox), so the row sort stays by `at` (standings pushes one object entry per object whose asset is known, in list order). */
 function placeObjects(list: Standing[], world: SceneWorld): Standing[] {
@@ -61,8 +66,8 @@ function placeObjects(list: Standing[], world: SceneWorld): Standing[] {
     if (o === undefined) {
       return st;
     }
-    const ox = objectShift(o, world);
-    return ox === 0 ? st : { ...st, ox };
+    const { ox, oy } = objectShift(o, world);
+    return ox === 0 && oy === 0 ? st : { ...st, ...(ox === 0 ? {} : { ox }), ...(oy === 0 ? {} : { oy }) };
   });
 }
 function standings(world: SceneWorld, wm: WorldMotion, reduce: boolean): Standing[] {
@@ -146,7 +151,8 @@ export function createSceneLink(source?: FrameSource): SceneLink {
         continue;
       }
       const foot = footAt(o.at.c, o.at.r, world.tileW, world.tileH);
-      casters.push({ x: foot.x + objectShift(o, world), y: foot.y, shapes });
+      const { ox, oy } = objectShift(o, world);
+      casters.push({ x: foot.x + ox, y: foot.y + oy, shapes });
     }
     const chunks = castChunks(casters, world.cols, world.rows, world.tileW, world.tileH, castRev);
     for (const ch of chunks) {

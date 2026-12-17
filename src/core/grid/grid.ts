@@ -1,11 +1,14 @@
-import type { CoreMap, CoreTileType, Sq } from "../../types/core-types.ts";
+import type { CoreMap, CoreMapObject, CoreTileType, Sq } from "../../types/core-types.ts";
 import type { Notice } from "../notice.ts";
 import { DIRS, type Dir, type ForceCheck, type Grid, type GridOptions } from "./types.ts";
+import { STAND_MESSAGE, standAll } from "./footprint.ts";
 
 const BIT: Record<Dir, number> = { n: 1, e: 2, s: 4, w: 8 };
 const OPP: Record<Dir, Dir> = { n: "s", e: "w", s: "n", w: "e" };
 const DC: Record<Dir, number> = { n: 0, e: 1, s: 0, w: -1 };
 const DR: Record<Dir, number> = { n: -1, e: 0, s: 1, w: 0 };
+/** Law 12: a map with no `objects` places nothing. */
+const NO_OBJECTS: readonly CoreMapObject[] = [];
 const OPEN_FLOOR: CoreTileType = { id: "floor", open: true, push_can_enter: true };
 
 function note(list: Notice[], code: string, message: string, at?: Sq): void {
@@ -65,39 +68,17 @@ export function createGrid(map: CoreMap, tileTypes: readonly CoreTileType[], opt
       walls[j] = (walls[j] ?? 0) | (BIT[OPP[side]] ?? 0);
     }
   }
-  const ONE = { w: 1, h: 1 } as const;
-  const held = new Set<number>();
-  for (const obj of map.objects ?? []) {
-    if (!inBounds(obj.at)) {
-      note(notices, "objectOffMap", "object off the map", obj.at);
-      continue;
+  const placed = map.objects ?? NO_OBJECTS;
+  standAll(placed, cols, rows).forEach((stand, i) => {
+    const at = placed[i]?.at;
+    if (stand.code !== null) {
+      note(notices, stand.code, STAND_MESSAGE[stand.code], at);
+      return;
     }
-    const fp = obj.footprint ?? ONE, cells: number[] = [];
-    let off = false;
-    for (let dc = 0; dc < fp.w; dc += 1) {
-      for (let dr = 0; dr < fp.h; dr += 1) {
-        const at = { c: obj.at.c + dc, r: obj.at.r - dr };
-        if (inBounds(at)) {
-          cells.push(index(at));
-        } else {
-          off = true;
-        }
-      }
+    if (stand.blocks) {
+      for (const cell of stand.cells) shut[index(cell)] = 1;
     }
-    if (off) {
-      note(notices, "footprintOffMap", "footprint off the map", obj.at);
-      continue;
-    }
-    if (obj.blocks !== true) continue;
-    if (cells.some((i) => held.has(i))) {
-      note(notices, "footprintOverlap", "footprint overlaps another blocking object", obj.at);
-      continue;
-    }
-    for (const i of cells) {
-      held.add(i);
-      shut[i] = 1;
-    }
-  }
+  });
   const openAt = (i: number): boolean => types[i]?.open === true && shut[i] !== 1;
   const hasWall = (at: Sq, dir: Dir): boolean => inBounds(at) && ((walls[index(at)] ?? 0) & BIT[dir]) !== 0;
   const step = (at: Sq, dir: Dir): Sq | null => {

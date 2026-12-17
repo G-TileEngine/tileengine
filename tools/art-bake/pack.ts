@@ -23,7 +23,13 @@ export type Clip = { readonly name: string; readonly frames: readonly number[]; 
 export type TileProp = { readonly logic: string; readonly anim?: string };
 export type PackImage = { readonly file: string; readonly w: number; readonly h: number; readonly rgba: Uint8Array };
 export type TilesetRow = { readonly file: string; readonly kind: "tileset"; readonly w: number; readonly h: number; readonly rgbaSha256: string; readonly tile: { readonly w: number; readonly h: number }; readonly grid: { readonly columns: number; readonly rows: number }; readonly terrains: readonly Terrain[]; readonly tileProps: Readonly<Record<string, TileProp>>; readonly clips: readonly Clip[] };
-export type SpriteRow = { readonly file: string; readonly kind: "sprite"; readonly name: string; readonly recipe: string; readonly w: number; readonly h: number; readonly rgbaSha256: string; readonly anchor: { readonly x: number; readonly y: number; readonly units: "px" }; readonly k: number; readonly shadow: readonly Shadow[] };
+export type SpriteRow = { readonly file: string; readonly kind: "sprite"; readonly name: string; readonly recipe: string; readonly w: number; readonly h: number; readonly rgbaSha256: string; readonly anchor: { readonly x: number; readonly y: number; readonly units: "px" }; readonly k: number; readonly shadow: readonly Shadow[] ; readonly footprint: Footprint };
+/** A sprite's default footprint in tiles, [w, h] (DSK N1; CN-031 §4): bake output the maker's Objects picker reads, never a project field. */
+export type Footprint = readonly [number, number];
+/** Law 12: pack art stands on one tile unless its recipe says otherwise. */
+export const ONE_TILE: Footprint = [1, 1];
+/** The red house is two tiles wide, one deep (art-style L78). */
+export const HOUSE_FOOTPRINT: Footprint = [2, 1];
 export type UnitRow = { readonly file: string; readonly kind: "sprite"; readonly name: string; readonly recipe: "body"; readonly from: string; readonly w: number; readonly h: number; readonly rgbaSha256: string; readonly tile: { readonly w: number; readonly h: number }; readonly grid: { readonly columns: number; readonly rows: number }; readonly anchor: { readonly x: number; readonly y: number; readonly units: "px" }; readonly clips: readonly Clip[]; readonly noMirror: boolean; readonly shadow: readonly Shadow[] };
 export type Row = TilesetRow | SpriteRow | UnitRow;
 export type Pack = { readonly images: readonly PackImage[]; readonly rows: readonly Row[] };
@@ -84,13 +90,13 @@ export function groundSheet(): { readonly image: PackImage; readonly row: Tilese
     row: { file, kind: "tileset", w, h: height, rgbaSha256: sha(rgba), tile: { w: PACK_TILE, h: PACK_TILE }, grid: { columns: COLUMNS, rows }, terrains, tileProps, clips },
   };
 }
-function spriteOf(name: string, recipe: string, made: Made): { readonly image: PackImage; readonly row: SpriteRow } {
+function spriteOf(name: string, recipe: string, made: Made, footprint: Footprint = ONE_TILE): { readonly image: PackImage; readonly row: SpriteRow } {
   const file = `pack/${name}-${PACK_TILE}.png`;
   const sprite = made.sprite;
   const rgba = colourise(sprite);
   return {
     image: { file, w: sprite.w, h: sprite.h, rgba },
-    row: { file, kind: "sprite", name, recipe, w: sprite.w, h: sprite.h, rgbaSha256: sha(rgba), anchor: { x: sprite.foot[0], y: sprite.foot[1], units: "px" }, k: made.k, shadow: made.shadow },
+    row: { file, kind: "sprite", name, recipe, w: sprite.w, h: sprite.h, rgbaSha256: sha(rgba), anchor: { x: sprite.foot[0], y: sprite.foot[1], units: "px" }, k: made.k, shadow: made.shadow, footprint },
   };
 }
 function unitOf(u: (typeof FOLK)[number]): { readonly image: PackImage; readonly row: UnitRow } {
@@ -111,7 +117,7 @@ export function buildPack(): Pack {
   const rows: Row[] = [ground.row];
   const oak400 = spriteOf("oak-400", "oak", oak(PACK_TILE, 400));
   const oak417 = spriteOf("oak-417", "oak", oak(PACK_TILE, 417, 0.92));
-  const red = spriteOf("house-red", "house-red", bakeOne("house-red", PACK_TILE));
+  const red = spriteOf("house-red", "house-red", bakeOne("house-red", PACK_TILE), HOUSE_FOOTPRINT);
   images.push(oak400.image, oak417.image, red.image);
   rows.push(oak400.row, oak417.row, red.row);
   for (const unit of FOLK.map((one) => unitOf(one)).concat(unitOf(WOLF))) {
