@@ -1,0 +1,24 @@
+ .../maps/map_01JDAM00000000000000000001.json       | 38 +++++++++++
+ .../maps/map_01JDAM00000000000000000001.json       |  5 ++
+ src/core/grid/grid.ts                              | 30 ++++++++-
+ src/runtime/render/cast.ts                         | 73 ++++++++++++++++++++++
+ src/runtime/render/index.ts                        |  1 +
+ src/runtime/scene/world-scene.ts                   | 58 +++++++++++++++--
+ tests/FLOOR                                        |  2 +-
+ tests/core/grid.test.ts                            | 13 +++-
+ tests/project/map.test.ts                          |  2 +-
+ tests/runtime/render/f4b-cast.test.ts              | 33 ++++++++++
+ tests/runtime/render/sun-driver.test.ts            |  1 +
+ tests/sim/bot.test.ts                              |  2 +-
+ tests/sim/exploit-levels.test.ts                   |  4 +-
+ tests/sim/levels.test.ts                           |  6 +-
+ tests/sim/player.test.ts                           |  2 +-
+ tests/sim/script.test.ts                           |  2 +-
+ tests/sim/world.test.ts                            |  2 +-
+ tests/tools/f4b1-objects.test.ts                   | 47 ++++++++++++++
+ tests/tools/f4b1-trial-page.test.ts                | 13 ++++
+ tools/f3c-b-trial/build.ts                         | 22 ++++++-
+ tools/play-stage/art.ts                            |  4 +-
+ tools/play-stage/board.ts                          |  8 ++-
+ tools/play-stage/objects.ts                        | 27 ++++++++
+ 23 files changed, 367 insertions(+), 28 deletions(-)
