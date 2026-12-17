@@ -7,6 +7,7 @@ import { addChrome } from "./add-ability.ts";
 import { diagramHtml, diagramOf } from "./unit-diagram.ts";
 import { knobWidget, type KnobSpec } from "./widgets.ts";
 import { icon } from "./icons.ts";
+import { previewBox, previewValues } from "./fx-preview.ts";
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 const list = (v: unknown): readonly unknown[] => (Array.isArray(v) ? v : []);
@@ -39,7 +40,7 @@ const fxRow = (bag: Record<string, Obj>, behaviourId: string, answers: Obj): str
   const saved = effectRows(bag).map((row) => `<button type="button" class="pick" data-act="a:fx:${esc(row.id)}" aria-pressed="${cur === row.id}">${esc(row.name)}</button>`).join("");
   const built = builtinRows(bag, BUNDLED, behaviourId);
   const extra = built.length === 0 ? "" : `<p class="row">Built-in</p>${built.map((row) => `<button type="button" class="pick" data-act="a:fx:${esc(row.id)}" aria-pressed="${isBuiltin(cur, row.id)}">${esc(row.name)}</button>`).join("")}`;
-  return `<p class="row">Effect</p><button type="button" class="pick" data-act="a:fx:none" aria-pressed="${cur === "none"}">None</button>${saved}${extra}`;
+  return `<p class="row">Effect</p>${previewBox(previewValues(bag, cur, behaviourId))}<button type="button" class="pick" data-act="a:fx:none" aria-pressed="${cur === "none"}">None</button>${saved}${extra}`;
 };
 export function abilityView(bag: Record<string, Obj>, unit: Obj, readOnly: boolean): string {
   const slice = bag["catalogue/slice.json"]; if (!isObj(slice)) return "";

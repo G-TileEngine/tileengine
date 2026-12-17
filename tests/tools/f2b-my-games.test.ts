@@ -48,7 +48,7 @@ test("F2b My games: the hero and All games over the list, New project after it, 
   assert.ok(home.includes('    bindStage(state.stageId, state.current ?? "");\n    keepStage(state.stageId);\n'));
   assert.equal(home.split("keepStage(").length - 1, 3);
   assert.ok(home.includes("if (!landOn(id, text, null)) return;"));
-  assert.equal(maker.join("").split('class="eyebrow"').length - 1, 3);
+  assert.equal(maker.join("").split('class="eyebrow"').length - 1, 6);
   assert.ok(home.includes('${icon("more")}</button>${icon("chevron")}</article>'));
   assert.ok(read("tools/maker/app.css").includes(".list-row > .ico, .list-row > .slot, .card > .ico { width: 24px; color: var(--muted); }"));
 });

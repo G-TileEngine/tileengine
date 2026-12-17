@@ -139,6 +139,9 @@ export async function unitClick(act: string, host: Host, io: UnitIo): Promise<Un
       const id = act.startsWith("g:add:") ? `setup_${ulid(Date.parse(io.now), io.bytes())}` : "";
       const hit = addClick(act, live, sess.unit, id);
       if ("bag" in hit) { if (hit.open !== undefined) abilityOpen(hit.open); return save(io, host, live, hit.bag, hit.toast, hit.slice); }
+      if ("opened" in hit) {
+        abilityOpen(hit.opened);
+      }
       return kept(host);
     }
     const hit = abilityAct(act, live, sess.unit);

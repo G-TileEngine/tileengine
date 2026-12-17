@@ -16,12 +16,23 @@ const revNum = (v: unknown): number => (typeof v === "number" && Number.isIntege
 export function projectRev(files: Obj): number { const root = files["project.json"], project = isObj(root) && isObj(root["project"]) ? root["project"] : null; return revNum(project?.["catalogueRev"]); }
 export function catalogueRev(doc: Obj): number { return revNum(doc["catalogue_rev"]); }
 function held(files: Obj, unit: Obj): Set<string> { const ids = new Set<string>(); for (const sid of list(unit["setupIds"])) { const setup = typeof sid === "string" ? files[`setups/${sid}.json`] : undefined; if (isObj(setup) && typeof setup["behaviourId"] === "string") ids.add(setup["behaviourId"]); } return ids; }
+const entryOf = (row: Obj, id: string): AddEntry => ({ id, name: typeof row["name"] === "string" ? row["name"] : id, summary: typeof row["summary"] === "string" ? row["summary"] : "", goal: typeof row["goal"] === "string" ? row["goal"] : "" });
 export function addable(bundled: Obj, wired: Readonly<Record<string, readonly string[]>>, unit: Obj, files: Obj): readonly AddEntry[] {
   const have = held(files, unit), out: AddEntry[] = [];
   for (const row of behaviours(bundled)) {
     const id = row["id"]; if (typeof id !== "string" || wired[id] === undefined || !list(row["composable_as"]).includes("primary") || have.has(id)) continue;
-    const goal = typeof row["goal"] === "string" ? row["goal"] : "";
-    out.push({ id, name: typeof row["name"] === "string" ? row["name"] : id, summary: typeof row["summary"] === "string" ? row["summary"] : "", goal });
+    out.push(entryOf(row, id));
+  }
+  return out;
+}
+export type HeldEntry = AddEntry & { readonly setupId: string };
+/** F5: the wired primary abilities the unit already holds (first setup per ability), shown as Added beside `addable`'s cards. */
+export function heldEntries(bundled: Obj, wired: Readonly<Record<string, readonly string[]>>, unit: Obj, files: Obj): readonly HeldEntry[] {
+  const out: HeldEntry[] = [];
+  for (const sid of list(unit["setupIds"])) {
+    const setup = typeof sid === "string" ? files[`setups/${sid}.json`] : undefined, id = isObj(setup) ? setup["behaviourId"] : undefined, row = behaviours(bundled).find((item) => item["id"] === id);
+    if (typeof sid !== "string" || typeof id !== "string" || row === undefined || wired[id] === undefined || !list(row["composable_as"]).includes("primary") || out.some((e) => e.id === id)) continue;
+    out.push({ ...entryOf(row, id), setupId: sid });
   }
   return out;
 }

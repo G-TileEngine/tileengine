@@ -1,6 +1,7 @@
 import { prefix, ulid, type DocText } from "../../src/editor/project/home.ts";
 import { planSave } from "../../src/editor/project/save.ts";
-import { deleteEffect, duplicateEffect, editEffect, effectRows, FX_KNOBS, newEffect, renameEffect } from "../../src/editor/effect/list.ts";
+import { deleteEffect, duplicateEffect, editEffect, effectRows, FX_KNOBS, newEffect, renameEffect, useOn, useRows } from "../../src/editor/effect/list.ts";
+import { effectValues, previewBox, SWATCHES } from "./fx-preview.ts";
 import { panelOf, type PanelKnob } from "../../src/editor/unit/panel.ts";
 import { BUNDLED } from "./catalogue.ts";
 import { parseProject } from "./project-files.ts";
@@ -41,8 +42,9 @@ export function effectsSheet(files: DocText, readOnly: boolean): string {
   if (mode === "menu") { const used = row?.used ?? 0, warn = used === 0 ? "" : `<p>${used === 1 ? "1 ability uses" : `${used} abilities use`} this; they'll show None</p>`, none = used === 0 ? "" : `<button type="button" class="btn danger" data-act="e:none">Delete and switch ${used} to None</button>`; return `<div class="scrim" data-sheet="effects"><div class="sheet" role="dialog"><h2>${esc(name)}</h2>${warn}<button type="button" class="btn ghost" data-act="e:dup">Duplicate</button><button type="button" class="btn danger" data-act="e:delete">Delete</button>${none}<button type="button" class="btn ghost" data-act="e:close">Close</button></div></div>`; }
   let doc: Obj | null = null; for (const [path, item] of Object.entries(bag)) if (path.startsWith("effects/") && !path.slice("effects/".length).includes("/") && item["id"] === openId) doc = item;
   const answers = doc !== null && isObj(doc["answers"]) ? doc["answers"] : {}, knobs = panelOf(BUNDLED, { effect: FX_KNOBS }, "effect", answers).sections.flatMap((section) => [...section.knobs]);
-  const body = knobs.map((knob) => `${knobWidget(specOf(knob), knob.value)}<button type="button" class="btn ghost" data-act="e:reset:${esc(knob.id)}">Reset to default</button>`).join("");
-  return `<div class="scrim" data-sheet="effect"><div class="sheet" role="dialog"><header class="topbar"><button type="button" class="btn ghost" data-act="e:close">Back</button><h1>${esc(name)}</h1></header><input class="name-field" data-fxname value="${esc(name)}" aria-label="Effect name">${body}<button type="button" class="btn ghost" data-act="e:dup">Duplicate</button><button type="button" class="btn primary" data-act="test">${icon("play")}Test</button></div></div>`;
+  const uses = useRows(bag, openId), used = uses.filter((u) => u.on).map((u) => `<div class="card"><span class="grow"><span class="name">${esc(u.unit)}</span><span class="sub">${esc(u.ability)}</span></span></div>`).join(""), offer = uses.filter((u) => !u.on).map((u) => `<button type="button" class="pick" data-act="e:use:${esc(u.setupId)}">${esc(`${u.unit} · ${u.ability}`)}</button>`).join("");
+  const body = knobs.map((knob) => `${knobWidget(knob.id === "tint_ramp" ? { ...specOf(knob), swatches: SWATCHES } : specOf(knob), knob.value)}<button type="button" class="btn ghost" data-act="e:reset:${esc(knob.id)}">Reset to default</button>`).join("");
+  return `<div class="scrim" data-sheet="effect"><div class="sheet" role="dialog"><header class="topbar"><button type="button" class="btn ghost" data-act="e:close">Back</button><h1>${esc(name)}</h1></header>${previewBox(effectValues(doc))}<input class="name-field" data-fxname value="${esc(name)}" aria-label="Effect name">${body}<p class="eyebrow">Used by · ${uses.filter((u) => u.on).length}</p>${used}${offer === "" ? "" : `<p class="eyebrow">Use it on…</p>${offer}`}<button type="button" class="btn ghost" data-act="e:dup">Duplicate</button><button type="button" class="btn primary" data-act="test">${icon("play")}Test</button></div></div>`;
 }
 function applyBag(stored: DocText, before: Record<string, Obj>, after: Record<string, Obj>): DocText {
   const next: Record<string, string> = {};
@@ -87,6 +89,7 @@ export async function effectsAct(act: string, host: Host, io: EffectsIo): Promis
   if (act.startsWith("e:menu:")) { openId = act.slice(7); mode = "menu"; return kept(host); }
   if (act === "e:dup") { const next = duplicateEffect(bag, openId, fresh(io), io.now); return next === null ? kept(host) : save(io, host, bag, next, "Changed · Undo"); }
   if (act === "e:delete" || act === "e:none") { mode = "closed"; return save(io, host, bag, deleteEffect(bag, openId, act === "e:none"), "Deleted · Undo"); }
+  if (act.startsWith("e:use:")) return save(io, host, bag, useOn(bag, act.slice(6), openId), "Changed · Undo");
   if (act.startsWith("e:name:")) return save(io, host, bag, renameEffect(bag, openId, act.slice(7), io.now), "Changed · Undo");
   if (act.startsWith("e:reset:")) return save(io, host, bag, editEffect(bag, openId, act.slice(8), undefined, io.now, (p) => `${p}1`), "Changed · Undo");
   if (act.startsWith("e:set:") || act.startsWith("k:pick:") || act.startsWith("k:toggle:")) {
