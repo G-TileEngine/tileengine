@@ -36,7 +36,9 @@ test("10b effect refs: an ability's effect answer naming no loaded effect is unk
   assert.equal(createPlayFx(docs.effects, (caster, ref) => docs.fxOf?.[`${caster.split("#")[0]}|${ref}`]).ingest(shot(["line-shot"]), 10, 200).length, 1); assert.equal(stepTimes(LINE_SHOT_DOC).endMs, 484);
 });
 test("10b play path: Test plays the caster's saved effect by exact id (a legacy setup_ id too) for its line-shot and its basic attack; with no answer the stock drawing plays (150 ms saved vs 484 ms stock)", () => {
-  const plain = playDocsOf(read(filesOf()).project), files = filesOf(); files[`effects/${FRESH}.json`] = fxDoc(FRESH); files[`effects/${LEGACY}.json`] = fxDoc(LEGACY); answer(files, LINE, FRESH); answer(files, BASIC, LEGACY);
+  const bare = filesOf();
+  answer(bare, LINE, "none");
+  const plain = playDocsOf(read(bare).project), files = filesOf(); files[`effects/${FRESH}.json`] = fxDoc(FRESH); files[`effects/${LEGACY}.json`] = fxDoc(LEGACY); answer(files, LINE, FRESH); answer(files, BASIC, LEGACY);
   const docs = playDocsOf(read(files).project), pick = (caster: string, ref: string) => docs.fxOf?.[`${caster.split("#")[0]}|${ref}`], saved = createPlayFx(docs.effects, pick), hit = createPlayFx(docs.effects, pick);
   assert.equal(docs.rules.abilities?.[U.archer]?.[0]?.effectRef, "line-shot"); assert.equal(docs.fxOf?.[`${U.archer}|line-shot`], FRESH); assert.equal(docs.fxOf?.[`${U.archer}|${HOUSE_ATTACK}`], LEGACY);
   assert.equal(saved.ingest(shot(["line-shot"]), 10, 100).length, 1); assert.equal(saved.ingest(shot(["line-shot"]), 10, 200).length, 0); assert.equal(hit.ingest(bash, 10, 100).length, 1); assert.equal(hit.ingest(bash, 10, 200).length, 0);

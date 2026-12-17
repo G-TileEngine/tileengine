@@ -107,8 +107,9 @@
       "needsReask": null
     },
     "effect": {
-      "source": "default",
-      "rev": 0,
+      "source": "user",
+      "value": "effect_01JDF5DEM00000000000000001",
+      "rev": 1,
       "defaultRef": {
         "rev": 8
       },

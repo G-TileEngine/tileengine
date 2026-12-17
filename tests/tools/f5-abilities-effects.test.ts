@@ -71,12 +71,12 @@ test("F5 Use it on…: one tap sets that ability's Effect to this effect, Used b
   let hit = await effectsAct("e:new", host(text, 1), io);
   const before = fxAnswer(hit.files, B5), sheet = effectsSheet(hit.files, false);
   assert.deepEqual([sheet.includes("Used by · 0"), sheet.includes("Use it on…"), sheet.includes(`data-act="e:use:${B4}"`), sheet.includes(`data-act="e:use:${B5}"`), count(sheet, "canvas data-fx")], [true, true, true, true, 1]);
-  const id = Object.values(hit.files).map((t) => JSON.parse(t) as unknown).find((d): d is Obj => isObj(d) && d["behaviourId"] === "effect")?.["id"];
+  const id = Object.entries(hit.files).filter(([k]) => k.startsWith("effects/") && !(k in text)).map(([, v]) => JSON.parse(v) as unknown).find((d): d is Obj => isObj(d) && d["behaviourId"] === "effect")?.["id"];
   hit = await effectsAct(`e:use:${B5}`, host(hit.files, hit.rev), io);
   const after = effectsSheet(hit.files, false);
   assert.deepEqual([fxAnswer(hit.files, B5), after.includes("Used by · 1"), after.includes(`data-act="e:use:${B5}"`), after.includes(`data-act="e:use:${B4}"`)], [id, true, false, true]);
   const bag = Object.fromEntries(Object.entries(hit.files).map(([k, v]) => [k, JSON.parse(v) as unknown]).filter((e): e is [string, Obj] => isObj(e[1])));
-  assert.equal(effectRows(bag)[0]?.used, 1);
+  assert.equal(effectRows(bag).find((r) => r.id === id)?.used, 1);
   hit = await effectsAct("e:undo", host(hit.files, hit.rev), io);
   assert.equal(fxAnswer(hit.files, B5), before);
   await effectsAct("e:close", host(hit.files, hit.rev), io);
