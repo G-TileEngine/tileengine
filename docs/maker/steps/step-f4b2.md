@@ -1,8 +1,16 @@
-# step-f4b2: placing objects from the maker's Objects tool (maker overhaul plan F4b, part 2 of 2): scope card, BLOCKED
+# step-f4b2: placing objects from the maker's Objects tool (maker overhaul plan F4b, part 2 of 2): scope card, SPLIT into F4b2a and F4b2b (scope r2)
 
-Step id: step-f4b2          Revision: **scope r1** (EA, 2026-12-16). **Not a build guide yet, and there is no paste.**
+Step id: step-f4b2          Revision: **scope r2** (EA, 2026-12-17; r1 2026-12-16). **Not a build guide yet, and there is no paste.**
 Branch (when unblocked): **step/step-f4b2-r1-chatA**, from main after step-f4b1 merges. One ChatA builder, one QA review.
 **Blocked on:** DSK's format change notice for `objects[].nudge` and `nudgeInvalid` (DSK ruling `handoff/dsk-rulings/2026-11-29-f4b-footprint-nudge.md` N3: "I stage the text in data/staging once the F4 split is confirmed"). The split is now confirmed (EA ruling 8, 16 Dec). EA ruling 6: the nudge goes in F4b2, and F4b2 waits on the CN. CoS asks DSK when the F4b kit lands. When the CN is filed, the EA trials F4b2 on the merged F4b1 and cuts the guide, paste, kit, PUSH-LIST and VERIFY.
+
+
+## Split (scope r2, EA ruling 17 Dec 2026)
+DSK's change notice is on main: CN-031 and project-format r44, main `8f99af17` (docs only; `core-types.ts` unchanged). The EA trial of all of F4b2 on `8f99af17` counted **640** lines, over the 400 hard cap, so F4b2 is split (split, never raise):
+- **F4b2a** (engine; guide `docs/maker/steps/step-f4b2a.md`): the one shared stand rule, which also makes Test skip a blocking overlapper (QA N4); the nudge reader and `nudgeInvalid`; the nudge in Test's drawing and cast shadow; the manifest `footprint: [w, h]` column. 292 counted lines on `8f99af17`.
+- **F4b2b** (maker; after F4b2a merges): the Objects picker, the ghost and "Can't stand here", write, move and delete, the nudge pad, and the F4a maker carries (scope items 1, 2, 3, the maker part of 4, and 5). 352 counted lines on F4b2a in the trial. Its ghost interaction (tap plus "Place here", or drag) waits on UX.
+
+This replaces the fallback split in "Size" below (placement UI first, nudge second): the CN has landed, so the engine part goes first.
 
 ## What F4b2 delivers (plain words)
 In the maker, the Objects tool gets a picker of the project's object art (the two oaks and the red house in the demo). Tap one, then tap the map: a ghost of its footprint follows the finger, green when it fits and red with "Can't stand here" when it doesn't (off the map, or over a blocking thing). Placing writes one `objects[]` row: `assetId`, `at` (the bottom-left cell), `footprint` (the picker's default), `blocks`. The object sheet then offers Move, Delete and a 4-arrow nudge pad for fine position, in art-px steps, clamped to half a tile. The maker only writes data; Test (F4b1) already draws and casts what is placed.
