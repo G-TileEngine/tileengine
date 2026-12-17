@@ -1,0 +1,19 @@
+ src/editor/effect/list.ts                |  21 +++++
+ src/editor/unit/add.ts                   |  15 +++-
+ tests/FLOOR                              |   2 +-
+ tests/tools/f2a2-menu-kit.test.ts        |   4 +-
+ tests/tools/f2b-my-games.test.ts         |   2 +-
+ tests/tools/f5-abilities-effects.test.ts | 128 +++++++++++++++++++++++++++++++
+ tools/maker/ability-panel.ts             |   3 +-
+ tools/maker/add-ability.ts               |  26 +++++--
+ tools/maker/app.css                      |   9 ++-
+ tools/maker/effects.ts                   |   9 ++-
+ tools/maker/fx-preview.ts                |  53 +++++++++++++
+ tools/maker/fx-strip.ts                  |  37 +++++++++
+ tools/maker/home.ts                      |  18 ++++-
+ tools/maker/tokens.css                   |   1 +
+ tools/maker/unit-diagram.ts              |   3 +
+ tools/maker/units.ts                     |   3 +
+ tools/maker/widgets.ts                   |   7 +-
+ tools/play-stage/fx.ts                   |   2 +-
+ 18 files changed, 321 insertions(+), 22 deletions(-)
