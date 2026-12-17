@@ -2,7 +2,7 @@
 
 The rebuild record for F4b2a (`step-f4b2a`), merged as PR #164. F4b2 was split because the whole step counted 640 lines, over the 400 cap: F4b2a is the engine part, and F4b2b is the maker's Objects tool. F4b2a gives the grid, Test and (later) the maker one stand rule, so Test no longer draws a blocking object that overlaps an earlier blocking one (QA N4). A placed object's `nudge` moves its picture and its cast shadow in Test by integer art px within half a tile; a bad nudge gives `nudgeInvalid` once per object and draws as none. The pack manifest's three object rows carry `footprint`.
 
-**Outcome.** F4b2a r1 merged as PR #164 on 17 Dec 2026 at 12:48 London, merge `d6b472f9`, after QA's review **PASS, OK TO MERGE, no must-fixes** and the CEO's typed merge OK. Green on the merge: 1374 pass / 0 fail, `tests/FLOOR` **1374**. One builder round, no rework. QA's post-merge check is not in this record.
+**Outcome.** F4b2a r1 merged as PR #164 on 17 Dec 2026 at 12:48 London, merge `d6b472f9`, after QA's review **PASS, OK TO MERGE, no must-fixes** and the CEO's typed merge OK. Green on the merge: 1374 pass / 0 fail, `tests/FLOOR` **1374**. One builder round, no rework. QA's post-merge check **PASS, no mismatches** at `e4572e21`: `docs/qa/step-f4b2a-postmerge-check.md`.
 
 Guide: `docs/maker/steps/step-f4b2a.md` (EA kit r1, 2026-12-17, sha256 `f67ace3c8b8a710c0d4fb094441c0dd0e1ae11efd214ae1c868111113dc56c1d`). Scope card: `docs/maker/steps/step-f4b2.md` r2.
 
@@ -19,8 +19,9 @@ Times below are Europe/London (UTC+0).
 | Chief Of Staff verify | PASS before PR #164: ancestry (`f7ba8861`, code, hand-back, no merges), code diff only the 12 Files-table paths and every blob equal to the table, green 1374 / 0 and `tests/FLOOR` 1374, check:floor, check:law and check:state OK, check:diff 0, tools tsc only the three known lines, step size 292 (+229 −63), plants **PLANTS PASS** with 3 CAUGHT (fail 1, 3, 1) and restored clean, B kit smoke 37 ok **SMOKE PASS**, pins unchanged, baked PNGs unchanged, handback paths 0 hits, no box paths and no tokens in the diff |
 | PR #164 | Opened by Chief Of Staff from `step/f4b2a-r1-chatA` into main, not merged then |
 | QA review, PR #164 | `docs/qa/step-f4b2a-pr164-review.md` sha256 `ee7ea02a594180a5fedc137bf4cd1b021f53bfa2b4bb5f555f6512e0500cba0b`, **PASS, OK TO MERGE, no must-fixes**. QA reran everything from a fresh anonymous clone; the PR code diff is byte-equal to the guide's embedded diff |
-| CEO merge OK | 17 Dec 12:45, "OK merge #164 in QA's chat", in QA's chat |
+| CEO merge OK | 17 Dec 12:45, "OK merge #164 in QA's chat", typed by the CEO himself in QA's chat. QA confirmed it, and Chief Of Staff checked it first-hand in QA's transcript |
 | Merge #164 (F4b2a r1) | `d6b472f9a7d2731bb07a5af71fe905b3be068874` (17 Dec 12:48:59), tree `de5ed1e5387548e9a0558b41db83de610af72644`. Parents `f7ba886185f8544d8a3fed09fbcfd2870491d647` and `aa8895245ab14362e85b750c6f9feb6eb29d8bf3`. `merge-pr.sh` with `--expect-tree de5ed1e5…` (the `git merge-tree` result, equal to the branch tip's tree because main had not moved); branch kept. `verify-merge` **PASS**, floor 1374: parent 2 is the picked tip, noreply, src/tests/tools diff equal, merge differs from the tip by nothing, tree matches, pins 5/5 unchanged, green 1374 / 0, smoke 0 failed |
+| QA post-merge | `docs/qa/step-f4b2a-postmerge-check.md` sha256 `76bdd736dcb512646bf696989b9b09c49e0178cb9589d6c804fdc03b3afa28ac`, **PASS, no mismatches**, checked at `e4572e21` |
 | Merge guard | `tools/art-bake/body.ts` blob `4977e22cad7ab3a146442c6eca93aadbef3cdef6`; `handoff/steps/tests/step-f3c-b2s/SHA256SUMS` sha256 `cb9e37b4c6e661a7b5315bb115b1d5afa32ca902c0484f888bd35b9df177f42f`; `src/types/core-types.ts` sha256 `897d51dbb6cd40565bde772bd3167da7a4fb9771f7b8edac201bcb358d2f552f`. Baked PNGs under `tools/art-bake/pack` unchanged |
 | Tests | Main before F4b2a: 1368. F4b2a adds 6: **1374 pass / 0 fail**, `tests/FLOOR` **1374** |
 
