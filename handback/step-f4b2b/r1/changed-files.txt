@@ -1,0 +1,9 @@
+A	src/editor/stage/objects.ts
+M	tests/FLOOR
+A	tests/tools/f4b2b-objects-tool.test.ts
+M	tools/maker/app.css
+M	tools/maker/home.ts
+M	tools/maker/map-pictures.ts
+A	tools/maker/pack-footprints.ts
+M	tools/maker/stage.ts
+M	tools/maker/tool-bar.ts

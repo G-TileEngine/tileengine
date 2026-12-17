@@ -1,0 +1,10 @@
+ src/editor/stage/objects.ts            |  63 ++++++++++++
+ tests/FLOOR                            |   2 +-
+ tests/tools/f4b2b-objects-tool.test.ts |  84 +++++++++++++++
+ tools/maker/app.css                    |   1 +
+ tools/maker/home.ts                    |  25 ++++-
+ tools/maker/map-pictures.ts            |  13 +++
+ tools/maker/pack-footprints.ts         |   8 ++
+ tools/maker/stage.ts                   | 181 ++++++++++++++++++++++++++++++---
+ tools/maker/tool-bar.ts                |  20 +++-
+ 9 files changed, 380 insertions(+), 17 deletions(-)
