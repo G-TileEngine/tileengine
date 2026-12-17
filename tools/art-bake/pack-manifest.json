@@ -4,7 +4,7 @@
  "layout": "v1: terrain, variant, mask, frame",
  "script": {
   "file": "tools/art-bake/pack.ts",
-  "sha256": "d85c4156d01a33800cfc634704e20fe2c5cb7eaa47adc54c9cfb67fde495c6a5"
+  "sha256": "0218f4fffc50f1db2937fd52f3a0216473d9b6a4d8b2e4d9900fb1ed9a3e25fc"
  },
  "assets": [
   {
@@ -2011,6 +2011,10 @@
      8
     ]
    ],
+   "footprint": [
+    1,
+    1
+   ],
    "pngSha256": "07aac8f7785725367c9e9f0c2b5d99a7648728c482c3957ae12ff4c3196f3140",
    "bytes": 585
   },
@@ -2036,6 +2040,10 @@
      15.180000000000001,
      7.36
     ]
+   ],
+   "footprint": [
+    1,
+    1
    ],
    "pngSha256": "fdf4ea322976111f686abc0a10d65de279b43f380b5ec3cef6341707b4f8776d",
    "bytes": 512
@@ -2084,6 +2092,10 @@
       ]
      ]
     ]
+   ],
+   "footprint": [
+    2,
+    1
    ],
    "pngSha256": "4e35d3f410735c075f808c299ad7ca8308f9cab6a734b3e072f3abfa7110a89c",
    "bytes": 1173

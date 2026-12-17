@@ -1,3 +1,4 @@
+import { nudgeTile, readNudge } from "../read/placed.ts";
 import { readShadow } from "../read/shadow.ts";
 import { readManifest, readMap, readSetup, readStage, readUnit, type ReadResult } from "../read/index.ts";
 import { mapEntryDrops, placementDrops } from "./drops.ts";
@@ -90,6 +91,12 @@ function warns(slice: Obj, project: Obj, maps: Readonly<Record<string, Doc>>, se
     for (const key of Object.keys(palette)) { const name = palette[key]; if (tiles.size > 0 && typeof name === "string" && !tiles.has(name)) rows.push(row("unknownRef", "warning", `maps/${id}.json#/logic/palette/${key}`, name)); }
     const layers = list(isObj(map["background"]) ? map["background"]["layers"] : undefined); if (layers.length > 3) rows.push(row("overCap", "warning", `maps/${id}.json#/background/layers`, String(layers.length)));
     layers.forEach((layer, i) => { if (!isObj(layer)) return; const depth = layer["depth"]; if (typeof depth === "number" && (depth < 0 || depth > 1)) rows.push(row("outOfRange", "warning", `maps/${id}.json#/background/layers/${i}/depth`)); if (!advanced && (layer["fit"] === "cover" || layer["fit"] === "stretch")) rows.push(row("advancedRenderInactive", "info", `maps/${id}.json#/background/layers/${i}/fit`, "fit")); });
+    const tile = nudgeTile(map, settings);
+    list(map["objects"]).forEach((obj, i) => {
+      if (isObj(obj) && readNudge(obj["nudge"], tile).bad) {
+        rows.push(row("nudgeInvalid", "warning", `maps/${id}.json#/objects/${i}/nudge`));
+      }
+    });
   }
 }
 
