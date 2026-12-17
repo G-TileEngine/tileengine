@@ -2,7 +2,7 @@
 
 The rebuild record for F5 (`step-f5`), merged as PR #166. F5 makes abilities and effects visible in the maker. Add ability gets compact ability cards with a 5x5 mini reach diagram, the goal count ("Attack · 2"), "Looks: 10 built-in effects", and an Added pill on abilities the unit already has (tapping it opens that ability). The effect page's colour chips get colour swatches. The effect page and the ability page's Effect row get a live 150 px preview of a sample cast, which shows one still picture and then stops under reduced motion. The effect page lists "Used by" and "Use it on…", so one tap gives the effect to an ability, with Undo.
 
-**Outcome.** F5 r1 merged as PR #166 on 17 Dec 2026 at 20:59 London, merge `f1e533c6`, after QA's review **PASS, OK TO MERGE, no must-fixes** and the CEO's typed merge OK. Green on the merge: 1383 pass / 0 fail, `tests/FLOOR` **1383**. One builder round, no rework. QA's post-merge check is not yet included in this record.
+**Outcome.** F5 r1 merged as PR #166 on 17 Dec 2026 at 20:59 London, merge `f1e533c6`, after QA's review **PASS, OK TO MERGE, no must-fixes** and the CEO's typed merge OK. Green on the merge: 1383 pass / 0 fail, `tests/FLOOR` **1383**. One builder round, no rework. QA's post-merge check **PASS, no findings** at `79e55caa`: `docs/qa/step-f5-postmerge-check.md`.
 
 Guide: `docs/maker/steps/step-f5.md` (EA kit r1, 2026-12-17, sha256 `32606375dae97bfed90d6e5bd1df682382a1cc9b4b429a84ab357aad604b9334`).
 
@@ -20,7 +20,7 @@ Times below are Europe/London (UTC+0).
 | QA review, PR #166 | `docs/qa/step-f5-pr166-review.md` sha256 `e4e3ac2a49e2a077a87da4ac2e2ae6c649b2f24139bdae5809aa62f24ea08fa8`, **PASS, OK TO MERGE, no must-fixes**. QA reran everything from a fresh anonymous clone; the PR code diff is byte-equal to the approved guide diff. No phone rows for this step: no page is published, and the guide does not ask for them |
 | CEO merge OK | 17 Dec 20:55, "Okay to merge", typed by the CEO in QA's chat. Chief Of Staff verified it first-hand in QA's transcript |
 | Merge #166 (F5 r1) | `f1e533c6a0782e25cc427baab1531e0715752fe1` (17 Dec 20:59:41), tree `f47391d1b87df09bf9ee87228d792435b6b1088d`. Parents `f017c80bf33dce856ac5c4e24cf286db3ac8b1e4` and `135b06c2605e7e2153eb463c1c257afeca25dda9`. `merge-pr.sh` with `--expect-tree f47391d1…` (the `git merge-tree` result, equal to the branch tip's tree because main had not moved); branch kept. `verify-merge` **PASS**, floor 1383: parent 2 is the picked tip, noreply, src/tests/tools diff equal, merge differs from the tip by nothing, tree matches, pins 5/5 unchanged, green 1383 / 0, smoke 0 failed |
-| QA post-merge | Not yet included in this record |
+| QA post-merge | `docs/qa/step-f5-postmerge-check.md` sha256 `80f49a0d4ddd92e16fb44acb61f4e64b9c431974dcd2460725b8d00db4bf2fe3`, **PASS, no findings**, checked at `79e55caa` |
 | Merge guard | `tools/art-bake/body.ts` blob `4977e22cad7ab3a146442c6eca93aadbef3cdef6`; `handoff/steps/tests/step-f3c-b2s/SHA256SUMS` sha256 `cb9e37b4c6e661a7b5315bb115b1d5afa32ca902c0484f888bd35b9df177f42f`; `src/types/core-types.ts` sha256 `897d51dbb6cd40565bde772bd3167da7a4fb9771f7b8edac201bcb358d2f552f` |
 | Tests | Main before F5: 1378. F5 adds 5: **1383 pass / 0 fail**, `tests/FLOOR` **1383** |
 
