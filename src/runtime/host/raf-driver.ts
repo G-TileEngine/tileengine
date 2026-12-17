@@ -23,6 +23,8 @@ export type DriverOptions = {
   readonly capFps?: number;
   readonly stallMs?: number;
   readonly pixels?: (id: string) => Pixels | undefined;
+  /** F4b0 (QA F1): a loaded sheet's pixels, read once by the host as it loads (outside any frame), for the on-top mask's alpha. Default: none, so the driver reads the loaded sheet back (getImageData) in the first frame that needs it. */
+  readonly alpha?: (id: string) => Pixels | undefined;
   readonly imagesMax?: number; // a6 (s34): loaded or asked ids kept (default 256); never drops one drawn this frame or named by the scene
   /** F3c-b: compose at one art px per pixel, apply the sunny look (sun.ts), then scale up (default SUN_DEFAULT). */
   readonly sun?: boolean;
@@ -85,9 +87,9 @@ export function createDriver(o: DriverOptions): Driver {
     [vis, tf] = [v, t];
     Object.assign(pane.style, { visibility: v, transform: t });
   };
-  /** Alpha for the "on top" mask: the host's pixels, else one read of the loaded sheet, kept for at most imagesMax ids. */
+  /** Alpha for the "on top" mask: the host's pixels or alpha, else one read of the loaded sheet, kept for at most imagesMax ids. */
   const alphaOf = (id: string): Pixels | undefined => {
-    const px = o.pixels?.(id), img = images.get(id) as { readonly width?: number; readonly height?: number } | undefined, hit = alphas.get(id);
+    const px = o.pixels?.(id) ?? o.alpha?.(id), img = images.get(id) as { readonly width?: number; readonly height?: number } | undefined, hit = alphas.get(id);
     if (px !== undefined || hit !== undefined || img?.width === undefined || img.height === undefined || art === null) return px ?? hit;
     const got = (alphas.size >= max ? alphas.clear() : undefined, art.frame(id, 0, img.width, img.height));
     return got === undefined ? got : (alphas.set(id, got), got);

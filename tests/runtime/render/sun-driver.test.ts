@@ -42,8 +42,8 @@ const fakeGl = (c: FakeCanvas, mode: Mode, log: GlLog): object | null => {
   });
 };
 /** r6: `ups` art uploads (w, h, frame), `fences`, `allocs` (texStorage2D) and `sized` (any canvas resized) by frame, `drawn` the frames the driver drew. */
-type GlLog = { canvas?: FakeCanvas; mode: Mode; draws: number; ups: [number, number, number][]; textures: number; masks: Uint8Array[]; lost: boolean; afterLost: number; frame: number; at: Record<string, number>; fences: number[]; allocs: number[]; sized: number[]; drawn: number[]; backs: number[]; glf: number[]; warms: number[][] };
-const glLog = (mode: Mode = OK): GlLog => ({ mode, draws: 0, ups: [], textures: 0, masks: [], lost: false, afterLost: 0, frame: 0, at: {}, fences: [], allocs: [], sized: [], drawn: [], backs: [], glf: [], warms: [] });
+type GlLog = { canvas?: FakeCanvas; mode: Mode; draws: number; ups: [number, number, number][]; textures: number; masks: Uint8Array[]; lost: boolean; afterLost: number; frame: number; at: Record<string, number>; fences: number[]; allocs: number[]; sized: number[]; drawn: number[]; backs: number[]; glf: number[]; warms: number[][]; reads: number[] };
+const glLog = (mode: Mode = OK): GlLog => ({ mode, draws: 0, ups: [], textures: 0, masks: [], lost: false, afterLost: 0, frame: 0, at: {}, fences: [], allocs: [], sized: [], drawn: [], backs: [], glf: [], warms: [], reads: [] });
 
 /** Each 2D context's own drawImage, kept so a second getContext of the same canvas wraps it once. */
 type Draw = (img: object, sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number) => void;
@@ -69,7 +69,7 @@ const rig = (w: number, h: number, view: DriverOptions["view"], more: Partial<Dr
       const hole = (x: number, y: number, cw: number, ch: number): void => (this.log.push({ smoothing: false, op: "clear" }), px().forEach((_, i) => (i % this.width >= x && i % this.width < x + cw && Math.floor(i / this.width) >= y && Math.floor(i / this.width) < y + ch ? (px()[i] = 0) : 0)));
       /** r7: a see-through fill draws nothing (the fake's colours are all opaque). */
       const fill = ctx?.fillRect.bind(ctx), see = (x: number, y: number, cw: number, ch: number): void => (ctx?.fillStyle === "rgba(0, 0, 0, 0)" ? undefined : fill?.(x, y, cw, ch));
-      return ctx === null ? null : Object.assign(ctx, { putImageData: put, drawImage: back, clearRect: hole, fillRect: see, createImageData: (cw: number, ch: number) => ({ data: new Uint8ClampedArray(cw * ch * 4) }) });
+      return ctx === null ? null : Object.assign(ctx, { putImageData: put, drawImage: back, clearRect: hole, fillRect: see, createImageData: (cw: number, ch: number) => ({ data: new Uint8ClampedArray(cw * ch * 4) }), getImageData: (x: number, y: number, cw: number, ch: number) => (log.reads.push(log.frame), { data: Uint8ClampedArray.from({ length: cw * ch * 4 }, (_, i) => ((px()[(y + Math.floor(i / 4 / cw)) * this.width + x + (Math.floor(i / 4) % cw)] ?? 0) >>> ([16, 8, 0, 24][i % 4] ?? 0)) & 255) }) });
     }
   }
   const queue: ((ts: number) => void)[] = [], board = Object.assign(new Canvas(), { clientWidth: w, clientHeight: h });
@@ -80,7 +80,7 @@ const rig = (w: number, h: number, view: DriverOptions["view"], more: Partial<Dr
     const [tx = 0, ty = 0, k = 1] = (pane.style.transform.match(/-?[\d.]+/g) ?? []).map(Number), x = Math.floor((i % board.width - tx) / k), y = Math.floor((Math.floor(i / board.width) - ty) / k);
     return p >>> 24 !== 0 || pane.style.visibility !== "visible" || x < 0 || y < 0 || x >= pane.width ? p : (pane.px[y * pane.width + x] ?? 0);
   });
-  const make = (): ReturnType<typeof createDriver> => createDriver({ sun: true, sunPane: pane as unknown as SunPane, ...more, env, canvas: board, clock: createClock(), view, load: () => Promise.reject(new Error("none")) });
+  const make = (): ReturnType<typeof createDriver> => createDriver({ sun: true, sunPane: pane as unknown as SunPane, load: () => Promise.reject(new Error("none")), ...more, env, canvas: board, clock: createClock(), view });
   let driver = make(), ts = (driver.start(), 0);
   const run = (n: number, touch = true): Uint32Array => {
     for (let i = 0; i < n; i += 1) {
@@ -244,4 +244,18 @@ test("F3c-b2s r7b (QA R3): the pane's translate is rounded in device px (then di
       assert.deepEqual((r.pane.style.transform.match(/-?[\d.]+/g) ?? []).slice(0, 2).map((v) => Math.abs(Number(v) * dpr - Math.round(Number(v) * dpr)) < 1e-6), [true, true], `dpr ${dpr}, pan +${x}: translate ${r.pane.style.transform} is whole device px`);
     }
   }
+});
+test("F4b0 (QA F1): with the host's alpha the on-top mask reads alpha(id), never the loaded sheet (no getImageData in any frame); without it the driver reads the sheet back once, to the same mask", async () => {
+  const sheet = new FakeCanvas(), scene: RenderScene = { ...SCENE, standing: [{ kind: "unit", sheet: { id: "u", columns: 1, fw: 16, fh: 16 }, c: 1, r: 1 }] }, asked: string[] = [];
+  [sheet.width, sheet.height] = [16, 16];
+  sheet.px.forEach((_, i) => (sheet.px[i] = i % 16 < 8 ? 0xff336699 : 0));
+  const alpha = (id: string): { w: number; h: number; data: Uint8ClampedArray } => (asked.push(id), { w: 16, h: 16, data: Uint8ClampedArray.from({ length: 16 * 16 * 4 }, (_, i) => (i / 4) % 16 < 8 ? 255 : 0) });
+  const mask = async (more: Partial<DriverOptions>): Promise<[Uint8Array | undefined, number[]]> => {
+    const r = rig(96, 64, () => ({ scene, x: 0, y: 0, s: 1 }), { load: () => Promise.resolve(sheet), ...more });
+    for (let i = 0; i < SETUP + 3; i += 1) await new Promise((ok) => setImmediate(ok, r.run(1, false)));
+    return (r.driver.dispose(), [r.log.masks.at(-1), r.log.reads]);
+  };
+  const [given, none] = await mask({ alpha }), [read, once] = await mask({});
+  assert.deepEqual([none, asked.includes("u"), once.length], [[], true, 1], "alpha given: asked for u, nothing read back; omitted: the sheet read back once");
+  assert.ok(given !== undefined && read !== undefined && given.some((v, i) => v === 1 && i % 97 < 96 && i < 64 * 97) && given.every((v, i) => v === read[i]), "the unit is on top in the mask, the same either way");
 });
