@@ -1,3 +1,4 @@
+import { objectsOf } from "./objects.ts";
 import { installOne } from "../../src/rules/behaviours/registry.ts";
 import { reachCells, walkTo } from "../../src/rules/move/path.ts";
 import { STEP_PATTERN } from "../../src/rules/move/step-pattern.ts";
@@ -7,7 +8,7 @@ import { createGestureMapper } from "../../src/runtime/input/gestures.ts";
 import type { PointerSample } from "../../src/runtime/input/types.ts";
 import type { Pixels } from "../../src/runtime/render/bakes.ts";
 import type { Sheet } from "../../src/runtime/render/types.ts";
-import type { SceneAsset, SceneLayer } from "../../src/runtime/scene/world-scene.ts";
+import type { SceneAsset, SceneLayer, SceneObject } from "../../src/runtime/scene/world-scene.ts";
 import { createPlayer } from "../../src/sim/player.ts";
 import type { DoorIntent } from "../../src/sim/types.ts";
 import { createWorld } from "../../src/sim/world.ts";
@@ -93,11 +94,14 @@ export function createPlay(docs?: PlayDocs, moveMs = 200, autoWait = true) {
   const player = createPlayer(world, { side: sides.me, moveMs, nextId: () => `p${n += 1}`, step, spellOf: (id) => { const u = world.units.get(id); return u === undefined ? undefined : spellRef(body.rules, u.unitId); } });
   const bot = botAbilityPriority({ setup: body.rules, stepReach: step.reach, actionsPerTurn: budget.actionsPerTurn });
   const cell = cellOf(body.manifest, body.map), REACH = sheet("play:reach-player", cell), PATH = sheet("play:path-player", cell), AIM_A = sheet("play:aim-attack", cell), AIM_S = sheet("play:aim-spell", cell);
+  const placed = objectsOf(body.map);
   const gestures = createGestureMapper({ cellPx: cell.w, tapMaxPx: 12, holdMs: 500 }, { cols: world.grid.cols, rows: world.grid.rows, unitAt: (at) => world.units.occupantAt(at) });
   const fx = createPlayFx(body.effects, (caster, ref) => { const id = world.units.get(caster)?.unitId; return id === undefined || body.fxOf === undefined ? undefined : body.fxOf[`${id}|${ref}`]; }, body.fxBuiltins, cell), paint = new Map<string, { readonly sprite: string; readonly asset: SceneAsset }>(), seen = new Map<string, string>();
   let looks = dress(world.grid, body.looks, false, cell), artBox: Record<string, SceneAsset> | null = null, artKey = "", shots: Readonly<Record<string, SceneAsset>> = {}, drawn: SceneLayer[] = [], memo = new WeakMap<readonly SceneLayer[], readonly SceneLayer[]>();
   /** With map picture layers loaded, they replace the synthetic ground (layer 0); one array per base, so the scene cache holds. */
   const layered = (base: readonly SceneLayer[]): readonly SceneLayer[] => (drawn.length === 0 ? base : (memo.get(base) ?? memo.set(base, [...drawn, ...base.slice(1)]).get(base) ?? base));
+  /** The dressing's objects plus the map's placed ones (F4b): one array per dressing array, so the scene cache and the cast layer hold between frames. */
+  const withPlaced = new WeakMap<readonly SceneObject[], readonly SceneObject[]>(), objectsWith = (base: readonly SceneObject[]): readonly SceneObject[] => (placed.length === 0 ? base : (withPlaced.get(base) ?? withPlaced.set(base, [...base, ...placed]).get(base) ?? base));
   const marks = (body.links ?? []).map((link) => ({ band: "fxGround" as const, sheet: sheet(`play:link-${Object.hasOwn(SHAPE, link.type) ? link.type : "link"}`, cell), x: link.at.c * cell.w, y: link.at.r * cell.h }));
   for (const u of world.units.all()) { const recipeId = recipeIn(body.recipes, u.unitId).id, tone = paintOf(u.side, sides.me), prior = seen.get(recipeId); if (prior === undefined) seen.set(recipeId, tone); paint.set(u.id, { sprite: prior === undefined || prior === tone ? recipeId : `${recipeId}@${tone}`, asset: unitAsset(`${recipeId}@${tone}`, cell) }); }
   let selected: string | null = null, pending: Sq | null = null, reach: Sq[] = [], preview: Sq[] = [], walk: Walk | null = null, aims: Sq[] = [], aimKind: "basic" | "spell" = "basic", followId: string | null = null, onLand: (() => void) | null = null;
@@ -167,7 +171,7 @@ export function createPlay(docs?: PlayDocs, moveMs = 200, autoWait = true) {
       const key = world.units.all().map((u) => paint.get(u.id)?.sprite ?? "").join("\0"); if (artBox === null || artKey !== key) { artKey = key; artBox = { ...looks.assets, ...shots, "play:fx": { sheet: { id: "play:fx", columns: 4, fw: cell.w, fh: cell.h } } }; }
       const assets = artBox;
       const units = world.units.all().map((u) => { const row = paint.get(u.id), pic = body.sprites?.[u.unitId]; if (row === undefined) throw new Error("play: paint"); assets[row.sprite] = row.asset; return { id: u.id, sprite: pic !== undefined && Object.hasOwn(shots, pic) ? pic : row.sprite, at: { c: u.at.c, r: u.at.r }, offset: u.offset, facing: u.facing, alive: u.alive }; });
-      return { cols: world.grid.cols, rows: world.grid.rows, tileW: cell.w, tileH: cell.h, mapSeed: world.seed, assets, layers: layered(looks.layers), units, objects: looks.objects, overlays, effects: fx.ingest(world.log, world.clock.stepMs, world.clock.now()), style: looks.style, waterTiles: looks.waterTiles, seeThroughCanopy: true as const };
+      return { cols: world.grid.cols, rows: world.grid.rows, tileW: cell.w, tileH: cell.h, mapSeed: world.seed, assets, layers: layered(looks.layers), units, objects: objectsWith(looks.objects), overlays, effects: fx.ingest(world.log, world.clock.stepMs, world.clock.now()), style: looks.style, waterTiles: looks.waterTiles, seeThroughCanopy: true as const };
     },
   };
 }

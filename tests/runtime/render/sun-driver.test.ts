@@ -243,6 +243,7 @@ test("F3c-b2s r7b (QA R3): the pane's translate is rounded in device px (then di
       r.run(1, false);
       assert.deepEqual((r.pane.style.transform.match(/-?[\d.]+/g) ?? []).slice(0, 2).map((v) => Math.abs(Number(v) * dpr - Math.round(Number(v) * dpr)) < 1e-6), [true, true], `dpr ${dpr}, pan +${x}: translate ${r.pane.style.transform} is whole device px`);
     }
+    r.driver.dispose();
   }
 });
 test("F4b0 (QA F1): with the host's alpha the on-top mask reads alpha(id), never the loaded sheet (no getImageData in any frame); without it the driver reads the sheet back once, to the same mask", async () => {

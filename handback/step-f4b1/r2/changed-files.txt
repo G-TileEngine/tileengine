@@ -1,0 +1,3 @@
+M	tests/FLOOR
+A	tests/tools/f4b1-trial-page.test.ts
+M	tools/f3c-b-trial/build.ts

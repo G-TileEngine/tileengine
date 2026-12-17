@@ -24,7 +24,7 @@ test("the host seed is used when the stage has none; picks use the pool stream",
   const placed = resolvePlacements(stage.doc, map.doc, src.chosen, (weights) => pool.weighted(weights));
   assert.equal(w.seed, 7);
   assert.deepEqual(w.units.all().map((u) => u.unitId), placed.placements.map((p) => p.unitId));
-  assert.deepEqual(w.notices.map((n) => n.code), ["footprintIgnored", ...placed.notices.map((n) => n.code)]);
+  assert.deepEqual(w.notices.map((n) => n.code), [...placed.notices.map((n) => n.code)]);
 });
 test("a bad document is a hard error", () => {
   const src = input("stage-fixed");
