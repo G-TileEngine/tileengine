@@ -42,11 +42,27 @@ export function paintSheet(chips: readonly Chip[], picked: string | null, label:
   const line = picked === null ? "" : `<p class="sub" role="status">Painting ${esc(label)} · Tap more tiles</p>`;
   return toolSheet("paint", "Paint", `<p class="sub">Pick a ground, then tap tiles.</p><div class="chips">${items.join("")}</div>${line}`);
 }
-export function objectsSheet(aim: LinkKind | null, others: boolean): string {
+/** The Objects tool (F4b2): object art chips over F4a's link chips. */
+export function objectsSheet(aim: LinkKind | null, others: boolean, art: readonly Chip[], picked: string | null, status: string): string {
   const off = others ? "" : " disabled";
   const items = KINDS.map((id) => `<button type="button" class="pick" data-act="s:aim:${id}" ${pressed(id === aim)}${off}>${LINK_LABEL[id]}</button>`);
   const line = others ? "Pick one, then tap a tile." : "Add a second stage to link to.";
-  return toolSheet("objects", "Objects", `<p class="sub">${line}</p><div class="chips">${items.join("")}</div>`);
+  const pics = art.map((chip) => `<button type="button" class="pick" data-act="s:art:${esc(chip.id)}" ${pressed(chip.id === picked)}>${chip.pic}${esc(chip.label)}</button>`);
+  const top = art.length === 0 ? "" : `<p class="sub">Pick art, then tap a tile.</p><div class="chips">${pics.join("")}</div>${status}`;
+  return toolSheet("objects", "Objects", `${top}<p class="sub">${line}</p><div class="chips">${items.join("")}</div>`);
+}
+/** The bar's ghost line (UX Option A, 17 Dec): "Place here" (a .btn, 48 px tall) when the spot fits, else "Can't stand here"; Cancel clears the ghost. */
+export function ghostLine(fits: boolean, place: boolean): string {
+  const cancel = `<button type="button" class="btn ghost" data-act="s:ghost-cancel">Cancel</button>`;
+  const body = fits && place ? `<button type="button" class="btn primary" data-act="s:put">Place here</button>` : `<span>${fits ? "Tap another tile" : "Can't stand here"}</span>`;
+  return `<div class="chip" role="status">${body}${cancel}</div>`;
+}
+const ARROWS: readonly (readonly [string, string, string])[] = [["l", "←", "Nudge left"], ["u", "↑", "Nudge up"], ["d", "↓", "Nudge down"], ["r", "→", "Nudge right"]];
+/** A placed object's sheet (F4b2): blocks, the 4-arrow nudge pad in art px, Move and Delete. */
+export function placedSheet(name: string, blocks: boolean, nudge: { readonly x: number; readonly y: number }, block: string): string {
+  const pad = ARROWS.map(([dir, glyph, label]) => `<button type="button" class="btn icon" data-act="s:nudge:${dir}" aria-label="${label}">${glyph}</button>`).join("");
+  const body = `${block}<p class="sub">Nudge ${nudge.x}, ${nudge.y} px</p><div class="pad">${pad}</div><button type="button" class="btn ghost" data-act="s:obj-move">Move</button><button type="button" class="btn danger" data-act="s:obj-delete">Delete</button><button type="button" class="btn ghost" data-act="s:obj-done">Done</button>`;
+  return toolSheet("objects", `${esc(name)}${blocks ? " · Blocks the way" : ""}`, body);
 }
 function row(act: string, glyph: IconName, name: string, meta: string, danger: boolean): string {
   const tail = meta === "" ? "" : `<span class="meta">${esc(meta)}</span>`;

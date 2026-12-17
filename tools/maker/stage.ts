@@ -14,9 +14,13 @@ import { rulesOpen, rulesSheet } from "./rules-panel.ts";
 import { askSheet, goesSheet, LINK_LABEL, moveChip, placeButtons, talkSheet, unitButtons, unitPicker } from "./stage-sheets.ts";
 import { commitWrites, readTree, type MakerStore } from "./store.ts";
 import { icon } from "./icons.ts";
-import { cellPictures, chipPicture } from "./map-pictures.ts";
+import { artPicture, cellPictures, chipPicture, objectPicture } from "./map-pictures.ts";
 import { seg } from "./widgets.ts";
-import { aimOf, moreSheet, objectsSheet, paintSheet, toolBar, toolOf, type LinkKind, type Tool } from "./tool-bar.ts";
+import { aimOf, ghostLine, moreSheet, objectsSheet, paintSheet, placedSheet, toolBar, toolOf, type Chip, type LinkKind, type Tool } from "./tool-bar.ts";
+import { ONE_CELL } from "../../src/core/grid/index.ts";
+import { addObject, moveObject, nudgeObject, objectFits, placedAt, placedRows, removeObject, setBlocks, type Placed } from "../../src/editor/stage/objects.ts";
+import { nudgeTile, type TileSize } from "../../src/project/read/placed.ts";
+import { footprintFor } from "./pack-footprints.ts";
 type Obj = Record<string, unknown>;
 type Cell = { readonly c: number; readonly r: number };
 type Mark = { readonly c: number; readonly r: number; readonly letter: string; readonly pill: string; readonly name: string; readonly list: PlaceList; readonly index: number; readonly id: string; readonly n: number };
@@ -29,8 +33,8 @@ const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !
 const list = (v: unknown): readonly unknown[] => (Array.isArray(v) ? v : []);
 const amp = String.fromCharCode(38);
 const esc = (t: string): string => t.replace(/[&<>"']/g, (ch) => ch === amp ? amp + "amp;" : ch === "<" ? amp + "lt;" : ch === ">" ? amp + "gt;" : ch === '"' ? amp + "quot;" : amp + "#39;");
-type Sess = { id: string; project: string; draft: Obj | null; path: string | null; stagePath: string | null; painting: string | null; label: string; stack: unknown[]; gridOn: boolean; simple: boolean; sheet: Cell | null; view: boolean; confirm: boolean; note: string | null; sel: Cell | null; moving: Spot | null; pick: PlaceList | null; ask: number | null; talking: boolean; line: string; tool: Tool | null; aim: LinkKind | null; link: "stairs" | "door" | "gate" | null };
-const blank = (id: string, project: string): Sess => ({ id, project, draft: null, path: null, stagePath: null, painting: null, label: "", stack: [], gridOn: true, simple: false, sheet: null, view: false, confirm: false, note: null, sel: null, moving: null, pick: null, ask: null, talking: false, line: "", link: null, tool: null, aim: null });
+type Sess = { id: string; project: string; draft: Obj | null; path: string | null; stagePath: string | null; painting: string | null; label: string; stack: unknown[]; gridOn: boolean; simple: boolean; sheet: Cell | null; view: boolean; confirm: boolean; note: string | null; sel: Cell | null; moving: Spot | null; pick: PlaceList | null; ask: number | null; talking: boolean; line: string; tool: Tool | null; aim: LinkKind | null; link: "stairs" | "door" | "gate" | null; art: string | null; ghost: Cell | null; obj: number | null; objMoving: number | null };
+const blank = (id: string, project: string): Sess => ({ id, project, draft: null, path: null, stagePath: null, painting: null, label: "", stack: [], gridOn: true, simple: false, sheet: null, view: false, confirm: false, note: null, sel: null, moving: null, pick: null, ask: null, talking: false, line: "", link: null, tool: null, aim: null, art: null, ghost: null, obj: null, objMoving: null });
 let sess: Sess = blank("", ""), skeleton: Obj | null = null;
 export function bindStage(id: string, project: string): void { if (sess.id !== id || sess.project !== project) sess = blank(id, project); }
 export const dropUndo = (): void => { sess.stack = []; };
@@ -105,17 +109,108 @@ function linkable(got: Got, placed: readonly Mark[], cell: Cell): boolean {
   const typed = link !== null && (link["type"] === "stairs" || link["type"] === "door" || link["type"] === "gate");
   return !typed && !placed.some((item) => same(item, cell)) && !closedType(got.slice, tileId(got.map, cell.c, cell.r));
 }
+/** Law 12: a new placement does not block until its sheet says so (the format's own default, project-format §6.4). */
+const PLACE_BLOCKS = false;
+/** Law 12: one nudge-pad tap moves one art px (F4b2 card item 4). */
+const NUDGE: Readonly<Record<string, readonly [number, number]>> = { l: [-1, 0], r: [1, 0], u: [0, -1], d: [0, 1] };
+const CANT = "Can't stand here";
+/** Law 12 (QA F4a item 18): More's Resize row shows no size when the map has none. */
+const SIZE_UNKNOWN = "";
+/** Law 12: with no art picked there is no name, and footprintFor gives the 1 x 1 user-art default. */
+const NO_NAME = "";
+function tileOf(got: Got): TileSize {
+  const root = got.parsed["project.json"], project = isObj(root) && isObj(root["project"]) ? root["project"] : {};
+  return nudgeTile(got.map, project["settings"]);
+}
+/** Object art (F4b2 item 1): the project's sprite pictures with no clips that no unit wears. */
+function objectArt(got: Got): Chip[] {
+  const root = got.parsed["project.json"], project = isObj(root) && isObj(root["project"]) ? root["project"] : {}, worn = new Set<unknown>();
+  for (const [path, doc] of Object.entries(got.parsed)) {
+    if (path.startsWith("units/") && isObj(doc)) {
+      worn.add(doc["sprite"]);
+    }
+  }
+  return Object.entries(isObj(project["assets"]) ? project["assets"] : {}).flatMap(([id, meta]) => (isObj(meta) && meta["kind"] === "sprite" && meta["clips"] === undefined && !worn.has(id) ? [{ id, label: typeof meta["name"] === "string" ? meta["name"] : id, tone: "other", pic: artPicture(got.parsed, got.map, id) }] : []));
+}
+/** A blocking object may not stand on a closed tile, a unit or a link (the maker's own check; the grid rule is objectFits). */
+const busyAt = (got: Got, placed: readonly Mark[]) => (cell: Cell): boolean => closedType(got.slice, tileId(got.map, cell.c, cell.r)) || placed.some((item) => same(item, cell)) || linkOn(got.stage, cell.c, cell.r) !== null;
+const openRow = (got: Got): Placed | null => placedRows(got.map, tileOf(got)).find((row) => row.index === sess.obj) ?? null;
+function ghostOf(got: Got): { readonly at: Cell; readonly w: number; readonly h: number; readonly blocks: boolean; readonly skip: number | null } | null {
+  const moving = sess.objMoving === null ? null : placedRows(got.map, tileOf(got)).find((row) => row.index === sess.objMoving) ?? null, fp = moving === null ? footprintFor(sess.art ?? NO_NAME) : moving.seat.footprint ?? ONE_CELL;
+  return sess.ghost === null || (moving === null && sess.art === null) ? null : { at: sess.ghost, w: fp.w, h: fp.h, blocks: moving === null ? PLACE_BLOCKS : moving.seat.blocks, skip: moving === null ? null : moving.index };
+}
+function objectsHtml(got: Got, others: boolean): string {
+  const row = sess.obj === null ? null : openRow(got), art = objectArt(got);
+  if (row !== null) {
+    return placedSheet(art.find((chip) => chip.id === row.assetId)?.label ?? row.assetId, row.seat.blocks, row.nudge, seg("Blocks the way", row.seat.blocks, "s:obj-blocks"));
+  }
+  return objectsSheet(sess.aim, others, art, sess.art, "");
+}
+async function commitMap(io: Io, host: Host, map: Obj, prior: Obj): Promise<StageOut> {
+  if (sess.path === null) {
+    return { ...host, banner: "Can't open this map", leave: false, test: false };
+  }
+  const prev = sess.stack;
+  sess.stack = push(prev, { map: structuredClone(prior) });
+  const out = await saveDocs(io, host, { [sess.path]: map });
+  if (out.banner !== null) {
+    sess.stack = prev;
+  }
+  return out;
+}
+async function objectTap(got: Got, placed: readonly Mark[], cell: Cell, host: Host, io: Io): Promise<StageOut> {
+  sess.sel = cell;
+  if (sess.ghost !== null && same(sess.ghost, cell) && (sess.art !== null || sess.objMoving !== null)) {
+    return kept(host);
+  }
+  sess.ghost = cell;
+  const ghost = ghostOf(got);
+  if (sess.objMoving === null || ghost === null || ghost.skip === null) {
+    sess.obj = sess.art === null ? placedAt(placedRows(got.map, tileOf(got)), cell)?.index ?? null : null;
+    return kept(host);
+  }
+  if (!objectFits(got.map, cell, ghost, ghost.blocks, ghost.skip, busyAt(got, placed))) {
+    sess.note = CANT;
+    return kept(host);
+  }
+  sess.objMoving = null;
+  sess.ghost = null;
+  sess.note = null;
+  return commitMap(io, host, moveObject(got.map, ghost.skip, cell), got.map);
+}
+type Ghost = { readonly cls: string; readonly cells: ReadonlySet<string> };
+/** UX Option A (17 Dec): the bar's ghost line for the picked art. A move shows it only on a spot that can't take the object. */
+function ghostBar(got: Got, placed: readonly Mark[]): string {
+  const ghost = ghostOf(got);
+  if (ghost === null) {
+    return "";
+  }
+  const fits = objectFits(got.map, ghost.at, ghost, ghost.blocks, ghost.skip, busyAt(got, placed));
+  return sess.objMoving !== null && fits ? "" : ghostLine(fits, sess.objMoving === null);
+}
+function ghostCells(got: Got, placed: readonly Mark[]): Ghost {
+  const ghost = ghostOf(got), cells = new Set<string>();
+  if (ghost === null) {
+    return { cls: "", cells };
+  }
+  const fits = objectFits(got.map, ghost.at, ghost, ghost.blocks, ghost.skip, busyAt(got, placed)), cols = Number(got.map["cols"]) || 0, rows = Number(got.map["rows"]) || 0;
+  for (let dc = 0; dc < Math.min(ghost.w, cols); dc += 1) {
+    for (let dr = 0; dr < Math.min(ghost.h, rows); dr += 1) cells.add(`${ghost.at.c + dc},${ghost.at.r - dr}`);
+  }
+  return { cls: fits ? "ok" : "bad", cells };
+}
 function toolHtml(got: Got, host: Host, others: boolean): string {
   if (sess.tool === "paint") {
     const chips = sheetRows(got.slice, false).map((row) => ({ id: row.id, label: row.label, tone: tone(row.id), pic: chipPicture(got.parsed, got.map, row.id) }));
     return paintSheet(chips, sess.painting, sess.label);
   }
-  if (sess.tool === "objects") return objectsSheet(sess.aim, others);
+  if (sess.tool === "objects") return objectsHtml(got, others);
   if (sess.tool !== "more") return "";
-  return moreSheet({ gridOn: sess.gridOn, simple: sess.simple, size: `${String(got.map["cols"])}×${String(got.map["rows"])}`, readOnly: host.readOnly });
+  const cols = got.map["cols"], rows = got.map["rows"], size = typeof cols === "number" && typeof rows === "number" ? `${cols}×${rows}` : SIZE_UNKNOWN;
+  return moreSheet({ gridOn: sess.gridOn, simple: sess.simple, size, readOnly: host.readOnly });
 }
 function tone(id: string): string { return id === "floor" || id === "water" ? id : id === "wall-block" ? "wall" : "other"; }
-function cellsHtml(map: Obj, slice: Obj, stage: Obj, placed: readonly Mark[], sel: Cell | null, files: ProjectFiles): string {
+function cellsHtml(map: Obj, slice: Obj, stage: Obj, placed: readonly Mark[], sel: Cell | null, files: ProjectFiles, objs: readonly Placed[], ghost: Ghost): string {
   const cols = typeof map["cols"] === "number" ? map["cols"] : 0, rows = typeof map["rows"] === "number" ? map["rows"] : 0;
   let html = `<div class="grid${sess.gridOn ? "" : " off"}" style="grid-template-columns:repeat(${cols},48px)">`;
   for (let r = 0; r < rows; r += 1) for (let c = 0; c < cols; c += 1) {
@@ -123,8 +218,10 @@ function cellsHtml(map: Obj, slice: Obj, stage: Obj, placed: readonly Mark[], se
     const hit = list(stage["links"]).find((link) => isObj(link) && isObj(link["at"]) && link["at"]["c"] === c && link["at"]["r"] === r), word = isObj(hit) && hit["type"] === "stairs" ? "Stairs" : isObj(hit) && hit["type"] === "door" ? "Door" : isObj(hit) && hit["type"] === "gate" ? "Gate" : "", glyph = word === "Stairs" ? "S↗" : word === "Door" ? "D↗" : word === "Gate" ? "G↗" : "", text = glyph !== "" && mark === null ? glyph : mark !== null || label.length > 5 ? label.slice(0, 1) : label, on = sel !== null && sel.c === c && sel.r === r ? " on" : "";
     const who = mark === null ? "" : `<span class="who">${esc(mark.letter)}</span><span class="pill">${esc(mark.pill)}</span>`;
     const star = mark !== null && mark.n >= 1 ? `<span class="star">✦${mark.n}</span>` : "";
-    const pics = sess.simple ? "" : cellPictures(files, map, c, r, mark === null ? null : mark.id), bare = pics !== "" && glyph === "" ? " pic-on" : "";
-    html += `<button type="button" class="cell t-${tone(id)}${on}${bare}" data-act="s:cell:${c},${r}" data-tile="${esc(id)}" aria-label="${esc(label)}${mark === null ? "" : `, ${mark.name}, ${mark.pill}`}${word === "" ? "" : `, ${word}`}">${pics}<span>${esc(text)}</span>${who}${star}</button>`;
+    const sit = objs.find((row) => row.seat.at.c === c && row.seat.at.r === r), art = sit === undefined || sess.simple ? "" : objectPicture(files, map, sit.assetId, (sit.seat.footprint ?? ONE_CELL).w, sit.nudge);
+    const pics = sess.simple ? "" : cellPictures(files, map, c, r, mark === null ? null : mark.id) + art, bare = pics !== "" && glyph === "" ? " pic-on" : "";
+    const marked = `${placedAt(objs, { c, r }) === null ? "" : " data-obj"}${ghost.cells.has(`${c},${r}`) ? ` data-ghost="${ghost.cls}"` : ""}`;
+    html += `<button type="button" class="cell t-${tone(id)}${on}${bare}" data-act="s:cell:${c},${r}" data-tile="${esc(id)}" aria-label="${esc(label)}${mark === null ? "" : `, ${mark.name}, ${mark.pill}`}${word === "" ? "" : `, ${word}`}"${marked}>${pics}<span>${esc(text)}</span>${who}${star}</button>`;
   }
   return `${html}</div>`;
 }
@@ -180,7 +277,8 @@ export function stageScreen(stageId: string, host: Host): string {
   const confirm = !host.readOnly && sess.confirm ? `<div class="scrim"><div class="sheet" role="dialog"><h2>Start new</h2><p>Every tile goes back to Floor, and every NPC and enemy is removed. Your team's start tiles stay. You can Undo this.</p><button type="button" class="btn danger" data-act="s:fresh-go">Start new</button><button type="button" class="btn ghost" data-act="s:close">Cancel</button></div></div>` : "";
   const noted = sess.note === null ? "" : `<p class="sub">${esc(sess.note)}</p>`;
   const painting = sess.painting === null ? "" : `<div class="chip" role="status"><span>Painting ${esc(sess.label)} · Tap more tiles</span><button type="button" class="btn ghost" data-act="s:done">Done</button></div>`;
-  const chip = `${sess.tool === "paint" ? "" : painting}${sess.moving === null ? "" : moveChip(sess.moving.name)}${noted}`;
+  const ghost = sess.tool === "objects" && sess.obj === null ? ghostBar(got, placed) : "";
+  const chip = `${sess.tool === "paint" ? "" : painting}${sess.moving === null ? "" : moveChip(sess.moving.name)}${sess.objMoving === null ? "" : moveChip("object")}${ghost}${noted}`;
   const dock = chip === "" ? "" : `<div class="dock">${chip}</div>`;
   const info = infoText(got.stage, chosen(got.parsed, got.stage).length).map((line) => `<p class="sub">${esc(line)}</p>`).join("");
   const who = sess.ask === null ? "" : askName(got.parsed, got.stage, sess.ask);
@@ -189,9 +287,15 @@ export function stageScreen(stageId: string, host: Host): string {
   const goes = sess.link === null ? "" : goesSheet(LINK_LABEL[sess.link], names.filter((row) => row.id !== stageId));
   const over = `${sheet}${goes}${pick}${ask}${view}${confirm}${rulesSheet(host.files, stageId, host.readOnly)}`;
   const undo = host.readOnly || over !== "" || sess.tool !== null || !canUndo(sess.stack) ? "" : `<div class="float"><button type="button" class="undo-chip" data-act="s:undo"><span>${icon("undo")}Undo</span></button></div>`;
-  return `${bar}<div class="body stage">${banner}${info}${note}${cellsHtml(got.map, got.slice, got.stage, placed, sess.sel, got.parsed)}</div>${undo}${dock}${toolHtml(got, host, names.some((row) => row.id !== stageId))}${toolBar(rulesOpen() ? "rules" : sess.tool, host.readOnly)}${over}`;
+  return `${bar}<div class="body stage">${banner}${info}${note}${cellsHtml(got.map, got.slice, got.stage, placed, sess.sel, got.parsed, placedRows(got.map, tileOf(got)), ghostCells(got, placed))}</div>${undo}${dock}${toolHtml(got, host, names.some((row) => row.id !== stageId))}${toolBar(rulesOpen() ? "rules" : sess.tool, host.readOnly)}${over}`;
 }
 function kept(host: Host): StageOut { return { ...host, leave: false, test: false }; }
+function dropObject(): void {
+  sess.art = null;
+  sess.ghost = null;
+  sess.obj = null;
+  sess.objMoving = null;
+}
 async function pickTool(next: Tool | null, stageId: string, host: Host, io: Io): Promise<StageOut> {
   if (next === null) return kept(host);
   if (host.readOnly && (next === "paint" || next === "objects")) return kept(host);
@@ -199,13 +303,15 @@ async function pickTool(next: Tool | null, stageId: string, host: Host, io: Io):
   sess.aim = null;
   sess.sheet = null;
   sess.note = null;
+  dropObject();
   const out = sess.painting === null ? kept(host) : await stageClick("s:done", stageId, host, io);
   return next === "rules" ? { ...out, then: ["r:open"] } : out;
 }
 function moreRow(name: string, stageId: string, host: Host): StageOut {
   sess.tool = null;
   const got = bundle(host.files, stageId);
-  const mapId = "error" in got ? "" : String(got.stage["mapRef"]);
+  const mapId = "error" in got || typeof got.stage["mapRef"] !== "string" ? "" : got.stage["mapRef"];
+  if (name === "resize" && mapId === "") return { ...kept(host), banner: "Can't open this map" };
   const rows: Record<string, readonly string[]> = { art: ["b:open"], view: ["s:view"], fresh: ["s:fresh"], resize: [`r:menu:map:${mapId}`, "r:resize"], rename: [`r:menu:stage:${stageId}`, "r:rename"] };
   const then = rows[name];
   return then === undefined ? kept(host) : { ...kept(host), then };
@@ -241,6 +347,7 @@ export async function stageClick(act: string, stageId: string, host: Host, io: I
   if (act === "s:fresh") { sess.confirm = true; sess.sheet = null; sess.view = false; return kept(host); }
   if (act === "s:undo") {
     const item = pop(sess.stack); if (item === null) return kept(host);
+    dropObject();
     sess.stack = item.rest; sess.painting = null; sess.label = ""; sess.sheet = null; sess.confirm = false; sess.note = null; sess.moving = null; sess.pick = null; sess.ask = null; sess.talking = false; sess.link = null;
     const snap = item.snap;
     if (isObj(snap) && typeof snap["cols"] === "number") {
@@ -288,6 +395,7 @@ export async function stageClick(act: string, stageId: string, host: Host, io: I
       sess.draft = retile(paintCells(map, [cell], sess.painting), got.parsed["project.json"]); sess.note = null; sess.sel = cell; sess.sheet = null;
       return { ...host, dirty: true, leave: false, test: false };
     }
+    if (sess.tool === "objects" && sess.aim === null) return objectTap(got, placed, cell, host, io);
     if (sess.tool !== null) return aimTool(got, placed, cell, host);
     sess.sheet = cell; sess.sel = cell; sess.view = false; sess.confirm = false; return kept(host);
   }
@@ -301,6 +409,55 @@ export async function stageClick(act: string, stageId: string, host: Host, io: I
   }
   if (act.startsWith("s:aim:") && sess.tool === "objects" && stageRows(host.files).some((row) => row.id !== stageId)) {
     sess.aim = aimOf(act.slice(6));
+    sess.note = null;
+    dropObject();
+    return kept(host);
+  }
+  if (act.startsWith("s:art:") && sess.tool === "objects" && objectArt(got).some((chip) => chip.id === act.slice(6))) {
+    dropObject();
+    sess.art = act.slice(6);
+    sess.aim = null;
+    sess.note = null;
+    return kept(host);
+  }
+  if (act === "s:put" && sess.art !== null && sess.ghost !== null) {
+    const fp = footprintFor(sess.art), at = sess.ghost;
+    if (io.bytes === undefined || !objectFits(got.map, at, fp, PLACE_BLOCKS, null, busyAt(got, placed))) return kept(host);
+    sess.ghost = null;
+    return commitMap(io, host, addObject(got.map, `obj_${ulid(Date.parse(io.now), io.bytes())}`, sess.art, at, fp, PLACE_BLOCKS), got.map);
+  }
+  const row = openRow(got);
+  if (act === "s:obj-blocks" && row !== null) {
+    if (!row.seat.blocks && !objectFits(got.map, row.seat.at, row.seat.footprint ?? ONE_CELL, true, row.index, busyAt(got, placed))) {
+      sess.note = CANT;
+      return kept(host);
+    }
+    return commitMap(io, host, setBlocks(got.map, row.index, !row.seat.blocks), got.map);
+  }
+  if (act.startsWith("s:nudge:") && row !== null) {
+    const step = Object.hasOwn(NUDGE, act.slice(8)) ? NUDGE[act.slice(8)] : undefined, next = step === undefined ? null : nudgeObject(got.map, row.index, step[0], step[1], tileOf(got));
+    return next === null ? kept(host) : commitMap(io, host, next, got.map);
+  }
+  if (act === "s:obj-move" && row !== null) {
+    sess.objMoving = row.index;
+    sess.obj = null;
+    sess.note = null;
+    return kept(host);
+  }
+  if (act === "s:obj-delete" && row !== null) {
+    sess.obj = null;
+    return commitMap(io, host, removeObject(got.map, row.index), got.map);
+  }
+  if (act === "s:obj-done") {
+    sess.obj = null;
+    return kept(host);
+  }
+  if (act === "s:move-cancel") {
+    sess.objMoving = null;
+    sess.ghost = null;
+  }
+  if (act === "s:ghost-cancel") {
+    sess.ghost = null;
     sess.note = null;
     return kept(host);
   }

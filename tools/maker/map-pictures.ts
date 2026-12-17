@@ -51,3 +51,16 @@ export function chipPicture(files: ProjectFiles, map: Obj, type: string): string
   const pic = Object.hasOwn(pics, id) ? pics[id] : undefined, asset = pic === undefined ? null : assetOf(meta, id, pic.w, pic.h, cellOf(files["project.json"], map)), n = tileFor(meta, type, 255);
   return asset === null || pic === undefined || n === null ? "" : frame(pic, asset.sheet, n, SWATCH / asset.sheet.fw, SWATCH / asset.sheet.fh, "sw");
 }
+/** An object art chip's swatch: the sprite's frame 0 fitted into 28 px. "" while its picture isn't loaded. */
+export function artPicture(files: ProjectFiles, map: Obj, id: string): string {
+  const bag = assetsOf(files["project.json"]), pic = Object.hasOwn(pics, id) ? pics[id] : undefined, asset = pic === undefined ? null : assetOf(Object.hasOwn(bag, id) ? bag[id] : undefined, id, pic.w, pic.h, cellOf(files["project.json"], map));
+  const k = asset === null ? 0 : SWATCH / Math.max(asset.sheet.fw, asset.sheet.fh);
+  return asset === null || pic === undefined ? "" : frame(pic, asset.sheet, 0, k, k, "sw");
+}
+/** A placed object's picture in its `at` cell (F4b2): frame 0, foot at the bottom-centre of the footprint's bottom row, moved by its nudge (art px, y down). */
+export function objectPicture(files: ProjectFiles, map: Obj, id: string, wide: number, nudge: { readonly x: number; readonly y: number }): string {
+  const cell = cellOf(files["project.json"], map), kx = CELL_CSS / cell.w, ky = CELL_CSS / cell.h, bag = assetsOf(files["project.json"]), pic = Object.hasOwn(pics, id) ? pics[id] : undefined;
+  const asset = pic === undefined ? null : assetOf(Object.hasOwn(bag, id) ? bag[id] : undefined, id, pic.w, pic.h, cell);
+  const art = asset === null || pic === undefined ? "" : frame(pic, asset.sheet, 0, kx, ky, "tall obj");
+  return art.replace(' style="', ` style="margin-left:${((wide - 1) * CELL_CSS) / 2 + nudge.x * kx}px;margin-bottom:${-nudge.y * ky}px;`);
+}

@@ -102,3 +102,4 @@ button.card.ability-add { flex-direction: column; align-items: flex-start; }
 .app:has(.tool-sheet) .toast:not(.above) { top: 16px; bottom: auto; }
 .cell.pic-on { background: none; } .cell.pic-on > span:not([class]) { display: none; }
 i.sw { image-rendering: pixelated; }
+.cell .tall.obj { z-index: 1; } .cell[data-obj] { box-shadow: inset 0 0 0 2px var(--accent-soft); } .cell[data-ghost="ok"] { box-shadow: inset 0 0 0 3px var(--accent); } .cell[data-ghost="bad"] { box-shadow: inset 0 0 0 3px var(--danger); } .pad { display: flex; gap: 8px; } .sub.bad { color: var(--danger); }
