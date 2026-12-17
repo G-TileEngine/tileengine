@@ -23,6 +23,8 @@ import { backingSize, buildDrawList, chunkedList, fitView, needsDraw, present, s
                            
                             
                                                        
+                                                                                                                                                                                                                                             
+                                                      
                                                                                                                                           
                                                                                                                     
                          
@@ -85,9 +87,9 @@ export function createDriver(o               )         {
     [vis, tf] = [v, t];
     Object.assign(pane.style, { visibility: v, transform: t });
   };
-  /** Alpha for the "on top" mask: the host's pixels, else one read of the loaded sheet, kept for at most imagesMax ids. */
+  /** Alpha for the "on top" mask: the host's pixels or alpha, else one read of the loaded sheet, kept for at most imagesMax ids. */
   const alphaOf = (id        )                     => {
-    const px = o.pixels?.(id), img = images.get(id)                                                                     , hit = alphas.get(id);
+    const px = o.pixels?.(id) ?? o.alpha?.(id), img = images.get(id)                                                                     , hit = alphas.get(id);
     if (px !== undefined || hit !== undefined || img?.width === undefined || img.height === undefined || art === null) return px ?? hit;
     const got = (alphas.size >= max ? alphas.clear() : undefined, art.frame(id, 0, img.width, img.height));
     return got === undefined ? got : (alphas.set(id, got), got);

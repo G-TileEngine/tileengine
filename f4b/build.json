@@ -1,5 +1,5 @@
 {
-  "commit": "faea7c6cdde67ea9c403a92633799368157da667",
+  "commit": "b8869892e8afe4951772a6493bc15bc1de4cdf4b",
   "node": "24.22.3",
   "entry": "index.html",
   "files": {
@@ -88,7 +88,7 @@
     "src/rules/turns/bot-ability-priority.js": "dfe93c940555e9e4cce7dd43fb56ae4e8c9be7923dbec8722dadbada170268ea",
     "src/runtime/canvas/canvas2d.js": "0865f267c90a09f22bdef6e04d9c3da52800e53cf9ad0fa60ae379d01777c66c",
     "src/runtime/canvas/sun-gl.js": "21f438e89761358a3daa015173ba75b959283e246e014a5e89f911992c0e0bc7",
-    "src/runtime/host/raf-driver.js": "c7b0f91d9aa52facbd2afad84c6237b666e3f0b666242ad2273f1d6df1d7de35",
+    "src/runtime/host/raf-driver.js": "437299374554de484ba0ada2dc228039046300efef85d407179335a11b9ddc9e",
     "src/runtime/input/gestures.js": "5a2083141e12a7d8ab99ef549578f151f0b336ac2f7919aa5c5cb7eed2d91ddd",
     "src/runtime/render/bakes.js": "17e25c2cf6bad0a70d987f4fef07f0fbfaaf59197b0f5d453e421653fb4c236e",
     "src/runtime/render/camera.js": "10c3912dd643a56bfab78856e19d0a675932c2e881ffe98f642c11fa3b97a2b6",
@@ -141,7 +141,7 @@
     "tools/play-stage/looks.js": "3c0d78ca0872898a031295e6d3c2cf2931414cf5a528ea61f4ef9dcfcb8f1075",
     "tools/play-stage/match.js": "9dfd5649e2fb85469d9451d72c876c6a5736a754c608e739e56ec2301cf0eb90",
     "tools/play-stage/objects.js": "06d60e3d91eaaa60de34482f159bce9aa2e84d72d0d9237872cd99b07189f689",
-    "tools/play-stage/page.js": "b2f5486072177fee997504b13b5c9653d9fc34fcf9c48e432e00b0fb7b4067bb",
+    "tools/play-stage/page.js": "57568ba287c19b2c406127cfad108a6dfec265135fa2e518faf4f794e201c76d",
     "tools/play-stage/picture.js": "8bfcafda7eae8f6549e256b69a6efde0bf5894085e8f63eff907f1e697341dd2",
     "tools/play-stage/project.js": "bc7618a038f5d6db255d50cefab6357b7c27355c026f52581b4ca470659aa0f8",
     "tools/play-stage/sides.js": "faec99e82f99a1810741c2cae337d7c820f9dc7d5854b4bde25a8b0b45cf1135",

@@ -1,5 +1,5 @@
 import { createDriver,                               } from "../../src/runtime/host/raf-driver.js";
-import { createLighting, fitView } from "../../src/runtime/render/index.js";
+import { createLighting, fitView,             } from "../../src/runtime/render/index.js";
 import { createSceneLink } from "../../src/runtime/scene/world-scene.js";
 import { inOrthogonalReach } from "../../src/rules/battle/range.js";
                                                                   
@@ -30,7 +30,7 @@ clip.style.background = CLEAR;
 Object.assign(pane.style, { position: "absolute", left: "0", top: "0", maxWidth: "none", transformOrigin: "0 0", imageRendering: "pixelated" });
 const match = createMatch(docs);
 const link = createSceneLink(sourceOf((id) => match.pixels(id))), lighting = createLighting(), pixels = picturesOf((id) => match.pixels(id), link);
-const sheets = new Map                         (), misses           = [];
+const sheets = new Map                         (), alphas = new Map                (), misses           = [];
                                                                                                                                                                                                        
 let painted                     = null, held                                                                                         = null;
 const cam          = createCam(1);
@@ -58,7 +58,7 @@ const hud = createHud({
   restart: () => { if (back !== undefined) end.go(); else location.reload(); }, closeTalk: () => match.closeTalk(), recentre: () => { const at = match.recentreTarget(); if (at === null) return; const b = band(), f = fitView(b.devW, b.devH, cam.s, match.cell.w, match.cell.h); centreOn(cam, at, f, 0, match.cell.w, 0, match.cell.h); clamp(cam, f, match.world.grid.cols, match.world.grid.rows, match.cell); },
 });
 const driver = createDriver({
-  env, canvas: canvas              , clock: match.world.clock, clear: CLEAR, load, pixels, sun: true, sunPane: pane, sunFloorS: () => floorS(canvas.width / (canvas.getBoundingClientRect().width || canvas.width), match.cell),
+  env, canvas: canvas              , clock: match.world.clock, clear: CLEAR, load, pixels, alpha: (id) => alphas.get(id), sun: true, sunPane: pane, sunFloorS: () => floorS(canvas.width / (canvas.getBoundingClientRect().width || canvas.width), match.cell),
   view: () => {
     if (!seated) seat();
     const box = band(), shown = fitView(box.devW, box.devH, cam.s, match.cell.w, match.cell.h);
@@ -68,7 +68,7 @@ const driver = createDriver({
     return { scene, lights: litPlan(lighting, match.looks, link.lit), shake: link.shake, x: cam.x, y: cam.y, s: cam.s };
   },
 });
-const keep = (id        , file        ) => (bmp        )       => {
+const keep = (id        , file        , read = false) => (bmp        )       => {
   const canvas = new OffscreenCanvas(bmp.width, bmp.height), g = canvas.getContext("2d");
   if (g === null) {
     throw new Error(file);
@@ -76,9 +76,15 @@ const keep = (id        , file        ) => (bmp        )       => {
   g.imageSmoothingEnabled = false;
   g.drawImage(bmp, 0, 0);
   sheets.set(id, canvas);
+  /** F4b0 (QA F1): a unit or object picture's pixels (the on-top mask's alpha), read once as it loads, on the CPU, so no frame reads a sheet back. One per such picture (as sheets), tiles and backdrops never. */
+  if (read) {
+    const cpu = new OffscreenCanvas(bmp.width, bmp.height).getContext("2d", { willReadFrequently: true });
+    cpu?.drawImage(bmp, 0, 0);
+    alphas.set(id, { w: bmp.width, h: bmp.height, data: (cpu ?? g).getImageData(0, 0, bmp.width, bmp.height).data });
+  }
 };
 const pics = picturesFor(docs.manifest, docs.map, docs.sprites ?? {});
-void Promise.all(pics.map((pic) => loadLayer({ assetId: pic.assetId, file: pic.file, depth: 1, repeat: "none" }, docs.art, (blob) => createImageBitmap(blob), keep(pic.assetId, pic.file), pic.tiles ? "Tile picture" : "Unit picture"))).then((rows) => {
+void Promise.all(pics.map((pic) => loadLayer({ assetId: pic.assetId, file: pic.file, depth: 1, repeat: "none" }, docs.art, (blob) => createImageBitmap(blob), keep(pic.assetId, pic.file, !pic.tiles), pic.tiles ? "Tile picture" : "Unit picture"))).then((rows) => {
   const shown = rows.flatMap((row, i) => (row.row === null ? [] : [{ assetId: pics[i]?.assetId ?? "", w: row.row.sheet.fw, h: row.row.sheet.fh }])), lines = [...rows.flatMap((row) => (row.miss === null ? [] : [row.miss])), ...match.pictures(shown).map((id) => `Picture ${id} can't be drawn: check its tile, frame and grid`)];
   misses.push(...lines);
   driver.stats.failed += lines.length;
