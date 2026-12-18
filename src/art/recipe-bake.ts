@@ -1,0 +1,135 @@
+import { BASES } from "./bases.ts";
+import { at, clamp, fbm, sphere, vnoise } from "./blocks.ts";
+import { PALETTE, ramp } from "./palette.ts";
+import { colourise, type Shadow, type Sprite, type Tile } from "./sprite.ts";
+import { RECIPE_DEFAULT_K, RECIPE_DEFAULT_OCTAVES, RECIPE_DEFAULT_SALT, RECIPE_DEFAULT_SEED, RECIPE_DEFAULT_TILE, RECIPE_MAX_WRITES, validateArtRecipe, type ArtRecipe, type ArtRecipeOp, type ArtRecipeParam, type ArtRecipeShade, type ArtRecipeWhen, type RecipeFail } from "./recipe-validate.ts";
+export type RecipeParamValues = Readonly<Record<string, string | number | boolean>>;
+export type RecipeWarning = { readonly code: "recipeParamInvalid"; readonly param: string; readonly reason: string };
+export type BakedRecipe = { readonly w: number; readonly h: number; readonly rgba: Uint8Array; readonly foot: readonly [number, number]; readonly k: number; readonly shadow: readonly Shadow[]; readonly warnings: readonly RecipeWarning[] };
+export type BakeResult = { readonly ok: true; readonly baked: BakedRecipe } | RecipeFail;
+const NO_PARAMS: Readonly<Record<string, ArtRecipeParam>> = {}, NO_SHADOW: readonly Shadow[] = [], ZERO_STEP = 0;
+function paramOk(s: ArtRecipeParam, v: unknown): boolean {
+  if (s.type === "ramp") return typeof v === "string" && Object.hasOwn(PALETTE.ramps, v);
+  if (s.type === "bool") return typeof v === "boolean";
+  return typeof v === "number" && Number.isInteger(v) && (s.min === undefined || v >= s.min) && (s.max === undefined || v <= s.max);
+}
+export function resolveParams(recipe: ArtRecipe, raw?: RecipeParamValues): { readonly resolved: Record<string, string | number | boolean>; readonly warnings: RecipeWarning[] } {
+  const schema = recipe.params === undefined ? NO_PARAMS : recipe.params;
+  const resolved: Record<string, string | number | boolean> = {}, warnings: RecipeWarning[] = [];
+  for (const k of raw === undefined ? [] : Object.keys(raw)) {
+    if (Object.hasOwn(schema, k)) continue;
+    warnings.push({ code: "recipeParamInvalid", param: k, reason: "unknown param" });
+  }
+  for (const k of Object.keys(schema).sort()) {
+    const def = schema[k], got = raw === undefined ? undefined : raw[k];
+    if (def === undefined) continue;
+    if (got !== undefined && !paramOk(def, got)) {
+      warnings.push({ code: "recipeParamInvalid", param: k, reason: "param value invalid" });
+    }
+    resolved[k] = got !== undefined && paramOk(def, got) ? got : def.default;
+  }
+  return { resolved, warnings };
+}
+export const canonicalParams = (recipe: ArtRecipe, raw?: RecipeParamValues): string => JSON.stringify(resolveParams(recipe, raw).resolved);
+const whenPasses = (w: ArtRecipeWhen | undefined, r: Readonly<Record<string, string | number | boolean>>): boolean => w === undefined || ((w.eq === undefined || r[w.param] === w.eq) && (w.gte === undefined || (typeof r[w.param] === "number" && (r[w.param] as number) >= w.gte)) && (w.lte === undefined || (typeof r[w.param] === "number" && (r[w.param] as number) <= w.lte)));
+function shadeCell(sh: ArtRecipeShade, mat: string, x: number, y: number, nx: number, ny: number, seed: number): readonly [number, number] {
+  const n = sh.noise === undefined ? 0 : ((sh.noise.kind === "vnoise" ? vnoise(x, y, sh.noise.scale, seed + (sh.noise.salt === undefined ? RECIPE_DEFAULT_SALT : sh.noise.salt)) : fbm(x, y, sh.noise.scale, seed + (sh.noise.salt === undefined ? RECIPE_DEFAULT_SALT : sh.noise.salt), sh.noise.octaves === undefined ? RECIPE_DEFAULT_OCTAVES : sh.noise.octaves)) - 0.5) * 2 * sh.noise.amp;
+  const top = ramp(mat).length - 1;
+  if (sh.kind === "flat") return "step" in sh ? (n === 0 ? [clamp(sh.step, 0, top), 0] : [-1, clamp(sh.step / Math.max(top, 1) + n, 0, 1)]) : [-1, clamp(sh.shade + n, 0, 1)];
+  if (sh.kind === "sphere") {
+    const rad = sh.r === undefined ? 1 : sh.r;
+    return [-1, clamp(sphere(clamp(sh.cx === undefined ? nx : (x - sh.cx) / rad, -1, 1), clamp(sh.cy === undefined ? ny : (y - sh.cy) / rad, -1, 1)) + n, 0, 1)];
+  }
+  return [clamp(Math.round(sh.base + (clamp(sphere(clamp(nx, -1, 1), clamp(ny, -1, 1)) + n, 0, 1) - 0.5) * 2 * sh.delta), 0, top), 0];
+}
+export function bakeRecipe(doc: unknown, params?: RecipeParamValues, seed = RECIPE_DEFAULT_SEED, tile: number = RECIPE_DEFAULT_TILE): BakeResult {
+  const checked = validateArtRecipe(doc);
+  if (!checked.ok) return checked;
+  const recipe = checked.recipe, { resolved, warnings } = resolveParams(recipe, params), w = recipe.size.w, h = recipe.size.h, n = w * h;
+  const mat: (string | null)[] = Array.from({ length: n }, () => null), step = Array.from({ length: n }, () => -1), sh = Array.from({ length: n }, () => 0), nolin = Array.from({ length: n }, () => false);
+  let writes = 0, foot: readonly [number, number] = recipe.foot === undefined ? [Math.floor(w / 2), h - 1] : recipe.foot;
+  let k = recipe.k === undefined ? RECIPE_DEFAULT_K : recipe.k, shadow: readonly Shadow[] = recipe.shadow === undefined ? NO_SHADOW : recipe.shadow;
+  const putPx = (x: number, y: number, m: string, st: number, s: number): boolean => {
+    if (x < 0 || y < 0 || x >= w || y >= h) return true;
+    writes += 1;
+    if (writes > RECIPE_MAX_WRITES) return false;
+    const i = y * w + x;
+    mat[i] = m;
+    step[i] = st;
+    sh[i] = s;
+    nolin[i] = false;
+    return true;
+  };
+  const applyOp = (op: ArtRecipeOp): boolean => {
+    if (!whenPasses(op.when, resolved)) return true;
+    if (op.op === "base") {
+      const make = BASES[op.id], baseTile: Tile = tile === 48 ? 48 : 32;
+      if (make === undefined) return false;
+      const made = make(baseTile), bs = made.sprite;
+      foot = recipe.foot === undefined ? bs.foot : foot;
+      k = recipe.k === undefined ? made.k : k;
+      shadow = recipe.shadow === undefined ? made.shadow : shadow;
+      for (let y = 0; y < bs.h; y++) {
+        for (let x = 0; x < bs.w; x++) {
+          const bi = y * bs.w + x, bm = at(bs.mat, bi);
+          if (bm !== null && !putPx(x, y, bm, at(bs.step, bi), at(bs.sh, bi))) return false;
+        }
+      }
+      return true;
+    }
+    if (op.op === "put") {
+      const st = op.step !== undefined ? op.step : op.shade !== undefined ? -1 : ZERO_STEP, sv = op.shade !== undefined ? op.shade : 0;
+      return op.points.every(([px, py]) => putPx(px, py, op.mat, st, sv));
+    }
+    if (op.op === "rect") {
+      const ry0 = Math.max(op.y, 0), ry1 = Math.min(op.y + op.h, h), rx0 = Math.max(op.x, 0), rx1 = Math.min(op.x + op.w, w);
+      for (let y = ry0; y < ry1; y++) {
+        for (let x = rx0; x < rx1; x++) {
+          const [st, sv] = shadeCell(op.shade, op.mat, x + 0.5, y + 0.5, ((x - op.x + 0.5) / op.w) * 2 - 1, ((y - op.y + 0.5) / op.h) * 2 - 1, seed);
+          if (!putPx(x, y, op.mat, st, sv)) return false;
+        }
+      }
+      return true;
+    }
+    if (op.op === "ellipse") {
+      const ey0 = Math.max(Math.floor(op.cy - op.ry), 0), ey1 = Math.min(Math.ceil(op.cy + op.ry), h - 1), ex0 = Math.max(Math.floor(op.cx - op.rx), 0), ex1 = Math.min(Math.ceil(op.cx + op.rx), w - 1);
+      for (let y = ey0; y <= ey1; y++) {
+        for (let x = ex0; x <= ex1; x++) {
+          const nx = (x + 0.5 - op.cx) / op.rx, ny = (y + 0.5 - op.cy) / op.ry;
+          if (nx * nx + ny * ny > 1) continue;
+          const [st, sv] = shadeCell(op.shade, op.mat, x + 0.5, y + 0.5, nx, ny, seed);
+          if (!putPx(x, y, op.mat, st, sv)) return false;
+        }
+      }
+      return true;
+    }
+    if (op.op === "stamp") {
+      const top = ramp(op.mat).length - 1, shift = op.shift === undefined ? 0 : op.shift;
+      for (let j = 0; j < op.rows.length; j++) {
+        const row = op.flip === true ? [...at(op.rows, j)].reverse() : [...at(op.rows, j)];
+        for (let i = 0; i < row.length; i++) {
+          const ch = at(row, i);
+          if (ch !== "." && ch !== " " && !putPx(op.x + i, op.y + j, op.mat, clamp(Number(ch) + shift, 0, top), 0)) return false;
+        }
+      }
+      return true;
+    }
+    const keepSet = op.keep === undefined ? null : new Set(op.keep);
+    for (let j = 0; j < op.rows.length; j++) {
+      const row = at(op.rows, j);
+      for (let i = 0; i < row.length; i++) {
+        const ch = row.charAt(i), px = op.x + i, py = op.y + j;
+        if (ch === "." || ch === " " || px < 0 || py < 0 || px >= w || py >= h) continue;
+        const cur = at(mat, py * w + px), entry = op.legend[ch];
+        if (entry === undefined || (keepSet !== null && (cur === null || !keepSet.has(cur)))) continue;
+        if (!putPx(px, py, entry.mat, entry.step, 0)) return false;
+      }
+    }
+    return true;
+  };
+  for (const op of recipe.ops) {
+    if (!applyOp(op)) return { ok: false, code: "recipeOverBudget", reason: "pixel writes exceeded 262144" };
+  }
+  const sprite: Sprite = { w, h, foot, mat, step, sh, nolin };
+  return { ok: true, baked: { w, h, rgba: colourise(sprite), foot, k, shadow, warnings } };
+}

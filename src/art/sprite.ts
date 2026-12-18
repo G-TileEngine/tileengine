@@ -15,6 +15,7 @@ export function newGrid(w: number, h: number, mat: string | null): Grid {
   return { w, h, mat: arr(w * h, mat), step: arr(w * h, 0) };
 }
 export function put(grid: Grid, x: number, y: number, mat: string | null, step: number): void {
+  if (x < 0 || y < 0 || x >= grid.w || y >= grid.h) return;
   const i = y * grid.w + x;
   grid.mat[i] = mat;
   grid.step[i] = step;
