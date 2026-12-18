@@ -42,15 +42,37 @@ export function recolour(src: Pixels, arg: string, ramps: Ramps | undefined): Pi
   for (let i = 0; i < data.length; i += 4) { if ((data[i + 3] ?? 0) === 0) continue; data[i] = c[0] ?? 255; data[i + 1] = c[1] ?? 255; data[i + 2] = c[2] ?? 255; }
   return { w: src.w, h: src.h, data };
 }
+/** Law 12: a look id always carries its tags, so a missing tag list reads as no tags. */
+const NO_TAGS = "";
 type Source = (sheetId: string, frame: number, fw: number, fh: number) => Pixels | undefined;
 export function lookPixels(id: string, source: Source, ramps: Ramps | undefined): Pixels | undefined {
   const m = /^(.*)~fx(\d+)~(\d+)x(\d+)~(.+)$/.exec(id); if (m === null) return undefined;
   const fw = Number(m[3]), fh = Number(m[4]), src = source(m[1] ?? "", Number(m[2]), fw, fh); if (src === undefined || src.w !== fw || src.h !== fh) return undefined;
-  let img = src; for (const tag of (m[5] ?? "").split("|")) { if (/^[rn]\d+$/.test(tag)) img = turned(img, tag); else if (tag.startsWith("hw:")) img = recolour(img, tag.slice(3), ramps); else if (tag.startsWith("ol#")) img = ring(img, tag.slice(2)); }
+  let img = src;
+  for (const tag of (m[5] ?? NO_TAGS).split("|")) {
+    if (/^[rn]\d+$/.test(tag)) {
+      img = turned(img, tag);
+    } else if (tag.startsWith("tn#")) {
+      img = recolour(img, tag.slice(2), ramps);
+    } else if (tag.startsWith("hw:")) {
+      img = recolour(img, tag.slice(3), ramps);
+    } else if (tag.startsWith("ol#")) {
+      img = ring(img, tag.slice(2));
+    }
+  }
   return img;
 }
-export const pieceLook = (fw: number, fh: number, outline: string | undefined, blend: string | undefined, angle: number | undefined, ramp: readonly string[] | null, lite: boolean, hw: string | null): string | undefined => {
-  const tags: string[] = []; const turn = turnTag(angle, lite); if (turn !== null) tags.push(turn); if (hw !== null) tags.push(`hw:${hw}`);
+/** Law 12 (step-f6b): a tinted stamp takes its ramp's middle stop, index (length - 1) >> 1, so every colour chip, fire included, differs from the plain yellow stamp. */
+export const middleStop = (ramp: readonly string[]): string | undefined => ramp[(ramp.length - 1) >> 1];
+export const pieceLook = (fw: number, fh: number, outline: string | undefined, blend: string | undefined, angle: number | undefined, ramp: readonly string[] | null, lite: boolean, hw: string | null, tint = false): string | undefined => {
+  const tags: string[] = []; const turn = turnTag(angle, lite); if (turn !== null) tags.push(turn);
+  const mid = tint && ramp !== null ? middleStop(ramp) : undefined;
+  if (mid !== undefined) {
+    tags.push(`tn${mid}`);
+  }
+  if (hw !== null) {
+    tags.push(`hw:${hw}`);
+  }
   if (blend !== "add" && (outline === "on" || (outline === "auto" && (fw > LOOK.outlineOverPx || fh > LOOK.outlineOverPx)))) tags.push(`ol${ramp?.[0] ?? "#000000"}`);
   return tags.length > 0 ? tags.join("|") : undefined;
 };

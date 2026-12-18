@@ -2,15 +2,13 @@ import { builtinFx } from "../../src/project/builtin-fx.ts";
 import { readEffect } from "../../src/project/read/index.ts";
 import type { HostCanvas } from "../../src/runtime/host/raf-driver.ts";
 import type { FxDocValues } from "../../src/runtime/render/fx-doc.ts";
-import palette from "../art-bake/palette.json" with { type: "json" };
-import { SWATCH } from "../device-page/bold-swatch.ts";
 import { HOUSE_DOC, LINE_SHOT_DOC } from "../play-stage/fx.ts";
-import { FLAME_RAMP, WATER_RAMP } from "../play-stage/looks.ts";
+import { CHIP_RAMPS } from "../play-stage/looks.ts";
 type Obj = Record<string, unknown>;
-/** Test's own ramps (`dress`, tools/play-stage/looks.ts): the preview draws with exactly these, so it shows what Test shows. */
-export const PLAY_RAMPS: Readonly<Record<string, readonly string[]>> = { water: [...WATER_RAMP], fire: [...FLAME_RAMP] };
-/** Law 12, the colour chips' swatches: Test's ramps where Test has one, else the CEO-approved btf-ashroad@3 effect ramps (16 Nov), else the ART2 pack palette's same-named terrain ramp. rock and bloom have none (no swatch). */
-export const SWATCHES: Readonly<Record<string, readonly string[]>> = { grass: palette.ramps.grass, dirt: palette.ramps.dirt, stone: palette.ramps.stone, ...SWATCH.styles["btf-ashroad@3"], ...PLAY_RAMPS };
+/** The colour chips' ramps (`CHIP_RAMPS`, tools/play-stage/looks.ts), the same table Test's `dress` passes, so the preview draws with exactly Test's ramps. */
+export const PLAY_RAMPS: Readonly<Record<string, readonly string[]>> = CHIP_RAMPS;
+/** Law 12, the colour chips' swatches: the shared chip ramps (CHIP_RAMPS). rock and bloom have none. */
+export const SWATCHES: Readonly<Record<string, readonly string[]>> = CHIP_RAMPS;
 /** Law 12 (style-spec §7 "Effect preview"): the box is 150 px (CSS), the strip is Effect Designer's 3 x 2 board, a still frame (reduced motion) is taken this far into the cast. */
 export const PREVIEW = { caption: "Sample cast · loops", tile: 16, stillMs: 240, token: "--stage-bg" } as const;
 /** The values Test plays for an ability's Effect answer (createPlayFx's table): a saved effect, a built-in, else the stock look (house attack, or Line Shot's own). */
