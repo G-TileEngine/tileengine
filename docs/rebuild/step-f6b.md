@@ -2,7 +2,7 @@
 
 The rebuild record for F6b (`step-f6b`), merged as PR #168. Picking one of the 8 colour chips on an effect page (grass, dirt, stone, water, fire, frost, holy, venom) recolours the effect's stamp to that chip's middle stop, in the Effects preview, in the ability's Effect row preview and in Test, through a new `tn#rrggbb` look tag on stamp pieces only, after the turn tag and before `hw:` and `ol#`. An effect with no colour chip draws exactly as before. Test and the preview share one table of the 8 chip ramps (`CHIP_RAMPS`), and the Effects colour row shows exactly those 8 chips in two rows of 4, hiding rock and bloom (Editor & UX Designer ruling, UX Option 1).
 
-**Outcome.** F6b r1 merged as PR #168 on 18 Dec 2026 at 04:28 London, merge `d7ab66b3`, after QA's review **PASS — OK TO OPEN PR & MERGE, no must-fix** and the CEO's typed merge OK. Green on the merge: 1391 pass / 0 fail, `tests/FLOOR` **1391**. One builder round, no rework. QA post-merge | Not yet included in this record. No gh-pages publish: `gh-pages` stays `081c9b94`.
+**Outcome.** F6b r1 merged as PR #168 on 18 Dec 2026 at 04:28 London, merge `d7ab66b3`, after QA's review **PASS — OK TO OPEN PR & MERGE, no must-fix** and the CEO's typed merge OK. Green on the merge: 1391 pass / 0 fail, `tests/FLOOR` **1391**. One builder round, no rework. QA's post-merge check **PASS, no findings** at `cb17d73f`: `docs/qa/step-f6b-postmerge-check.md`. No gh-pages publish: `gh-pages` stays `081c9b94`.
 
 Guide: `docs/maker/steps/step-f6b.md` (EA kit r1, 2026-12-18, sha256 `d0027b9e68dd76bb056d23a37405a21933d3ee68fdf26008ef0e7f7296b54c62`).
 
@@ -20,7 +20,7 @@ Times below are Europe/London (UTC+0).
 | QA review, F6b r1 | `docs/qa/step-f6b-r1-review.md` sha256 `89cf6c47fc2bad3bc858a10511892426adf5ed4d92cdd0d112f2a182943bc234`, **PASS — OK TO OPEN PR & MERGE, no must-fix**. QA reran everything from a fresh anonymous clone; the code diff is byte-equal to the approved guide diff. No phone rows for this step: no page is published, and the guide does not ask for them |
 | CEO merge OK | 18 Dec 04:25, "Ok to merge", typed by the CEO in QA's chat. Chief Of Staff verified it first-hand in QA's transcript |
 | Merge #168 (F6b r1) | `d7ab66b3cd619813efb31e24c8d7ff63b2a9fd71` (18 Dec 04:28:45), tree `ffd987688608f6dc067aa576828c74a562258979`. Parents `e3388381ae68f8e83270602ce2cb2aba52748b9e` and `11ce3921bef362af1b9831ae2dd3e32c7c591d3b`. `merge-pr.sh` with `--expect-tree ffd98768…` (the `git merge-tree` result, equal to the branch tip's tree because main had not moved); branch kept. `verify-merge` **PASS**, floor 1391: parent 2 is the picked tip, noreply, src/tests/tools diff equal, merge differs from the tip by nothing, tree matches, pins 5/5 unchanged, green 1391 / 0, smoke 0 failed |
-| QA post-merge | Not yet included in this record |
+| QA post-merge | `docs/qa/step-f6b-postmerge-check.md` sha256 `14890c2f9808798f39c5ab06e711f26a075a30a8eb958adf05bc72596caef6b7`, **PASS, no findings**, checked at `cb17d73f` |
 | Merge guard | `tools/art-bake/body.ts` blob `4977e22cad7ab3a146442c6eca93aadbef3cdef6`; `handoff/steps/tests/step-f3c-b2s/SHA256SUMS` sha256 `cb9e37b4c6e661a7b5315bb115b1d5afa32ca902c0484f888bd35b9df177f42f`; `src/types/core-types.ts` sha256 `897d51dbb6cd40565bde772bd3167da7a4fb9771f7b8edac201bcb358d2f552f` |
 | Tests | Main before F6b: 1385. F6b adds 6: **1391 pass / 0 fail**, `tests/FLOOR` **1391** |
 | Publish | No gh-pages publish. `gh-pages` stays `081c9b942bcf3b7dd4ef1d93f9298810ba0e9c6b`. Any phone page is a separate publish that needs the CEO's typed OK |
