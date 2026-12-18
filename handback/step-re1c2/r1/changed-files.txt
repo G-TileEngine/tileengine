@@ -1,0 +1,9 @@
+M	src/editor/project/test-gate.ts
+M	src/project/load/read-project.ts
+M	src/project/load/types.ts
+M	src/project/read/index.ts
+A	src/project/read/project-recipes.ts
+M	tests/FLOOR
+A	tests/project/re1c2-project-recipe.test.ts
+M	tools/export/game.ts
+M	tools/maker/export.ts

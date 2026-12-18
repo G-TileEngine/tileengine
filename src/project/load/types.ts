@@ -13,6 +13,7 @@ export type ProjectStore = {
   readonly manifest: ProjectManifest; readonly slice: CatalogueSlice;
   readonly maps: Readonly<Record<string, GameMap>>; readonly stages: Readonly<Record<string, Stage>>;
   readonly units: Readonly<Record<string, Unit>>; readonly setups: Readonly<Record<string, BehaviourSetup>>; readonly effects: Readonly<Record<string, BehaviourSetup>>;
+  readonly recipes: Readonly<Record<string, Doc>>;
   readonly unknownFiles: Readonly<Record<string, unknown>>;
 };
 export type ProjectLoad =
