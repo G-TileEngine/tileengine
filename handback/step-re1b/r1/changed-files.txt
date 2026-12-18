@@ -1,0 +1,7 @@
+M	src/art/index.ts
+A	src/art/recipe-bake.ts
+A	src/art/recipe-cache.ts
+A	src/art/recipe-validate.ts
+M	src/art/sprite.ts
+M	tests/FLOOR
+A	tests/art/re1b-recipe.test.ts
