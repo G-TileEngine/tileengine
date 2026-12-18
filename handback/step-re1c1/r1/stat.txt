@@ -1,0 +1,11 @@
+ src/art/index.ts                       |   2 +-
+ src/art/recipe-bake.ts                 |  10 ++-
+ src/art/recipe-cache.ts                |  15 ++--
+ src/art/recipe-validate.ts             |  73 +++++++++++------
+ src/project/read/index.ts              |   1 +
+ src/project/read/recipe.ts             | 141 +++++++++++++++++++++++++++++++++
+ tests/FLOOR                            |   2 +-
+ tests/art/re1b-recipe.test.ts          |   4 +-
+ tests/art/re1c1-cache.test.ts          |  85 ++++++++++++++++++++
+ tests/project/re1c1-recipe-doc.test.ts |  65 +++++++++++++++
+ 10 files changed, 361 insertions(+), 37 deletions(-)

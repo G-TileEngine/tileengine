@@ -2,7 +2,7 @@ import { BASES } from "./bases.ts";
 import { at, clamp, fbm, sphere, vnoise } from "./blocks.ts";
 import { PALETTE, ramp } from "./palette.ts";
 import { colourise, type Shadow, type Sprite, type Tile } from "./sprite.ts";
-import { RECIPE_DEFAULT_K, RECIPE_DEFAULT_OCTAVES, RECIPE_DEFAULT_SALT, RECIPE_DEFAULT_SEED, RECIPE_DEFAULT_TILE, RECIPE_MAX_WRITES, validateArtRecipe, type ArtRecipe, type ArtRecipeOp, type ArtRecipeParam, type ArtRecipeShade, type ArtRecipeWhen, type RecipeFail } from "./recipe-validate.ts";
+import { RECIPE_DEFAULT_K, RECIPE_DEFAULT_OCTAVES, RECIPE_DEFAULT_SALT, RECIPE_DEFAULT_SEED, RECIPE_MAX_WRITES, validateArtRecipe, type ArtRecipe, type ArtRecipeOp, type ArtRecipeParam, type ArtRecipeShade, type ArtRecipeWhen, type RecipeFail } from "./recipe-validate.ts";
 export type RecipeParamValues = Readonly<Record<string, string | number | boolean>>;
 export type RecipeWarning = { readonly code: "recipeParamInvalid"; readonly param: string; readonly reason: string };
 export type BakedRecipe = { readonly w: number; readonly h: number; readonly rgba: Uint8Array; readonly foot: readonly [number, number]; readonly k: number; readonly shadow: readonly Shadow[]; readonly warnings: readonly RecipeWarning[] };
@@ -42,9 +42,11 @@ function shadeCell(sh: ArtRecipeShade, mat: string, x: number, y: number, nx: nu
   }
   return [clamp(Math.round(sh.base + (clamp(sphere(clamp(nx, -1, 1), clamp(ny, -1, 1)) + n, 0, 1) - 0.5) * 2 * sh.delta), 0, top), 0];
 }
-export function bakeRecipe(doc: unknown, params?: RecipeParamValues, seed = RECIPE_DEFAULT_SEED, tile: number = RECIPE_DEFAULT_TILE): BakeResult {
+export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, seed: number | undefined, tile: number): BakeResult {
+  if (typeof tile !== "number" || !Number.isInteger(tile) || tile < 1) return { ok: false, code: "invalidValue", reason: "tile must be a positive integer" };
   const checked = validateArtRecipe(doc);
   if (!checked.ok) return checked;
+  seed = seed === undefined ? RECIPE_DEFAULT_SEED : seed;
   const recipe = checked.recipe, { resolved, warnings } = resolveParams(recipe, params), w = recipe.size.w, h = recipe.size.h, n = w * h;
   const mat: (string | null)[] = Array.from({ length: n }, () => null), step = Array.from({ length: n }, () => -1), sh = Array.from({ length: n }, () => 0), nolin = Array.from({ length: n }, () => false);
   let writes = 0, foot: readonly [number, number] = recipe.foot === undefined ? [Math.floor(w / 2), h - 1] : recipe.foot;
@@ -63,7 +65,7 @@ export function bakeRecipe(doc: unknown, params?: RecipeParamValues, seed = RECI
   const applyOp = (op: ArtRecipeOp): boolean => {
     if (!whenPasses(op.when, resolved)) return true;
     if (op.op === "base") {
-      const make = BASES[op.id], baseTile: Tile = tile === 48 ? 48 : 32;
+      const make = Object.hasOwn(BASES, op.id) ? BASES[op.id] : undefined, baseTile: Tile = tile === 48 ? 48 : 32;
       if (make === undefined) return false;
       const made = make(baseTile), bs = made.sprite;
       foot = recipe.foot === undefined ? bs.foot : foot;
@@ -120,7 +122,7 @@ export function bakeRecipe(doc: unknown, params?: RecipeParamValues, seed = RECI
       for (let i = 0; i < row.length; i++) {
         const ch = row.charAt(i), px = op.x + i, py = op.y + j;
         if (ch === "." || ch === " " || px < 0 || py < 0 || px >= w || py >= h) continue;
-        const cur = at(mat, py * w + px), entry = op.legend[ch];
+        const cur = at(mat, py * w + px), entry = Object.hasOwn(op.legend, ch) ? op.legend[ch] : undefined;
         if (entry === undefined || (keepSet !== null && (cur === null || !keepSet.has(cur)))) continue;
         if (!putPx(px, py, entry.mat, entry.step, 0)) return false;
       }
