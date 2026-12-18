@@ -1,6 +1,6 @@
 import { nudgeTile, readNudge } from "../read/placed.ts";
 import { readShadow } from "../read/shadow.ts";
-import { readManifest, readMap, readSetup, readStage, readUnit, type ReadResult } from "../read/index.ts";
+import { readManifest, readMap, readProjectRecipes, readSetup, readStage, readUnit, type ReadResult } from "../read/index.ts";
 import { mapEntryDrops, placementDrops } from "./drops.ts";
 import { budgetRows } from "./budgets.ts";
 import { migrateProject, versionRows } from "./migrate.ts";
@@ -112,7 +112,12 @@ export function readProject(files: ProjectFiles): ProjectLoad {
   let slice: Doc = {}, manifest: Doc = {};
   for (const path of Object.keys(docs)) {
     const doc = docs[path], slot = knownKind(path);
-    if (slot === null) { if (path.startsWith("effects/.deleted/")) continue; unknownFiles[path] = doc; rows.push(row("unknownFile", "warning", path)); continue; }
+    if (slot === null) {
+      if (path.startsWith("effects/.deleted/") || path.startsWith("recipes/")) continue;
+      unknownFiles[path] = doc;
+      rows.push(row("unknownFile", "warning", path));
+      continue;
+    }
     if (!isObj(doc)) { rows.push(row("invalidValue", "hard", path, "not an object")); continue; }
     const id = idOf(doc);
     if (slot === "tile-project") { manifest = doc; if ("index" in doc) rows.push(row("indexIgnored", "info", `${path}#/index`)); note(readManifest(doc), path, rows); }
@@ -134,9 +139,11 @@ export function readProject(files: ProjectFiles): ProjectLoad {
   const project = isObj(manifestDoc) && isObj(manifestDoc["project"]) ? manifestDoc["project"] : {};
   refs(isObj(manifestDoc) ? manifestDoc : {}, stageAt, maps, stages, units, setups, effects, rows);
   warns(slice, project, maps, setups, effects, rows);
-  rows.push(...placementDrops(stages, stageAt, maps, slice), ...mapEntryDrops(maps, mapAt));
+  const pr = readProjectRecipes(docs, isObj(manifestDoc) ? manifestDoc : {}, maps, stages, mapAt);
+  Object.assign(unknownFiles, pr.unknownFiles);
+  rows.push(...pr.rows, ...placementDrops(stages, stageAt, maps, slice), ...mapEntryDrops(maps, mapAt));
   const hard = rows.some((r) => r.severity === "hard");
-  const store: ProjectStore = { manifest, slice, maps, stages, units, setups, effects, unknownFiles };
+  const store: ProjectStore = { manifest, slice, maps, stages, units, setups, effects, recipes: pr.recipes, unknownFiles };
   rows.push(...budgetRows(store)); // budgetOver blocks only through testGate, never ok (E9)
   return { ok: !hard, readOnly: false, project: store, report: sort(rows) };
 }
