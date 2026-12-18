@@ -1,0 +1,10 @@
+ src/editor/project/test-gate.ts            |   4 +
+ src/project/load/read-project.ts           |  15 ++-
+ src/project/load/types.ts                  |   1 +
+ src/project/read/index.ts                  |   1 +
+ src/project/read/project-recipes.ts        | 153 +++++++++++++++++++++++++++++
+ tests/FLOOR                                |   2 +-
+ tests/project/re1c2-project-recipe.test.ts | 114 +++++++++++++++++++++
+ tools/export/game.ts                       |  16 ++-
+ tools/maker/export.ts                      |   3 +-
+ 9 files changed, 302 insertions(+), 7 deletions(-)
