@@ -59,7 +59,7 @@ Evidence (team share, not in the repo): maker-look art0 styles-code.
 ## 5. Port check (pass/fail for the bake port)
 - The JavaScript port of each recipe matches the Python checkpoint for the same seed and tile size: sprites pixel for pixel, and the graded village within 2 levels per channel with 0 px off by more than 2 (the rule the sprites export already passes).
 - If float noise makes a pixel-for-pixel sprite match impossible, the Engine Architect sets the tolerance in the ART1a guide and QA checks it.
-- The port stays in `tools/art-bake/` with its own `package.json`. No bake code or library reaches the root `package.json`, the engine or games.
+- The offline Node/CLI/PNG-I/O port stays in `tools/art-bake/` with its own `package.json`. A thin browser-safe bake core lives in `src/art/` (roadmap row RE, plan § (h) and § (j)); no Node, CLI or PNG-I/O bake code or dependency reaches the root `package.json`, the engine or games.
 
 ## 6. Readability at 390 px (pass/fail for ART2)
 - A 390 px phone shows the map at whole-number zoom with tiles at least 44 css px (the play-stage rule).
