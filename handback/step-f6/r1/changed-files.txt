@@ -1,0 +1,12 @@
+A	data/templates/demo.tileproj/effects/effect_01JDF5DEM00000000000000001.json
+M	data/templates/demo.tileproj/setups/setup_01JDAT00000000000000000005.json
+A	fixtures/demo.tileproj/effects/effect_01JDF5DEM00000000000000001.json
+M	fixtures/demo.tileproj/setups/setup_01JDAT00000000000000000005.json
+M	tests/FLOOR
+M	tests/editor/effects-10c.test.ts
+M	tests/editor/project-home.test.ts
+M	tests/project/budgets-11c1.test.ts
+M	tests/project/effects-slot.test.ts
+M	tests/rules/wired.test.ts
+M	tests/tools/f5-abilities-effects.test.ts
+A	tests/tools/f6-tap-path.test.ts

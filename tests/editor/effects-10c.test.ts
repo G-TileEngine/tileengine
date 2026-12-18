@@ -23,7 +23,7 @@ const play = (files: Record<string, Obj>) => { const load = readProject(files); 
 test("10c effect data: New mints effect_<ULID> with one stamp step and a free name; the list sorts by name then id with its users; Duplicate copies answers under a fresh effect_ id (rev 1, one duplicate op, copiedFrom, ' copy' name) and references stay on the original", () => {
   const made = newEffect(bagOf(), FX, AT, (p) => `${p}1`); assert.equal(SAVE.id.test(FX), true); assert.equal(doc(made, FX)["name"], "Effect 1"); assert.deepEqual(steps(doc(made, FX)), STAMP);
   const named = renameEffect(newEffect(made, FY, AT, (p) => `${p}1`), FY, "Alpha", AT), used = answer(named, FX), rows = effectRows(used);
-  assert.deepEqual(rows.map((r) => [r.name, r.id, r.used]), [["Alpha", FY, 0], ["Effect 1", FX, 1]]);
+  assert.deepEqual(rows.map((r) => [r.name, r.id, r.used]), [["Alpha", FY, 0], ["Archer spark", "effect_01JDF5DEM00000000000000001", 0], ["Effect 1", FX, 1]]);
   const copy = duplicateEffect(used, FX, COPY, AT); if (copy === null) throw new Error("dup"); const c = doc(copy, COPY), op = hist(c)[0];
   assert.equal(c["name"], "Effect 1 copy"); assert.equal(c["rev"], 1); assert.deepEqual(c["copiedFrom"], { setupId: FX, rev: doc(used, FX)["rev"], at: AT }); assert.deepEqual(steps(c), steps(doc(used, FX)));
   assert.equal(op?.["seq"], 1); assert.equal(op?.["kind"], "set"); assert.equal(op?.["note"], "duplicate"); assert.deepEqual(op?.["changes"], []); assert.equal(hist(c).length, 1);
@@ -44,7 +44,7 @@ test("10c delete: the doc moves to effects/.deleted/ (the reader skips it, no ro
   const load = readProject(gone); assert.equal(load.report.some((r) => r.code === "unknownRef" && r.detail === FX && r.severity === "warning"), true);
   const docs = play(gone); assert.equal(docs.fxOf?.[`${U.archer}|line-shot`], undefined); assert.equal(createPlayFx(docs.effects).ingest({ entries: () => [{ seq: 1, tick: 0, action: { id: "a1", kind: "ability" as const, actor: `${U.archer}#2`, target: null, durationMs: null, turns: null, effects: ["line-shot"] } }] }, 10, 200).length, 1);
   const none = deleteEffect(bag, FX, true), row = none[LINE]; const fx = isObj(row) && isObj(row["answers"]) ? row["answers"]["effect"] : undefined;
-  assert.equal(isObj(fx) && fx["source"] === "user" && fx["value"] === "none", true); assert.equal(effectRows(none).length, 0);
+  assert.equal(isObj(fx) && fx["source"] === "user" && fx["value"] === "none", true); assert.deepEqual(effectRows(none).map((r) => r.id), ["effect_01JDF5DEM00000000000000001"]);
   assert.equal(readProject(none).report.some((r) => r.code === "unknownRef" && r.detail === FX), false); assert.equal(play(none).fxOf?.[`${U.archer}|line-shot`], undefined);
 });
 test("10c effectNotRule (DSK): an effect id (new or legacy setup_) in project.rules, stage.rules, unit.setupIds or neutrals[].setupIds is a warning at the pointer brokenRef would use and ignored, and Test still opens; an id that resolves to nothing stays brokenRef hard", () => {
@@ -70,7 +70,7 @@ test("10c maker: the Effects section lists effects with use counts; New, a slide
   const store = memoryStore(); assert.equal((await commitWrites(store, prefix(pid), asWrites(text))).ok, true);
   const io = { store, id: pid, now: AT, bytes: () => new Uint8Array(16).fill(1) }, host = (files: Record<string, string>, rev: number) => ({ files, rev, readOnly: false, dirty: false });
   let hit = await effectsAct("e:new", host(text, 1), io); if (hit.banner !== null) throw new Error(hit.banner);
-  const rel = Object.keys(hit.files).find((p) => p.startsWith("effects/") && !p.slice("effects/".length).includes("/")); if (rel === undefined) throw new Error("new");
+  const rel = Object.keys(hit.files).find((p) => p.startsWith("effects/") && !p.slice("effects/".length).includes("/") && !(p in text)); if (rel === undefined) throw new Error("new");
   const made = JSON.parse(hit.files[rel] ?? "") as unknown; if (!isObj(made) || typeof made["id"] !== "string" || !SAVE.id.test(made["id"])) throw new Error("id"); const id = made["id"];
   const section = effectsSection(hit.files, false); assert.equal(section.includes("Effect 1") && section.includes("Not used yet"), true);
   hit = await effectsAct("e:set:shake:2", host(hit.files, hit.rev), io); if (hit.banner !== null) throw new Error(hit.banner);

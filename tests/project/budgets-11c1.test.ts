@@ -46,9 +46,9 @@ async function save(files: Record<string, Obj>): Promise<{ store: MakerStore; do
 }
 test("11c1 budgets: DSK E10 counts the stored start state: team min(loadout size, start tiles), enemy pool placements (weighted capped by spawns and, without repeats, entries; waves by the largest wave), every neutral; AI by the effective sides; distinct resolved effects (wave units too); map cols x rows", () => {
   const files = bag();
-  assert.equal(counts(files), "units:7 activeAi:2 effects:0 stageTiles:54:6x9");
+  assert.equal(counts(files), "units:7 activeAi:2 effects:1 stageTiles:54:6x9");
   stageOf(files)["sides"] = { loadout: "heroes", enemyPool: "heroes", neutrals: "wolves" };
-  assert.equal(counts(files), "units:7 activeAi:3 effects:0 stageTiles:54:6x9");
+  assert.equal(counts(files), "units:7 activeAi:3 effects:1 stageTiles:54:6x9");
   stageOf(files)["loadout"] = { size: 1, roster: [U.knight], required: [U.knight] };
   assert.equal(counts(files), "units:6 activeAi:3 effects:0 stageTiles:54:6x9");
   const pool = bag();
@@ -72,7 +72,7 @@ test("11c1 budgets: DSK E10 counts the stored start state: team min(loadout size
   assert.equal(counts(pool), "units:5 activeAi:5 effects:2 stageTiles:600:300x2");
 });
 test("11c1 budgets: budgetNear when warn <= used <= limit, budgetOver (hard) above and replacing near, at stages/<id>.json# with detail {budget, used, limit[, w, h]}; ok stays true", () => {
-  const files = kept((doc) => setBudgets(doc, { units: { warn: 7, limit: 7 }, activeAi: { warn: 1, limit: 1 }, effects: { warn: 1, limit: 12 }, stageTiles: { warn: 54, limit: 54 } }), [
+  const files = kept((doc) => setBudgets(doc, { units: { warn: 7, limit: 7 }, activeAi: { warn: 1, limit: 1 }, effects: { warn: 2, limit: 12 }, stageTiles: { warn: 54, limit: 54 } }), [
     `budgetNear|warning|${AT}|${JSON.stringify({ budget: "units", used: 7, limit: 7 })}`,
     `budgetNear|warning|${AT}|${JSON.stringify({ budget: "stageTiles", used: 54, limit: 54, w: 6, h: 9 })}`,
     `budgetOver|hard|${AT}|${JSON.stringify({ budget: "activeAi", used: 2, limit: 1 })}`,
@@ -121,10 +121,10 @@ test("11c1 maker: the Budgets row after the stages in UX's words: one summary li
   assert.equal(view().includes("Budgets: all good") && view().includes("btn ghost stage-row") && !view().includes('data-budget="'), true);
   budgetsTap(() => undefined);
   const open = view();
-  assert.equal(open.includes('aria-expanded="true"') && ["Units</span> <span>7 of 80</span>", "Active AI</span> <span>2 of 24</span>", "Effects</span> <span>0 of 12</span>", "Stage size</span> <span>54 of 65536</span>"].every((bit) => open.includes(bit)) && !open.includes("\u00b7") && (open.match(/<meter [^>]*aria-hidden="true"><\/meter>/g) ?? []).length === 4, true);
+  assert.equal(open.includes('aria-expanded="true"') && ["Units</span> <span>7 of 80</span>", "Active AI</span> <span>2 of 24</span>", "Effects</span> <span>1 of 12</span>", "Stage size</span> <span>54 of 65536</span>"].every((bit) => open.includes(bit)) && !open.includes("\u00b7") && (open.match(/<meter [^>]*aria-hidden="true"><\/meter>/g) ?? []).length === 4, true);
   assert.ok(open.indexOf('data-budget="units"') < open.indexOf('data-budget="activeAi"') && open.indexOf('data-budget="activeAi"') < open.indexOf('data-budget="effects"') && open.indexOf('data-budget="effects"') < open.indexOf('data-budget="stageTiles"'));
   setBudgets(files, { units: { warn: 7, limit: 9 }, activeAi: { warn: 1, limit: 1 }, effects: { warn: 8, limit: 12 }, stageTiles: { warn: 16384, limit: 65536 } });
-  assert.equal(view().includes("Budgets: 1 over the limit") && view().includes("7 of 9 \u00b7 near limit") && view().includes("2 of 1 \u00b7 over limit") && view().includes("0 of 12</span>") && (view().match(/<meter [^>]*aria-hidden="true"><\/meter>/g) ?? []).length === 4, true);
+  assert.equal(view().includes("Budgets: 1 over the limit") && view().includes("7 of 9 \u00b7 near limit") && view().includes("2 of 1 \u00b7 over limit") && view().includes("1 of 12</span>") && (view().match(/<meter [^>]*aria-hidden="true"><\/meter>/g) ?? []).length === 4, true);
   setBudgets(files, { units: { warn: 7, limit: 9 }, activeAi: { warn: 12, limit: 24 }, effects: { warn: 8, limit: 12 }, stageTiles: { warn: 16384, limit: 65536 } });
   assert.equal(view().includes("Budgets: 1 near the limit"), true);
   const clear = bag();

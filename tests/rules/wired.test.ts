@@ -19,13 +19,13 @@ test("wired list matches the play adapter", () => {
   const base = playDocsOf(project), setups = project.setups;
   for (const beh of behaviours) {
     if (!isObj(beh) || typeof beh["id"] !== "string" || !Object.hasOwn(WIRED, beh["id"]) || !Array.isArray(beh["knobs"])) continue;
-    const id = beh["id"], wired = new Set(WIRED[id] ?? []), owned = Object.entries(setups).filter(([, setup]) => setup["behaviourId"] === id);
+    const id = beh["id"], wired = new Set([...(WIRED[id] ?? []), ...(id === "basic-attack" || id === "line-shot" ? ["effect"] : [])]), owned = Object.entries(setups).filter(([, setup]) => setup["behaviourId"] === id);
     assert.equal(owned.length, 1, id); const hit = owned[0]; if (hit === undefined) continue; const [sid, setup] = hit;
     for (const knob of beh["knobs"]) {
       if (!isObj(knob) || typeof knob["id"] !== "string") continue;
       const key = knob["id"], answers = isObj(setup["answers"]) ? structuredClone(setup["answers"]) as Obj : {}, row = answers[key], cur = isObj(row) && Object.hasOwn(row, "value") ? row["value"] : knob["default"];
       const picked = knob["type"] === "picker" && Array.isArray(knob["options"]) ? knob["options"].map(opt).find((item) => item !== "" && item !== cur) : undefined;
-      const value = key === "reach_mode" ? "orth-only-1" : knob["type"] === "slider" ? (cur === knob["max"] ? knob["min"] : knob["max"]) : knob["type"] === "toggle" ? cur !== true : picked !== undefined ? picked : typeof cur === "string" ? `${cur} x` : "x";
+      const fxId = Object.keys(project.effects)[0] ?? "none", value = key === "effect" && (id === "basic-attack" || id === "line-shot") ? (cur === fxId ? "none" : fxId) : key === "reach_mode" ? "orth-only-1" : knob["type"] === "slider" ? (cur === knob["max"] ? knob["min"] : knob["max"]) : knob["type"] === "toggle" ? cur !== true : picked !== undefined ? picked : typeof cur === "string" ? `${cur} x` : "x";
       if (wired.has(key) && isObj(knob["active_when"]) && typeof knob["active_when"]["knob"] === "string") answers[knob["active_when"]["knob"]] = { source: "user", value: knob["active_when"]["eq"], rev: 1 };
       answers[key] = { source: "user", value, rev: 1 };
       const next = playDocsOf({ ...project, setups: { ...setups, [sid]: { ...setup, answers } } });

@@ -1,0 +1,13 @@
+ .../effects/effect_01JDF5DEM00000000000000001.json |  1 +
+ .../setups/setup_01JDAT00000000000000000005.json   |  5 +-
+ .../effects/effect_01JDF5DEM00000000000000001.json |  1 +
+ .../setups/setup_01JDAT00000000000000000005.json   |  5 +-
+ tests/FLOOR                                        |  2 +-
+ tests/editor/effects-10c.test.ts                   |  6 +-
+ tests/editor/project-home.test.ts                  |  2 +-
+ tests/project/budgets-11c1.test.ts                 | 10 +--
+ tests/project/effects-slot.test.ts                 |  4 +-
+ tests/rules/wired.test.ts                          |  4 +-
+ tests/tools/f5-abilities-effects.test.ts           |  4 +-
+ tests/tools/f6-tap-path.test.ts                    | 80 ++++++++++++++++++++++
+ 12 files changed, 105 insertions(+), 19 deletions(-)
