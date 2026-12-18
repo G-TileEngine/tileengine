@@ -1,0 +1,10 @@
+M	src/art/index.ts
+M	src/art/recipe-bake.ts
+M	src/art/recipe-cache.ts
+M	src/art/recipe-validate.ts
+M	src/project/read/index.ts
+A	src/project/read/recipe.ts
+M	tests/FLOOR
+M	tests/art/re1b-recipe.test.ts
+A	tests/art/re1c1-cache.test.ts
+A	tests/project/re1c1-recipe-doc.test.ts
