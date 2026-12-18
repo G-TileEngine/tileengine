@@ -1,0 +1,11 @@
+ src/runtime/render/fx-live.ts            |  2 +-
+ src/runtime/render/fx-look.ts            | 28 +++++++++--
+ tests/FLOOR                              |  2 +-
+ tests/runtime/scene/fx-particles.test.ts |  2 +-
+ tests/tools/f6b-colour-chips.test.ts     | 82 ++++++++++++++++++++++++++++++++
+ tools/maker/app.css                      |  5 ++
+ tools/maker/effects.ts                   | 10 +++-
+ tools/maker/fx-preview.ts                | 12 ++---
+ tools/maker/fx-strip.ts                  | 10 +++-
+ tools/play-stage/looks.ts                |  6 ++-
+ 10 files changed, 142 insertions(+), 17 deletions(-)

@@ -2,6 +2,8 @@ import type { Pixels } from "../../src/runtime/render/bakes.ts";
 import type { FxLit, Light, LightPlan, LightWorld } from "../../src/runtime/render/light.ts";
 import type { FrameSource } from "../../src/runtime/render/world-motion.ts";
 import type { SceneAsset } from "../../src/runtime/scene/world-scene.ts";
+import palette from "../art-bake/palette.json" with { type: "json" };
+import { SWATCH } from "../device-page/bold-swatch.ts";
 import { RECIPES, TEAM, TILE, type Looks } from "./load.ts";
 
 export const DEMO_LOOKS: Looks = { canopy: [[4, 1], [5, 1], [5, 2]], braziers: [[1, 2], [5, 6]] };
@@ -9,6 +11,8 @@ export const DEMO_LOOKS: Looks = { canopy: [[4, 1], [5, 1], [5, 2]], braziers: [
 export const WATER_RAMP = ["#1b3a5c", "#2a5d8a", "#4f8fc0", "#cfe8f5"] as const;
 export const FLAME_RAMP = ["#b8401c", "#e8762a", "#f6c04a"] as const;
 export const WASH = 0.5, LIGHT_RES = 4;
+/** Law 12 (step-f6b): the colour chips' ramps, one table for Test and the maker's effect preview: Test's own water and fire, the CEO-approved btf-ashroad@3 effect ramps (16 Nov) for frost, holy and venom, and the ART2 pack palette for grass, dirt and stone. rock and bloom have none. */
+export const CHIP_RAMPS: Readonly<Record<string, readonly string[]>> = { grass: palette.ramps.grass, dirt: palette.ramps.dirt, stone: palette.ramps.stone, water: [...WATER_RAMP], fire: [...FLAME_RAMP], frost: SWATCH.styles["btf-ashroad@3"].frost, holy: SWATCH.styles["btf-ashroad@3"].holy, venom: SWATCH.styles["btf-ashroad@3"].venom };
 export const animId = (id: string): string => `play:anim:${id}`;
 const hex = (s: string): number => Number.parseInt(s.slice(1), 16);
 const put = (data: Uint8ClampedArray, o: number, n: number): void => { data[o] = (n >>> 16) & 255; data[o + 1] = (n >>> 8) & 255; data[o + 2] = n & 255; data[o + 3] = 255; };
@@ -56,7 +60,7 @@ export function dress(grid: Grid, looks?: Looks, bare = false, cell: Size = BASE
     assets,
     layers: [{ tileset: "play:ground", aboveUnits: false, visible: true, tiles }, ...(canopy === undefined ? [] : [{ tileset: "play:canopy", aboveUnits: true, visible: true, tiles: canopy }])],
     objects: braziers.map(([c, r]) => ({ assetId: "play:brazier", at: { c, r } })),
-    style: { ramps: { water: [...WATER_RAMP], fire: [...FLAME_RAMP] } },
+    style: { ramps: CHIP_RAMPS },
     waterTiles: { "play:ground": [1] as const },
     light: { cols: grid.cols, rows: grid.rows, tileW: cell.w, tileH: cell.h, blocks },
     lights: braziers.map(([c, r]) => ({ x: (c + 0.5) * cell.w, y: (r + 0.5) * cell.h, radius: 3 * cell.w, colour: FLAME_RAMP[2] })),
