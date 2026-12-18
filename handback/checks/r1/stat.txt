@@ -1,0 +1,5 @@
+ tests/FLOOR                          |   2 +-
+ tests/tools/checks-box-paths.test.ts | 140 +++++++++++++++++++++++++++
+ tools/checks/box-paths.ts            | 181 +++++++++++++++++++++++++++++++++++
+ tools/checks/report.ts               |  27 ++++++
+ 4 files changed, 349 insertions(+), 1 deletion(-)

@@ -1,0 +1,4 @@
+M	tests/FLOOR
+A	tests/tools/checks-box-paths.test.ts
+A	tools/checks/box-paths.ts
+A	tools/checks/report.ts
