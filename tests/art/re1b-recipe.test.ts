@@ -54,7 +54,7 @@ test("RE1b interpreter: ops, when gate, keep mask, clipping, noise determinism/s
   assert.deepEqual(warned.baked.warnings.map((w) => [w.code, w.param]), [["recipeParamInvalid", "bogus"], ["recipeParamInvalid", "lvl"]]);
   assert.deepEqual(warned.baked.rgba, a.baked.rgba);
   const huge: ArtRecipe = { kind: "art-recipe", formatVersion: 1, id: "big", version: 1, name: "Big", size: { w: 256, h: 256 }, ops: Array.from({ length: 5 }, () => ({ op: "rect", x: 0, y: 0, w: 256, h: 256, mat: "stone", shade: { kind: "flat", step: 2 } })) };
-  const over = bakeRecipe(huge);
+  const over = bakeRecipe(huge, undefined, undefined, 32);
   assert.equal(over.ok ? "ok" : over.code, "recipeOverBudget");
 });
 test("RE1b moss-crate sample: bakes deterministically at tile 32 to pinned sha256 with crate shadow and foot", () => {
@@ -85,7 +85,7 @@ test("RE1b bounded LRU cache: canonicalParams, seed/tile keying, hit/miss, count
   assert.ok(byteCap.getOrBake("moss-crate@1", MOSS_CRATE, { moss: 1 }, 1, 32).ok);
   assert.deepEqual([byteCap.stats().entries, byteCap.stats().bytes], [1, 19 * 27 * 4]);
 });
-const HUGE_SCRIPT = 'import { bakeRecipe } from "./src/art/index.ts"; const head = { kind: "art-recipe", formatVersion: 1, id: "huge", version: 1, name: "Huge", size: { w: 19, h: 27 } }, shade = { kind: "flat", step: 1 }, out = {}, t0 = performance.now(); for (const [k, op] of Object.entries({ ellipse: { op: "ellipse", cx: 5, cy: 5, rx: 1e9, ry: 1e9, mat: "leaf", shade }, full: { op: "rect", x: 0, y: 0, w: 19, h: 27, mat: "leaf", shade }, rect: { op: "rect", x: 0, y: 3, w: 1e8, h: 2, mat: "leaf", shade }, row: { op: "rect", x: 0, y: 3, w: 19, h: 2, mat: "leaf", shade } })) { const a = bakeRecipe({ ...head, ops: [op] }), b = bakeRecipe({ ...head, ops: [op] }); out[k] = a.ok && b.ok ? Buffer.from(a.baked.rgba).toString("hex") + (Buffer.from(a.baked.rgba).equals(Buffer.from(b.baked.rgba)) ? "" : "!") : "fail"; } console.log(JSON.stringify({ ...out, ms: performance.now() - t0 }));';
+const HUGE_SCRIPT = 'import { bakeRecipe } from "./src/art/index.ts"; const head = { kind: "art-recipe", formatVersion: 1, id: "huge", version: 1, name: "Huge", size: { w: 19, h: 27 } }, shade = { kind: "flat", step: 1 }, out = {}, t0 = performance.now(); for (const [k, op] of Object.entries({ ellipse: { op: "ellipse", cx: 5, cy: 5, rx: 1e9, ry: 1e9, mat: "leaf", shade }, full: { op: "rect", x: 0, y: 0, w: 19, h: 27, mat: "leaf", shade }, rect: { op: "rect", x: 0, y: 3, w: 1e8, h: 2, mat: "leaf", shade }, row: { op: "rect", x: 0, y: 3, w: 19, h: 2, mat: "leaf", shade } })) { const a = bakeRecipe({ ...head, ops: [op] }, undefined, undefined, 32), b = bakeRecipe({ ...head, ops: [op] }, undefined, undefined, 32); out[k] = a.ok && b.ok ? Buffer.from(a.baked.rgba).toString("hex") + (Buffer.from(a.baked.rgba).equals(Buffer.from(b.baked.rgba)) ? "" : "!") : "fail"; } console.log(JSON.stringify({ ...out, ms: performance.now() - t0 }));';
 test("RE1b bounded work: an ellipse with rx=ry=1e9 and a rect 1e8 wide bake in well under a second, deterministically", () => {
   const run = spawnSync(process.execPath, ["--input-type=module", "-e", HUGE_SCRIPT], { encoding: "utf8", timeout: 5000, killSignal: "SIGKILL" });
   assert.equal(run.status, 0, "huge off-canvas ellipse and rect must finish (child killed or failed otherwise)");
