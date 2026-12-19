@@ -1,0 +1,12 @@
+M	src/art/index.ts
+M	src/art/recipe-bake.ts
+M	src/art/recipe-validate.ts
+M	src/editor/stage/objects.ts
+A	src/editor/stage/recipe-art.ts
+M	src/project/read/project-recipes.ts
+M	src/project/read/recipe.ts
+M	tests/FLOOR
+A	tests/art/re1d-recipe-fixes.test.ts
+A	tests/tools/re1d-editor-recipes.test.ts
+A	tools/maker/recipe-pictures.ts
+M	tools/maker/stage.ts

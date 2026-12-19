@@ -1,0 +1,13 @@
+ src/art/index.ts                        |  2 +-
+ src/art/recipe-bake.ts                  | 12 +++--
+ src/art/recipe-validate.ts              |  2 +-
+ src/editor/stage/objects.ts             | 30 +++++++++--
+ src/editor/stage/recipe-art.ts          | 93 +++++++++++++++++++++++++++++++++
+ src/project/read/project-recipes.ts     | 11 ++--
+ src/project/read/recipe.ts              |  4 +-
+ tests/FLOOR                             |  2 +-
+ tests/art/re1d-recipe-fixes.test.ts     | 64 +++++++++++++++++++++++
+ tests/tools/re1d-editor-recipes.test.ts | 79 ++++++++++++++++++++++++++++
+ tools/maker/recipe-pictures.ts          | 60 +++++++++++++++++++++
+ tools/maker/stage.ts                    | 26 ++++++---
+ 12 files changed, 359 insertions(+), 26 deletions(-)
