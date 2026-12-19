@@ -5,17 +5,33 @@ type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 const list = (v: unknown): readonly unknown[] => (Array.isArray(v) ? v : []);
 const side = (v: unknown): number => (typeof v === "number" && Number.isInteger(v) ? v : 0);
-/** A placed object the maker shows: its list index, asset, standing cells, and its drawn nudge (none when bad). */
-export type Placed = { readonly index: number; readonly assetId: string; readonly seat: Seat; readonly cells: readonly Sq[]; readonly nudge: { readonly x: number; readonly y: number } };
+/** A placed recipe reference on a map object. */
+export type PlacedRecipe = { readonly ref: string; readonly params?: Readonly<Record<string, string | number | boolean>>; readonly seed?: number };
+/** A placed object the maker shows: its list index, asset or recipe, standing cells, and its drawn nudge (none when bad). */
+export type Placed = { readonly index: number; readonly assetId: string | null; readonly recipe: PlacedRecipe | null; readonly seat: Seat; readonly cells: readonly Sq[]; readonly nudge: { readonly x: number; readonly y: number } };
 const NO_NUDGE = { x: 0, y: 0 } as const;
 const rowsOf = (map: Obj): unknown[] => [...list(map["objects"])];
-/** The map's standing objects (the grid's rule, standAll) that name an asset, in list order. */
+function recipeOf(row: Obj): PlacedRecipe | null {
+  const rec = row["recipe"];
+  if (!isObj(rec) || typeof rec["ref"] !== "string" || rec["ref"].length === 0) return null;
+  const out: { ref: string; params?: Readonly<Record<string, string | number | boolean>>; seed?: number } = { ref: rec["ref"] };
+  if (isObj(rec["params"])) {
+    out.params = rec["params"] as Readonly<Record<string, string | number | boolean>>;
+  }
+  if (typeof rec["seed"] === "number" && Number.isInteger(rec["seed"])) {
+    out.seed = rec["seed"];
+  }
+  return out;
+}
+/** The map's standing objects (the grid's rule, standAll) that name an asset or a recipe, in list order. */
 export function placedRows(map: Obj, tile: TileSize): Placed[] {
   const rows = rowsOf(map), seats = rows.map(seatOf), out: Placed[] = [];
   standAll(seats, side(map["cols"]), side(map["rows"])).forEach((stand, index) => {
     const row = rows[index], seat = seats[index];
-    if (stand.code === null && isObj(row) && typeof row["assetId"] === "string" && seat !== undefined) {
-      out.push({ index, assetId: row["assetId"], seat, cells: stand.cells, nudge: readNudge(row["nudge"], tile).nudge ?? NO_NUDGE });
+    if (stand.code !== null || !isObj(row) || seat === undefined) return;
+    const assetId = typeof row["assetId"] === "string" ? row["assetId"] : null, recipe = assetId === null ? recipeOf(row) : null;
+    if (assetId !== null || recipe !== null) {
+      out.push({ index, assetId, recipe, seat, cells: stand.cells, nudge: readNudge(row["nudge"], tile).nudge ?? NO_NUDGE });
     }
   });
   return out;
@@ -41,6 +57,10 @@ const edit = (map: Obj, index: number, change: (row: Obj) => Obj): Obj => withRo
 /** A new `objects[]` row at the end of the list: id, asset, `at` (the footprint's bottom-left cell), footprint and blocks. */
 export function addObject(map: Obj, id: string, assetId: string, at: Sq, fp: Footprint = ONE_CELL, blocks = false): Obj {
   return withRows(map, [...rowsOf(map), { id, assetId, at: { c: at.c, r: at.r }, footprint: { w: fp.w, h: fp.h }, blocks }]);
+}
+/** A new recipe `objects[]` row at the end of the list: id, `recipe: { ref }`, `at`, footprint and blocks. */
+export function addRecipeObject(map: Obj, id: string, ref: string, at: Sq, fp: Footprint = ONE_CELL, blocks = false): Obj {
+  return withRows(map, [...rowsOf(map), { id, recipe: { ref }, at: { c: at.c, r: at.r }, footprint: { w: fp.w, h: fp.h }, blocks }]);
 }
 export const moveObject = (map: Obj, index: number, at: Sq): Obj => edit(map, index, (row) => ({ ...row, at: { c: at.c, r: at.r } }));
 export const setBlocks = (map: Obj, index: number, on: boolean): Obj => edit(map, index, (row) => ({ ...row, blocks: on }));

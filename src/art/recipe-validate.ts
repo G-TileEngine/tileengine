@@ -102,7 +102,7 @@ function checkOp(o: unknown, i: number, paramKeys: ReadonlySet<string>): string 
   if (!isInt(o.x) || !isInt(o.y) || !Array.isArray(o.rows) || o.rows.length === 0 || !o.rows.every((r) => typeof r === "string") || !isRec(o.legend)) return `op[${i}] bad place`;
   if (o.keep !== undefined && (!Array.isArray(o.keep) || !o.keep.every((m) => rampLen(m) >= 0))) return `op[${i}] bad place keep`;
   for (const [k, v] of Object.entries(o.legend)) {
-    if (!isRec(v) || !onlyKeys(v, LEGEND_KEYS) || rampLen(v.mat) < 0 || !goodStep(v.mat as string, v.step)) return `op[${i}] bad legend "${k}"`;
+    if (k.length !== 1 || Object.hasOwn(Object.prototype, k) || !isRec(v) || !onlyKeys(v, LEGEND_KEYS) || rampLen(v.mat) < 0 || !goodStep(v.mat as string, v.step)) return `op[${i}] bad legend "${k}"`;
   }
   for (const r of o.rows as string[]) {
     for (const ch of r) {

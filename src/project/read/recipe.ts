@@ -96,8 +96,8 @@ function checkOp(o: unknown, i: number, paramKeys: ReadonlySet<string>): string 
   if (o["op"] === "stamp") return typeof o["mat"] === "string" && o["mat"].length > 0 && isInt(o["x"]) && isInt(o["y"]) && Array.isArray(o["rows"]) && o["rows"].length > 0 && o["rows"].every((r) => typeof r === "string") && (o["flip"] === undefined || typeof o["flip"] === "boolean") && (o["shift"] === undefined || isInt(o["shift"])) ? null : `op[${i}] bad stamp`;
   if (!isInt(o["x"]) || !isInt(o["y"]) || !Array.isArray(o["rows"]) || o["rows"].length === 0 || !o["rows"].every((r) => typeof r === "string") || !isObj(o["legend"])) return `op[${i}] bad place`;
   if (o["keep"] !== undefined && (!Array.isArray(o["keep"]) || !o["keep"].every((m) => typeof m === "string" && m.length > 0))) return `op[${i}] bad keep`;
-  for (const v of Object.values(o["legend"])) {
-    if (!isObj(v) || !onlyKeys(v, LEGEND_KEYS) || typeof v["mat"] !== "string" || v["mat"].length === 0 || !isInt(v["step"]) || v["step"] < 0) return `op[${i}] bad legend`;
+  for (const [k, v] of Object.entries(o["legend"])) {
+    if (k.length !== 1 || Object.hasOwn(Object.prototype, k) || !isObj(v) || !onlyKeys(v, LEGEND_KEYS) || typeof v["mat"] !== "string" || v["mat"].length === 0 || !isInt(v["step"]) || v["step"] < 0) return `op[${i}] bad legend`;
   }
   return null;
 }

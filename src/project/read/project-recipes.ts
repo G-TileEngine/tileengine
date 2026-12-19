@@ -79,9 +79,10 @@ export function readProjectRecipes(docs: ProjectFiles, manifest: Obj, maps: Read
       if (!isObj(obj)) continue;
       const hasAsset = typeof obj["assetId"] === "string" && obj["assetId"].length > 0;
       const badAsset = Object.hasOwn(obj, "assetId") && obj["assetId"] !== undefined && !hasAsset;
-      const hasRecipe = Object.hasOwn(obj, "recipe") && obj["recipe"] !== undefined;
-      if (badAsset || hasAsset === hasRecipe) {
-        rows.push(row("invalidValue", "hard", `${mp}#/objects/${i}`, hasAsset && hasRecipe ? "both assetId and recipe" : "needs assetId or recipe"));
+      const hasRecipe = Object.hasOwn(obj, "recipe") && obj["recipe"] !== undefined && obj["recipe"] !== null;
+      const nullRecipe = Object.hasOwn(obj, "recipe") && obj["recipe"] === null;
+      if (badAsset || nullRecipe || hasAsset === hasRecipe) {
+        rows.push(row("invalidValue", "hard", `${mp}#/objects/${i}`, nullRecipe ? "bad recipe object" : hasAsset && hasRecipe ? "both assetId and recipe" : "needs assetId or recipe"));
         continue;
       }
       if (!hasRecipe) continue;
@@ -109,7 +110,7 @@ export function readProjectRecipes(docs: ProjectFiles, manifest: Obj, maps: Read
         continue;
       }
       if (!seenRefs.has(ref)) {
-        rows.push(row("recipeRefMissing", "hard", `${base}/ref`, ref));
+        rows.push(row("recipeRefMissing", "hard", `${base}/ref`, JSON.stringify({ ref, objectId: typeof obj["id"] === "string" ? obj["id"] : "", mapId: mid })));
         continue;
       }
       const rdoc = recipes[ref];
@@ -121,7 +122,7 @@ export function readProjectRecipes(docs: ProjectFiles, manifest: Obj, maps: Read
       }
       const decls = isObj(rdoc["params"]) ? rdoc["params"] : {};
       for (const [k, v] of Object.entries(rawP)) {
-        const d = decls[k];
+        const d = Object.hasOwn(decls, k) ? decls[k] : undefined;
         if (!isObj(d)) {
           rows.push(row("recipeParamInvalid", "warning", `${base}/params/${k}`, "unknown param"));
           continue;

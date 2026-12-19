@@ -2,11 +2,12 @@ import { BASES } from "./bases.ts";
 import { at, clamp, fbm, sphere, vnoise } from "./blocks.ts";
 import { PALETTE, ramp } from "./palette.ts";
 import { colourise, type Shadow, type Sprite, type Tile } from "./sprite.ts";
-import { RECIPE_DEFAULT_K, RECIPE_DEFAULT_OCTAVES, RECIPE_DEFAULT_SALT, RECIPE_DEFAULT_SEED, RECIPE_MAX_WRITES, validateArtRecipe, type ArtRecipe, type ArtRecipeOp, type ArtRecipeParam, type ArtRecipeShade, type ArtRecipeWhen, type RecipeFail } from "./recipe-validate.ts";
+import { RECIPE_DEFAULT_K, RECIPE_DEFAULT_OCTAVES, RECIPE_DEFAULT_SALT, RECIPE_DEFAULT_SEED, RECIPE_MAX_DIM, RECIPE_MAX_WRITES, validateArtRecipe, type ArtRecipe, type ArtRecipeOp, type ArtRecipeParam, type ArtRecipeShade, type ArtRecipeWhen, type RecipeFail } from "./recipe-validate.ts";
 export type RecipeParamValues = Readonly<Record<string, string | number | boolean>>;
 export type RecipeWarning = { readonly code: "recipeParamInvalid"; readonly param: string; readonly reason: string };
 export type BakedRecipe = { readonly w: number; readonly h: number; readonly rgba: Uint8Array; readonly foot: readonly [number, number]; readonly k: number; readonly shadow: readonly Shadow[]; readonly warnings: readonly RecipeWarning[] };
 export type BakeResult = { readonly ok: true; readonly baked: BakedRecipe } | RecipeFail;
+export const RECIPE_BASE_TILE_32: Tile = 32, RECIPE_BASE_TILE_48: Tile = 48;
 const NO_PARAMS: Readonly<Record<string, ArtRecipeParam>> = {}, NO_SHADOW: readonly Shadow[] = [], ZERO_STEP = 0;
 function paramOk(s: ArtRecipeParam, v: unknown): boolean {
   if (s.type === "ramp") return typeof v === "string" && Object.hasOwn(PALETTE.ramps, v);
@@ -47,7 +48,10 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
   const checked = validateArtRecipe(doc);
   if (!checked.ok) return checked;
   seed = seed === undefined ? RECIPE_DEFAULT_SEED : seed;
-  const recipe = checked.recipe, { resolved, warnings } = resolveParams(recipe, params), w = recipe.size.w, h = recipe.size.h, n = w * h;
+  const recipe = checked.recipe, { resolved, warnings } = resolveParams(recipe, params), baseTile: Tile = tile === RECIPE_BASE_TILE_48 ? RECIPE_BASE_TILE_48 : RECIPE_BASE_TILE_32;
+  const first = recipe.ops[0], baseMake = first !== undefined && first.op === "base" && whenPasses(first.when, resolved) && Object.hasOwn(BASES, first.id) ? BASES[first.id] : undefined;
+  const baseMade = baseMake === undefined ? null : baseMake(baseTile);
+  const w = Math.min(RECIPE_MAX_DIM, Math.max(recipe.size.w, baseMade === null ? 0 : baseMade.sprite.w)), h = Math.min(RECIPE_MAX_DIM, Math.max(recipe.size.h, baseMade === null ? 0 : baseMade.sprite.h)), n = w * h;
   const mat: (string | null)[] = Array.from({ length: n }, () => null), step = Array.from({ length: n }, () => -1), sh = Array.from({ length: n }, () => 0), nolin = Array.from({ length: n }, () => false);
   let writes = 0, foot: readonly [number, number] = recipe.foot === undefined ? [Math.floor(w / 2), h - 1] : recipe.foot;
   let k = recipe.k === undefined ? RECIPE_DEFAULT_K : recipe.k, shadow: readonly Shadow[] = recipe.shadow === undefined ? NO_SHADOW : recipe.shadow;
@@ -65,9 +69,9 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
   const applyOp = (op: ArtRecipeOp): boolean => {
     if (!whenPasses(op.when, resolved)) return true;
     if (op.op === "base") {
-      const make = Object.hasOwn(BASES, op.id) ? BASES[op.id] : undefined, baseTile: Tile = tile === 48 ? 48 : 32;
+      const make = Object.hasOwn(BASES, op.id) ? BASES[op.id] : undefined;
       if (make === undefined) return false;
-      const made = make(baseTile), bs = made.sprite;
+      const made = baseMade === null ? make(baseTile) : baseMade, bs = made.sprite;
       foot = recipe.foot === undefined ? bs.foot : foot;
       k = recipe.k === undefined ? made.k : k;
       shadow = recipe.shadow === undefined ? made.shadow : shadow;
