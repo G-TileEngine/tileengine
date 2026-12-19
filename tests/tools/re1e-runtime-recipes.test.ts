@@ -111,6 +111,12 @@ test("RE1e recipeArtRows Test-gate wiring: blocks used bad-palette/base recipe, 
   let started = false;
   const resOk = await openSaved({ store: sOk, id: "re1e_ok", from: "stage", stageId: STAGE, start: () => (started = true) });
   assert.deepEqual([resOk.ok, started], [true, true]);
-  const twoStage = { ...blockedFiles, "stages/stage_clean.json": { id: "stage_clean", name: "Clean", mapRef: "map_clean" }, "maps/map_clean.json": { id: "map_clean", cols: 4, rows: 4, objects: [] } };
+  const cleanStage = { ...(blockedFiles[`stages/${STAGE}.json`] as Record<string, unknown>), id: "stage_clean", name: "Clean", mapRef: "map_clean" };
+  const cleanMap = { ...(blockedFiles[MAP] as Record<string, unknown>), id: "map_clean", objects: [] };
+  const twoStage = { ...blockedFiles, "stages/stage_clean.json": cleanStage, "maps/map_clean.json": cleanMap };
   assert.equal(recipeArtRows(twoStage, "stage_clean").every((r) => r.severity === "warning"), true);
+  const sTwo = await writeProj("re1e_two", twoStage);
+  let startedTwo = false;
+  const resTwo = await openSaved({ store: sTwo, id: "re1e_two", from: "stage", stageId: "stage_clean", start: () => (startedTwo = true) });
+  assert.deepEqual([resTwo.ok, startedTwo], [true, true]);
 });

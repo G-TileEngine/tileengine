@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { retile } from "../../src/editor/stage/retile.ts";
@@ -82,7 +82,13 @@ export function packTemplate(root: string = ROOT): Map<string, Buffer> {
   const map = read(root, `${SRC}/${MAP}`), layers = Array.isArray(map["layers"]) ? map["layers"] : [];
   need(isObj(layers[0]) && layers[0]["id"] === "ground", "the demo map has no ground layer");
   const ground = { ...layers[0], tileset: ids.get("ground-32"), autotile: 8 };
-  out.set(`${OUT}/${MAP}`, text(retile({ ...map, layers: [ground, ...layers.slice(1)] }, manifestOut)));
+  const recSrc = join(root, "data/recipes/moss-crate@1.json"), hasRec = existsSync(recSrc);
+  const mapObjs = Array.isArray(map["objects"]) ? map["objects"] : [];
+  const nextObjs = hasRec ? [...mapObjs, { id: "moss-crate-1", recipe: { ref: "moss-crate@1" }, at: { c: 2, r: 5 }, footprint: { w: 1, h: 1 } }] : mapObjs;
+  if (hasRec) {
+    out.set(`${OUT}/recipes/moss-crate@1.json`, readFileSync(recSrc));
+  }
+  out.set(`${OUT}/${MAP}`, text(retile({ ...map, layers: [ground, ...layers.slice(1)], objects: nextObjs }, manifestOut)));
   for (const [rel, name] of Object.entries(UNITS)) out.set(`${OUT}/${rel}`, text({ ...read(root, `${SRC}/${rel}`), sprite: ids.get(name) }));
   return new Map([...out].sort((a, b) => (a[0] < b[0] ? -1 : 1)));
 }

@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { prefix } from "../../src/editor/project/home.ts";
 import { readProject } from "../../src/project/load/index.ts";
-import { exportRecipeRows } from "../../src/project/read/index.ts";
 import { gameZip, shipped } from "../../tools/export/game.ts";
 import { buildGame } from "../../tools/maker/export.ts";
 import { memoryStore } from "../../tools/maker/store.ts";
@@ -89,13 +88,11 @@ test("RE1c2 project recipe count cap (>256) and closure-used invalid recipe fail
   assert.equal(load.report.some((r) => r.code === "recipeOverBudget" && r.severity === "hard" && r.path === "recipes/"), true);
 });
 
-test("RE1c2 recipeExportDeferred guard: exportRecipeRows, buildGame and gameZip refuse recipe objects and never ship recipes/", async () => {
+test("RE1c2/RE1f export: recipes/ never ships and invalid used recipes fail buildGame and gameZip cleanly", async () => {
   assert.equal(shipped("recipes/moss-crate@1.json"), false);
   const files = cloneDemo();
-  files["recipes/moss-crate@1.json"] = structuredClone(RECIPE);
+  files["recipes/moss-crate@1.json"] = { ...structuredClone(RECIPE), ops: [{ op: "base", id: "nope" }] };
   objsOf(files).push({ id: "mc-1", at: { c: 1, r: 1 }, recipe: { ref: "moss-crate@1" } });
-  const rows = exportRecipeRows(files);
-  assert.equal(rows.length === 1 && rows[0]?.code === "recipeExportDeferred" && rows[0]?.severity === "hard", true);
   const text: Record<string, string> = {};
   for (const [k, v] of Object.entries(files)) {
     text[k] = JSON.stringify(v);
@@ -107,8 +104,8 @@ test("RE1c2 recipeExportDeferred guard: exportRecipeRows, buildGame and gameZip 
   const built = await buildGame(store, PID, async () => "");
   assert.equal(built.ok, false);
   if (!built.ok) {
-    assert.equal(built.lines.some((l) => l.includes("recipeExportDeferred")), true);
+    assert.equal(built.lines.some((l) => l.includes("art recipe")), true);
   }
   const fakePlay = { "build.json": `{\n  "commit": "${"a".repeat(40)}",\n  "node": "v24",\n  "files": {}\n}\n`, "index.html": '<canvas id="board"></canvas>' };
-  await assert.rejects(gameZip(fakePlay, text, {}), /recipeExportDeferred/);
+  await assert.rejects(gameZip(fakePlay, text, {}), /recipeInvalid/);
 });

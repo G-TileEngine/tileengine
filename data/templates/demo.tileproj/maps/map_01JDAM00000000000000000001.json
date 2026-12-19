@@ -175,6 +175,20 @@
         "w": 2,
         "h": 1
       }
+    },
+    {
+      "id": "moss-crate-1",
+      "recipe": {
+        "ref": "moss-crate@1"
+      },
+      "at": {
+        "c": 2,
+        "r": 5
+      },
+      "footprint": {
+        "w": 1,
+        "h": 1
+      }
     }
   ],
   "createdAt": "2026-11-18T00:00:00Z",

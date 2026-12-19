@@ -63,8 +63,8 @@ function pngChunk(type: string, data: Uint8Array): Uint8Array {
   view.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)));
   return out;
 }
-/** Pure-JS uncompressed PNG data URL for RGBA pixels (works in browser and Node, no DOM or node:zlib). */
-export function encodePngDataUrl(w: number, h: number, rgba: Uint8Array): string {
+/** Pure-JS uncompressed PNG bytes for RGBA pixels (works in browser and Node, no DOM or node:zlib). */
+export function encodePngBytes(w: number, h: number, rgba: Uint8Array): Uint8Array {
   const rowBytes = w * 4 + 1, raw = new Uint8Array(h * rowBytes);
   for (let y = 0; y < h; y++) raw.set(rgba.subarray(y * w * 4, (y + 1) * w * 4), y * rowBytes + 1);
   let s1 = 1, s2 = 0;
@@ -89,6 +89,11 @@ export function encodePngDataUrl(w: number, h: number, rgba: Uint8Array): string
   const parts = [PNG_SIG, pngChunk("IHDR", ihdr), pngChunk("IDAT", z), pngChunk("IEND", new Uint8Array(0))];
   const png = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   parts.reduce((off, p) => (png.set(p, off), off + p.length), 0);
+  return png;
+}
+/** Pure-JS uncompressed PNG data URL for RGBA pixels (works in browser and Node, no DOM or node:zlib). */
+export function encodePngDataUrl(w: number, h: number, rgba: Uint8Array): string {
+  const png = encodePngBytes(w, h, rgba);
   let bin = "";
   for (let i = 0; i < png.length; i++) bin += String.fromCharCode(png[i] ?? ZERO_BYTE);
   return "data:image/png;base64," + btoa(bin);

@@ -10,7 +10,7 @@ import { parseProject } from "../../tools/maker/project-files.ts";
 import { gameMenu } from "../../tools/maker/game-menu.ts";
 import { commitWrites, memoryStore, movePrefix, readTree } from "../../tools/maker/store.ts";
 const root = fileURLToPath(new URL("../..", import.meta.url)), NOW = "2026-11-19T00:00:00.000Z";
-const DOC = /^(?:project\.json|catalogue\/slice\.json|(?:maps\/map|stages\/stage|units\/unit|setups\/setup|effects\/effect)_[0-9A-HJKMNP-TV-Z]{26}\.json)$/;
+const DOC = /^(?:project\.json|catalogue\/slice\.json|recipes\/[a-z0-9-]+@[1-9][0-9]*\.json|(?:maps\/map|stages\/stage|units\/unit|setups\/setup|effects\/effect)_[0-9A-HJKMNP-TV-Z]{26}\.json)$/;
 const walk = (dir: string, rel = ""): DocText => { const out: Record<string, string> = {}; for (const name of readdirSync(dir)) { const path = join(dir, name), next = rel === "" ? name : `${rel}/${name}`; if (statSync(path).isDirectory()) Object.assign(out, walk(path, next)); else out[next] = readFileSync(path, "utf8"); } return out; };
 const revOf = (text: string): number => { const doc = JSON.parse(text) as { rev?: number; project?: { rev?: number } }; return doc.project?.rev ?? doc.rev ?? -1; };
 const proj = (files: DocText): { id: string; name: string; copiedFrom: { projectId: string; rev: number; at: string } | null } => (JSON.parse(files["project.json"] ?? "{}") as { project: { id: string; name: string; copiedFrom: { projectId: string; rev: number; at: string } | null } }).project;
@@ -19,7 +19,7 @@ test("names, ids, templates, save, rename, duplicate, trash, stale, corrupt, gre
   const idA = projectId(1_700_000_000_000, new Uint8Array(16).fill(1)), idB = projectId(1_700_000_000_000, new Uint8Array(16).fill(2));
   assert.match(idA, /^project_[0-9A-HJKMNP-TV-Z]{26}$/); assert.notEqual(idA, idB); assert.equal(asWrites(stampNew(walk(join(root, "data/templates/empty.tileproj")), "My game", idA, NOW)).at(-1)?.path, "project.json");
   const demo = Object.fromEntries(Object.entries(walk(join(root, "data/templates/demo.tileproj"))).filter(([p]) => !p.startsWith("assets/"))), empty = walk(join(root, "data/templates/empty.tileproj"));
-  assert.deepEqual(Object.keys(demo).sort(), Object.keys(walk(join(root, "fixtures/demo.tileproj"))).sort());
+  assert.deepEqual(Object.keys(demo).filter((p) => !p.startsWith("recipes/")).sort(), Object.keys(walk(join(root, "fixtures/demo.tileproj"))).sort());
   for (const bag of [demo, empty, stampNew(demo, "Demo", idA, NOW), stampNew(empty, "Blank", idB, NOW)]) { assert.ok(Object.keys(bag).every((p) => DOC.test(p))); const parsed = parseProject(bag); assert.equal(parsed.ok, true); if (!parsed.ok) return; const load = readProject(parsed.files); assert.equal(load.ok, true); assert.deepEqual(load.report.filter((r) => r.code !== "tileSizeDefault"), []); }
   const made = stampNew(empty, "My game", idA, NOW), mem = memoryStore(); assert.equal((await commitWrites(mem, prefix(idA), asWrites(made))).ok, true);
   const back = parseProject(await readTree(mem, prefix(idA))), again = parseProject(made); assert.equal(back.ok && again.ok, true); if (!back.ok || !again.ok) return;

@@ -137,18 +137,3 @@ export function readProjectRecipes(docs: ProjectFiles, manifest: Obj, maps: Read
   return { recipes, unknownFiles, rows };
 }
 
-/** H4 recipeExportDeferred guard (RE1a-RE1e): refuses export when any map object carries recipe. */
-export function exportRecipeRows(files: ProjectFiles): ReportRow[] {
-  const rows: ReportRow[] = [];
-  for (const [path, doc] of Object.entries(files)) {
-    if (!path.startsWith("maps/") || !path.endsWith(".json") || !isObj(doc)) continue;
-    const objs = Array.isArray(doc["objects"]) ? doc["objects"] : [];
-    for (let i = 0; i < objs.length; i++) {
-      const obj = objs[i];
-      if (!isObj(obj) || !Object.hasOwn(obj, "recipe") || obj["recipe"] === undefined) continue;
-      const ref = isObj(obj["recipe"]) && typeof obj["recipe"]["ref"] === "string" ? obj["recipe"]["ref"] : undefined;
-      rows.push(row("recipeExportDeferred", "hard", `${path}#/objects/${i}/recipe`, ref));
-    }
-  }
-  return rows;
-}
