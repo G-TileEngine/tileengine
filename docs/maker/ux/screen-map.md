@@ -1,3 +1,5 @@
+> **Superseded (2026-12-19):** kept for history; the screen map is replaced by the post-RE Maker UX & Camera Pass layouts (full-screen stage, bottom bar Paint/Walls/Objects/Units/Move/More).
+
 # TileEngine — Screen map (UI shell)
 
 **Owner:** Editor & UX Designer  
@@ -41,7 +43,7 @@ RaiKynn, players and indie devs all use the **engine** and the **Stage/Level Des
 
 ### Plate style (unit editor)
 
-Locked placeholder. Naming from live game plates in `/workspace/g-tile-engine/src` (stamp 2026-11-03, read-only for names): health plate (`tile-hp`), ward (`tile-hp-ward`), stand (`tile-hp-stand`), damage/attack (`tile-dmg`), venom damage (`tile-dmg-venom`). Buff/debuff colour reactions (ward blue, stand gold, venom purple) pending Librarian catalogue — **Coming soon**.
+Locked placeholder. Naming from live game plates in the legacy `g-tile-engine/src` tree (stamp 2026-11-03, read-only for names): health plate (`tile-hp`), ward (`tile-hp-ward`), stand (`tile-hp-stand`), damage/attack (`tile-dmg`), venom damage (`tile-dmg-venom`). Buff/debuff colour reactions (ward blue, stand gold, venom purple) pending Librarian catalogue — **Coming soon**.
 
 ---
 
