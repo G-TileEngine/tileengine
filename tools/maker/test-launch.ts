@@ -2,6 +2,7 @@ import { prefix, storedRev, type DocText } from "../../src/editor/project/home.t
 import { planSave } from "../../src/editor/project/save.ts";
 import { testGate, playLine, emptyBoard, stageNames, poolLines } from "../../src/editor/project/test-gate.ts";
 import { readProject } from "../../src/project/load/index.ts";
+import { recipeArtRows } from "../../src/editor/stage/recipe-art.ts";
 import { startOf } from "../../src/editor/stage/rooms.ts";
 import { settleSession } from "../../src/project/read/session.ts";
 import type { Notice } from "../../src/core/notice.ts";
@@ -28,7 +29,7 @@ function resumed(files: Parameters<typeof openProject>[0], save: SessionSave): {
 async function play(input: LaunchBag, text: DocText): Promise<Launch> {
   const parsed = parseProject(text);
   if (!parsed.ok) return fail([parsed.message], text, 0);
-  const load = readProject(parsed.files), rows = await assetRows(input.store, prefix(input.id), parsed.files), gate = testGate([...load.report, ...rows], load.readOnly, stageNames(load), poolLines(load)), rev = storedRev(parsed.files);
+  const load = readProject(parsed.files), rows = await assetRows(input.store, prefix(input.id), parsed.files), artRows = recipeArtRows(parsed.files, input.stageId), gate = testGate([...load.report, ...rows, ...artRows], load.readOnly, stageNames(load), poolLines(load)), rev = storedRev(parsed.files);
   if (!gate.allowed) return fail(gate.lines, text, rev);
   const opened = input.resume === undefined ? (input.stageId === undefined ? openProject(parsed.files) : openProject(parsed.files, input.stageId)) : resumed(parsed.files, input.resume);
   if (opened.docs === null) return fail([playLine(opened.error)], text, rev);

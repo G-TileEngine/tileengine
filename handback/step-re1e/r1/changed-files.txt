@@ -1,0 +1,10 @@
+A	data/recipes/moss-crate@1.json
+M	src/art/recipe-bake.ts
+M	src/editor/stage/recipe-art.ts
+M	tests/FLOOR
+A	tests/tools/re1e-runtime-recipes.test.ts
+M	tools/maker/test-launch.ts
+M	tools/play-stage/board.ts
+M	tools/play-stage/load.ts
+M	tools/play-stage/project.ts
+A	tools/play-stage/recipe-objects.ts

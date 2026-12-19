@@ -23,10 +23,12 @@ export function recipeDocsOf(files: ProjectFiles): RecipeChoice[] {
   return out;
 }
 /** Bake-time palette and built-in base checks for recipes/: H4 recipeInvalid when used on any map, warning when unused (RE1c2 deferral). */
-export function recipeArtRows(files: ProjectFiles): ReportRow[] {
+export function recipeArtRows(files: ProjectFiles, stageId?: string): ReportRow[] {
+  const st = stageId === undefined ? undefined : files[`stages/${stageId}.json`];
+  const onlyMap = isObj(st) && typeof st["mapRef"] === "string" ? `maps/${st["mapRef"]}.json` : null;
   const used = new Set<string>(), rows: ReportRow[] = [];
   for (const [path, doc] of Object.entries(files)) {
-    if (!path.startsWith("maps/") || !isObj(doc) || !Array.isArray(doc["objects"])) continue;
+    if (!path.startsWith("maps/") || (onlyMap !== null && path !== onlyMap) || !isObj(doc) || !Array.isArray(doc["objects"])) continue;
     for (const obj of doc["objects"]) {
       if (isObj(obj) && isObj(obj["recipe"]) && typeof obj["recipe"]["ref"] === "string") {
         used.add(obj["recipe"]["ref"]);

@@ -96,7 +96,7 @@ export function openProject(files: ProjectFiles, stageId?: string): { docs: (Pla
   try {
     const load = readProject(files), error = load.report.map((r) => [r.code, r.path, r.detail].filter((part) => part !== undefined).join(" ")).join("\n");
     if (!load.ok || load.readOnly || load.project === null) return { docs: null, error };
-    const looks: Looks = { canopy: [], braziers: [] }, docs = { ...playDocsOf(load.project, stageId), looks };
+    const looks: Looks = { canopy: [], braziers: [] }, docs = { ...playDocsOf(load.project, stageId), looks, ...(Object.keys(load.project.recipes).length > 0 ? { artRecipes: load.project.recipes } : {}) };
     docsToInput(docs);
     return { docs, error };
   } catch (e) { if (!(e instanceof Error)) throw e; return { docs: null, error: e.message }; }
