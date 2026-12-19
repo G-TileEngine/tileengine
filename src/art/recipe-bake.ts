@@ -16,13 +16,13 @@ function paramOk(s: ArtRecipeParam, v: unknown): boolean {
 }
 export function resolveParams(recipe: ArtRecipe, raw?: RecipeParamValues): { readonly resolved: Record<string, string | number | boolean>; readonly warnings: RecipeWarning[] } {
   const schema = recipe.params === undefined ? NO_PARAMS : recipe.params;
-  const resolved: Record<string, string | number | boolean> = {}, warnings: RecipeWarning[] = [];
+  const resolved = Object.create(null) as Record<string, string | number | boolean>, warnings: RecipeWarning[] = [];
   for (const k of raw === undefined ? [] : Object.keys(raw)) {
     if (Object.hasOwn(schema, k)) continue;
     warnings.push({ code: "recipeParamInvalid", param: k, reason: "unknown param" });
   }
   for (const k of Object.keys(schema).sort()) {
-    const def = schema[k], got = raw === undefined ? undefined : raw[k];
+    const def = schema[k], got = raw !== undefined && Object.hasOwn(raw, k) ? raw[k] : undefined;
     if (def === undefined) continue;
     if (got !== undefined && !paramOk(def, got)) {
       warnings.push({ code: "recipeParamInvalid", param: k, reason: "param value invalid" });
