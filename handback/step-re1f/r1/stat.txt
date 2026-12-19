@@ -1,0 +1,19 @@
+ .../maps/map_01JDAM00000000000000000001.json       |  14 +++
+ .../demo.tileproj/recipes/moss-crate@1.json        |  15 +++
+ src/editor/project/test-gate.ts                    |   1 -
+ src/editor/stage/recipe-art.ts                     |   9 +-
+ src/project/read/index.ts                          |   2 +-
+ src/project/read/project-recipes.ts                |  15 ---
+ tests/FLOOR                                        |   2 +-
+ tests/editor/project-home.test.ts                  |   4 +-
+ tests/project/re1c2-project-recipe.test.ts         |  11 +-
+ tests/tools/f3b-pack.test.ts                       |   2 +-
+ tests/tools/f4b2b-objects-tool.test.ts             |  16 +--
+ tests/tools/re1e-runtime-recipes.test.ts           |   8 +-
+ tests/tools/re1f-export-recipes.test.ts            | 116 +++++++++++++++++++++
+ tools/export/bake-recipes.ts                       |  74 +++++++++++++
+ tools/export/game.ts                               |  20 +---
+ tools/maker/export.ts                              |   4 +-
+ tools/play-stage/board.ts                          |   4 +-
+ tools/project/pack-template.ts                     |  10 +-
+ 18 files changed, 266 insertions(+), 61 deletions(-)
