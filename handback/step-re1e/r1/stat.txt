@@ -1,0 +1,11 @@
+ data/recipes/moss-crate@1.json           |  15 ++++
+ src/art/recipe-bake.ts                   |   4 +-
+ src/editor/stage/recipe-art.ts           |   6 +-
+ tests/FLOOR                              |   2 +-
+ tests/tools/re1e-runtime-recipes.test.ts | 116 +++++++++++++++++++++++++++++++
+ tools/maker/test-launch.ts               |   3 +-
+ tools/play-stage/board.ts                |   8 +--
+ tools/play-stage/load.ts                 |   2 +-
+ tools/play-stage/project.ts              |   2 +-
+ tools/play-stage/recipe-objects.ts       |  41 +++++++++++
+ 10 files changed, 187 insertions(+), 12 deletions(-)
