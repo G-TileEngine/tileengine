@@ -17,7 +17,6 @@ const SAY: Readonly<Record<string, string>> = {
   recipeRefMissing: "A placed object points at an art recipe that is missing",
   recipeInvalid: "An art recipe this project uses is invalid",
   recipeOverBudget: "An art recipe exceeds the size or count limit",
-  recipeExportDeferred: "This project uses an art recipe that cannot be exported yet (recipeExportDeferred)",
 };
 export const sentence = (row: ReportRow): string => { const line = SAY[row.code] ?? `Can't play: ${row.code}`; return row.code.startsWith("asset") ? `${line}: ${row.path}` : line; };
 /** Map a play-stage throw (`play: seed`, `play: army`) onto the sheet sentence. Other text stays as written. */

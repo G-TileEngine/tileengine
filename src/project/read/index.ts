@@ -10,4 +10,4 @@ export { readUnit } from "./unit.ts";
 export { DEFAULT_DOC_LIMITS, DOC_CEILINGS, type DocLimits } from "./limits.ts";
 export { EFFECT_ANSWERS, readEffect, type EffectDoc } from "./effect.ts";
 export { isUnsafeRef, readRecipeDoc, RECIPE_DEFAULT_SEED, RECIPE_FILE_RE, RECIPE_ID_RE, RECIPE_MAX_DIM, RECIPE_MAX_FILE_BYTES, RECIPE_MAX_OPS, RECIPE_MAX_PARAMS, RECIPE_MAX_PROJECT, RECIPE_MAX_SEED, RECIPE_MIN_SEED, RECIPE_REF_RE, recipePathOf, resolveRecipeTile, type RecipeDocFail, type RecipeDocResult } from "./recipe.ts";
-export { exportRecipeRows, readProjectRecipes, type ProjectRecipesRead } from "./project-recipes.ts";
+export { readProjectRecipes, type ProjectRecipesRead } from "./project-recipes.ts";

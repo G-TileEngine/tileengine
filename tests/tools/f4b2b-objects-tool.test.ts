@@ -47,30 +47,30 @@ test("F4b2b place: the ghost covers the footprint, red with Can't stand here off
   html = stageScreen(STAGE, now);
   assert.deepEqual([cls(html, "1,1").includes('data-ghost="ok"'), cls(html, "2,1").includes('data-ghost="ok"'), cls(html, "3,1").includes("data-ghost")], [true, true, false]);
   now = await run(["s:cell:1,1", "s:cell:1,1"], now, io);
-  assert.deepEqual([objects(now).length, cls(stageScreen(STAGE, now), "1,1").includes('data-ghost="ok"')], [3, true]);
+  assert.deepEqual([objects(now).length, cls(stageScreen(STAGE, now), "1,1").includes('data-ghost="ok"')], [4, true]);
   now = await run(["s:ghost-cancel"], now, io);
   assert.deepEqual([stageScreen(STAGE, now).includes("data-ghost"), stageScreen(STAGE, now).includes("s:put")], [false, false]);
   now = await run(["s:cell:1,1", "s:put"], now, io);
   assert.equal(stageScreen(STAGE, now).includes("data-ghost"), false);
-  assert.deepEqual(objects(now).slice(3).map((o) => [typeof o["id"] === "string" && o["id"].startsWith("obj_"), o["assetId"], o["at"], o["footprint"], o["blocks"]]), [[true, HOUSE, { c: 1, r: 1 }, { w: 2, h: 1 }, false]]);
+  assert.deepEqual(objects(now).slice(4).map((o) => [typeof o["id"] === "string" && o["id"].startsWith("obj_"), o["assetId"], o["at"], o["footprint"], o["blocks"]]), [[true, HOUSE, { c: 1, r: 1 }, { w: 2, h: 1 }, false]]);
   assert.ok(cls(stageScreen(STAGE, now), "2,1").includes("data-obj"));
   now = await run(["s:tool:objects", "s:undo"], now, io);
-  assert.equal(objects(now).length, 3);
+  assert.equal(objects(now).length, 4);
 });
 test("F4b2b sheet: nudge in art px clamped to half a tile, Blocks the way, Move with the same fit check, Delete; a blocking toggle over another blocker is refused", async () => {
   const { host, io } = await open("f4b2sheet");
   let now = await run(["s:tool:objects", `s:art:${HOUSE}`, "s:cell:1,1", "s:put", "s:tool:objects", "s:tool:objects", "s:cell:2,1"], host, io);
   assert.ok(stageScreen(STAGE, now).includes("s:nudge:r"));
   now = await run([...Array.from({ length: 17 }, () => "s:nudge:r"), "s:nudge:u", "s:obj-blocks"], now, io);
-  assert.deepEqual([objects(now)[3]?.["nudge"], objects(now)[3]?.["blocks"]], [{ x: 16, y: -1 }, true]);
+  assert.deepEqual([objects(now)[4]?.["nudge"], objects(now)[4]?.["blocks"]], [{ x: 16, y: -1 }, true]);
   now = await run(["s:obj-move", "s:cell:4,6"], now, io);
-  assert.deepEqual([stageScreen(STAGE, now).includes("t stand here"), objects(now)[3]?.["at"]], [true, { c: 1, r: 1 }]);
+  assert.deepEqual([stageScreen(STAGE, now).includes("t stand here"), objects(now)[4]?.["at"]], [true, { c: 1, r: 1 }]);
   now = await run(["s:cell:4,1"], now, io);
-  assert.deepEqual(objects(now)[3]?.["at"], { c: 4, r: 1 });
+  assert.deepEqual(objects(now)[4]?.["at"], { c: 4, r: 1 });
   now = await run(["s:tool:objects", "s:tool:objects", `s:art:${OAK}`, "s:cell:4,1", "s:put", "s:tool:objects", "s:tool:objects", "s:cell:4,1", "s:obj-blocks"], now, io);
-  assert.deepEqual([objects(now).length, objects(now)[4]?.["blocks"], stageScreen(STAGE, now).includes("t stand here")], [5, false, true]);
+  assert.deepEqual([objects(now).length, objects(now)[5]?.["blocks"], stageScreen(STAGE, now).includes("t stand here")], [6, false, true]);
   now = await run(["s:obj-delete"], now, io);
-  assert.deepEqual(objects(now).map((o) => o["assetId"]).slice(3), [HOUSE]);
+  assert.deepEqual(objects(now).map((o) => o["assetId"]).slice(4), [HOUSE]);
 });
 test("F4b2b carries: More's size shows nothing for a map with no size, and Resize refuses a stage with no mapRef; the picker footprints equal the art-bake manifest's column", async () => {
   const { host, io } = await open("f4b2more");

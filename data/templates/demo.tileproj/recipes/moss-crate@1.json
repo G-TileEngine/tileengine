@@ -1,0 +1,15 @@
+{
+  "kind": "art-recipe",
+  "formatVersion": 1,
+  "id": "moss-crate",
+  "version": 1,
+  "name": "Moss Crate",
+  "size": { "w": 19, "h": 27 },
+  "params": { "moss": { "type": "int", "default": 2, "min": 0, "max": 3 }, "lush": { "type": "bool", "default": true }, "trim": { "type": "ramp", "default": "leaf" } },
+  "ops": [
+    { "op": "base", "id": "crate" },
+    { "op": "place", "x": 2, "y": 1, "rows": ["565..", "454..", "23..."], "legend": { "2": { "mat": "leaf", "step": 2 }, "3": { "mat": "leaf", "step": 3 }, "4": { "mat": "leaf", "step": 4 }, "5": { "mat": "leaf", "step": 5 }, "6": { "mat": "leaf", "step": 6 } }, "keep": ["crate"], "when": { "param": "moss", "gte": 1 } },
+    { "op": "put", "points": [[3, 2], [5, 1]], "mat": "leaf", "step": 7, "when": { "param": "lush", "eq": true } },
+    { "op": "put", "points": [[2, 12], [3, 12], [15, 23]], "mat": "leaf", "step": 2, "when": { "param": "moss", "lte": 3 } }
+  ]
+}

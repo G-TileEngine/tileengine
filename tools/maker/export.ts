@@ -1,7 +1,7 @@
 import { prefix } from "../../src/editor/project/home.ts";
 import { emptyBoard, playLine, poolLines, stageNames, testGate } from "../../src/editor/project/test-gate.ts";
 import { readProject } from "../../src/project/load/index.ts";
-import { exportRecipeRows } from "../../src/project/read/index.ts";
+import { recipeArtRows } from "../../src/editor/stage/recipe-art.ts";
 import { gameZip } from "../export/game.ts";
 import { openProject } from "../play-stage/project.ts";
 import { assetRows } from "./asset-check.ts";
@@ -26,7 +26,7 @@ export async function buildGame(store: MakerStore, id: string, get: (path: strin
   if (!parsed.ok) return { ok: false, lines: [parsed.message] };
   const load = readProject(parsed.files);
   const rows = await assetRows(store, prefix(id), parsed.files);
-  const gate = testGate([...load.report, ...rows, ...exportRecipeRows(parsed.files)], load.readOnly, stageNames(load), poolLines(load));
+  const gate = testGate([...load.report, ...rows, ...recipeArtRows(parsed.files)], load.readOnly, stageNames(load), poolLines(load));
   if (!gate.allowed) return { ok: false, lines: gate.lines };
   const opened = openProject(parsed.files);
   if (opened.docs === null) return { ok: false, lines: [playLine(opened.error)] };
