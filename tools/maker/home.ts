@@ -1,3 +1,5 @@
+const NO_COLS = 0, NO_KEY = "";
+import { cameraCss, cameraFor, dropCamera, isDrag, panBy, setCamera, zoomAt, type Cam } from "./camera.ts";
 import { aimKind } from "../../src/editor/unit/panel.ts";
 import { checkName, duplicate, LIVE, prefix, projectId, renameTo, restorePlan, rowBlocked, rowFrom, sortRows, stampNew, storedRev, subline, TRASH, type DocText, type Row } from "../../src/editor/project/home.ts";
 import { asWrites, planSave } from "../../src/editor/project/save.ts";
@@ -74,6 +76,17 @@ function mount(root: HTMLElement, key: string, html: string, stage: string | nul
     next.scrollLeft = left;
   }
 }
+/** M1-1b: put the live camera on the mounted stage grid; no DOM rebuild. */
+function applyCamera(root: HTMLElement, stageId: string): void {
+  const body = root.querySelector(":scope > .body.stage"), grid = body === null ? null : body.querySelector(":scope > .grid");
+  if (!(body instanceof HTMLElement) || !(grid instanceof HTMLElement)) {
+    return;
+  }
+  const cols = Number(/repeat\((\d+)/.exec(grid.style.gridTemplateColumns)?.[1] ?? NO_COLS), cells = grid.querySelectorAll(".cell").length;
+  const view = { w: body.clientWidth, h: body.clientHeight, cols, rows: cols > 0 ? cells / cols : 0 };
+  grid.style.transformOrigin = "0 0";
+  grid.style.transform = cameraCss(cameraFor((state.current ?? NO_KEY) + "/" + stageId, view));
+}
 function paint(): void {
   stopPreview();
   const root = app(), banner = state.banner === null ? "" : `<p class="banner bad" role="alert">${esc(state.banner)} <button type="button" class="btn ghost" data-act="dismiss">Dismiss</button></p>`, toast = state.toast === null ? "" : `<div class="toast${unitEditing() || rulesOpen() || levelsOpen() || fxOpen() || menuView() !== "none" ? " above" : ""}" role="status"><span>${esc(state.toast)}</span><button type="button" class="btn ghost" data-act="undo">Undo</button></div>`;
@@ -91,6 +104,7 @@ function paint(): void {
     const child = roomSheet(state.files) + unitSheet() + levelsSheet(state.files, state.readOnly) + effectsSheet(state.files, state.readOnly) + buildSheet(built);
     const menu = built === null && edit === "" ? menuSheet(state.stageId) : "";
     mount(root, state.screen, stageScreen(state.stageId, { files: state.files, rev: state.rev, readOnly: state.readOnly, banner: state.banner, dirty: state.dirty }) + menu + child + artSheet(state.files, state.stageId, state.readOnly) + edit + toast, state.stageId);
+    applyCamera(root, state.stageId);
     mountPreview(root, browserDriver);
     return;
   }
@@ -432,6 +446,82 @@ async function boot(): Promise<void> {
   } catch (e) { state.screen = "home"; say(e instanceof Error ? e.message : "Can't open: templates"); }
 }
 /** F4b2b (UX Option A detail 5): a board tap counts only when it is a clean tap: one pointer, moved less than CLEAN_TAP_PX (the play stage's tap slop). */
+const touch = new Map<number, { x: number; y: number }>();
+let drag: { x: number; y: number; on: boolean } | null = null, pinch: { d: number; mx: number; my: number } | null = null;
+const stageView = (): { body: HTMLElement; grid: HTMLElement; view: { w: number; h: number; cols: number; rows: number } } | null => {
+  const body = app().querySelector(":scope > .body.stage"), grid = body === null ? null : body.querySelector(":scope > .grid");
+  if (state.screen !== "stage" || !(body instanceof HTMLElement) || !(grid instanceof HTMLElement)) {
+    return null;
+  }
+  const cols = Number(/repeat\((\d+)/.exec(grid.style.gridTemplateColumns)?.[1] ?? NO_COLS), cells = grid.querySelectorAll(".cell").length;
+  return { body, grid, view: { w: body.clientWidth, h: body.clientHeight, cols, rows: cols > 0 ? cells / cols : 0 } };
+};
+const showCam = (grid: HTMLElement, cam: Cam): void => {
+  setCamera(cam);
+  grid.style.transform = cameraCss(cam);
+};
+const pinchNow = (body: HTMLElement): { d: number; mx: number; my: number } => {
+  const [a, b] = [...touch.values()], box = body.getBoundingClientRect();
+  if (a === undefined || b === undefined) {
+    return { d: 1, mx: 0, my: 0 };
+  }
+  return { d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), mx: (a.x + b.x) / 2 - box.left, my: (a.y + b.y) / 2 - box.top };
+};
+function cameraPointer(ev: PointerEvent): void {
+  const got = stageView();
+  if (got === null || !(ev.target instanceof Element) || ev.target.closest(".body.stage") === null) {
+    return;
+  }
+  if (ev.type === "pointerdown") {
+    touch.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (touch.size === 1) {
+      drag = { x: ev.clientX, y: ev.clientY, on: false };
+    } else if (touch.size === 2) {
+      pinch = pinchNow(got.body);
+      drag = null;
+    }
+    return;
+  }
+  if (ev.type === "pointermove") {
+    if (!touch.has(ev.pointerId)) {
+      return;
+    }
+    touch.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    const cam = cameraFor((state.current ?? NO_KEY) + "/" + (state.stageId ?? NO_KEY), got.view);
+    if (pinch !== null && touch.size >= 2) {
+      const now = pinchNow(got.body);
+      showCam(got.grid, panBy(zoomAt(cam, now.d / pinch.d, pinch.mx, pinch.my, got.view), now.mx - pinch.mx, now.my - pinch.my, got.view));
+      pinch = now;
+      return;
+    }
+    if (drag !== null) {
+      drag.on = drag.on || isDrag(ev.clientX - drag.x, ev.clientY - drag.y);
+      if (drag.on) {
+        showCam(got.grid, panBy(cam, ev.clientX - drag.x, ev.clientY - drag.y, got.view));
+        drag.x = ev.clientX;
+        drag.y = ev.clientY;
+      }
+    }
+    return;
+  }
+  touch.delete(ev.pointerId);
+  if (touch.size < 2) {
+    pinch = null;
+  }
+  if (touch.size === 0) {
+    drag = null;
+  }
+}
+for (const kind of ["pointerdown", "pointermove", "pointerup", "pointercancel"]) document.addEventListener(kind, (ev) => cameraPointer(ev as PointerEvent));
+document.querySelector("#app")?.addEventListener("wheel", (ev) => {
+  const w = ev as WheelEvent, got = stageView();
+  if (got === null || !(w.target instanceof Element) || w.target.closest(".body.stage") === null) {
+    return;
+  }
+  w.preventDefault();
+  const box = got.body.getBoundingClientRect(), cam = cameraFor((state.current ?? NO_KEY) + "/" + (state.stageId ?? NO_KEY), got.view);
+  showCam(got.grid, zoomAt(cam, Math.exp(-w.deltaY / 400), w.clientX - box.left, w.clientY - box.top, got.view));
+}, { passive: false });
 const CLEAN_TAP_PX = 12;
 const board = { ids: new Set<number>(), x: 0, y: 0, dirty: false };
 const track = (ev: Event): void => {
@@ -449,6 +539,11 @@ const track = (ev: Event): void => {
 for (const kind of ["pointerdown", "pointermove", "pointerup", "pointercancel"]) document.addEventListener(kind, track, true);
 document.addEventListener("click", (ev) => {
   const node = ev.target instanceof Element ? ev.target.closest("[data-act]") : null, act = node === null ? null : node.getAttribute("data-act");
+  if (act === "s:recentre") {
+    dropCamera();
+    paint();
+    return;
+  }
   if (act !== null && !(act.startsWith("s:cell:") && board.dirty)) {
     go(act);
   }

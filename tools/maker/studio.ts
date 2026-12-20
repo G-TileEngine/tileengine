@@ -1,3 +1,4 @@
+import { heldCamera, setCamera, type Cam } from "./camera.ts";
 const amp = String.fromCharCode(38);
 const ENT: Readonly<Record<string, string>> = { [amp]: `${amp}amp;`, "<": `${amp}lt;`, ">": `${amp}gt;`, '"': `${amp}quot;`, "'": `${amp}#39;` };
 const esc = (t: string): string => [...t].map((ch) => {
@@ -5,12 +6,12 @@ const esc = (t: string): string => [...t].map((ch) => {
   return hit === undefined ? ch : hit;
 }).join("");
 /** Shell-owned stage state a full-screen Studio Sheet must give back unchanged: selection, open sheet, tool and the Undo stack. Camera (x, y, zoom) joins this snapshot in M1-1b. */
-export type StageSnap = { sel: unknown; sheet: unknown; tool: unknown; stack: readonly unknown[] };
+export type StageSnap = { sel: unknown; sheet: unknown; tool: unknown; stack: readonly unknown[]; cam?: Cam | undefined };
 let held: { readonly stage: string; readonly snap: StageSnap } | null = null;
 /** Opening a Studio Sheet: remember the stage and its shell-owned state once (a sheet opened from inside a sheet keeps the first snapshot). */
 export function studioOpen(stage: string, sess: StageSnap): void {
   if (held === null) {
-    held = { stage, snap: { sel: sess.sel, sheet: sess.sheet, tool: sess.tool, stack: sess.stack } };
+    held = { stage, snap: { sel: sess.sel, sheet: sess.sheet, tool: sess.tool, stack: sess.stack, cam: heldCamera() ?? undefined } };
   }
 }
 /** "← Back to Stage": put the remembered selection, sheet, tool and Undo stack back when the same stage is still open. */
@@ -24,6 +25,9 @@ export function studioBack(stage: string, sess: StageSnap): boolean {
   sess.sheet = got.snap.sheet;
   sess.tool = got.snap.tool;
   sess.stack = got.snap.stack;
+  if (got.snap.cam !== undefined) {
+    setCamera({ ...got.snap.cam });
+  }
   return true;
 }
 export const studioHeld = (): string | null => (held === null ? null : held.stage);
