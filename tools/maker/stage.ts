@@ -10,6 +10,7 @@ import { fillTalk, talkKnobs, talkLimit } from "../../src/editor/stage/talk.ts";
 import { canUndo } from "../../src/editor/stage/undo.ts";
 import { canRedo, recordEdit, redoEdit, undoEdit, type Edit } from "./commands.ts";
 import { selCell, select, validSelection, type Selection } from "./selection.ts";
+import { cellAt, resolveHit, type GridBox, type SpriteBox } from "./hit-test.ts";
 import type { ProjectFiles } from "../../src/project/load/types.ts";
 import { cachedProject, parseProject } from "./project-files.ts";
 import type { StageSnap } from "./studio.ts";
@@ -48,6 +49,32 @@ export function dropUndo(): void {
 }
 /** M1-1a: the shell-owned stage session, for the Studio Sheet snapshot (selection, sheet, tool, Undo stack). */
 export const stageSess = (): StageSnap => sess;
+
+/** M1-1d: a cell no tap can be on, used when the point is off the map. */
+const OFF_MAP: Cell = { c: -1, r: -1 };
+/** M1-1d: true when no tool is open, so a plain tap may be re-aimed at a tall picture. */
+export const stageIdle = (): boolean => sess.tool === null && sess.moving === null && sess.painting === null;
+type HitGot = { readonly parsed: ProjectFiles; readonly stage: Obj; readonly map: Obj };
+function unitsOn(got: HitGot): Cell[] {
+  return marks(got.parsed, got.stage).map((m) => ({ c: m.c, r: m.r }));
+}
+function objectsOn(got: HitGot): Cell[][] {
+  return placedRows(got.map, tileOf(got as Got)).map((row) => row.cells.map((at) => ({ c: at.c, r: at.r })));
+}
+/** M1-1d: the cell a tap at (x, y) client px means, or null when the tap stays on its own cell. Only with no tool open. */
+export function stageTapCell(files: DocText, stageId: string, x: number, y: number, grid: GridBox, sprites: readonly SpriteBox[]): Cell | null {
+  const got = bundle(files, stageId);
+  if ("error" in got || !stageIdle()) {
+    return null;
+  }
+  const cell = cellAt(x, y, grid);
+  if (cell === null) {
+    const over = resolveHit(OFF_MAP, x, y, [], [], sprites);
+    return ["tile"].includes(over.kind) ? null : over.cell;
+  }
+  return resolveHit(cell, x, y, unitsOn(got), objectsOn(got), sprites).cell;
+}
+
 export function rememberTalk(doc: unknown): void { if (isObj(doc)) skeleton = doc; }
 export function stageLine(value: string, max: number): string { const next = Number.isInteger(max) && max >= 0 ? [...value].slice(0, max).join("") : value; sess.line = next; return next; }
 function same(a: Cell, b: Cell): boolean { return a.c === b.c && a.r === b.r; }
