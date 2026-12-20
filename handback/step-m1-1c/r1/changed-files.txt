@@ -1,0 +1,7 @@
+M	tests/FLOOR
+A	tests/tools/m1-1c-selection-undo.test.ts
+M	tools/maker/app.css
+A	tools/maker/commands.ts
+A	tools/maker/selection.ts
+M	tools/maker/stage.ts
+M	tools/maker/studio.ts

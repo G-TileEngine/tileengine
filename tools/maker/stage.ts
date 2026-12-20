@@ -7,7 +7,9 @@ import { addEnemy, addNeutral, addSpawn, attachTalk, infoText, moveEntry, placeR
 import { addLink, linkOn, removeLink, setAutosave } from "../../src/editor/stage/links.ts";
 import { closedType, sheetRows, typeLabel, type SheetRow } from "../../src/editor/stage/sheet.ts";
 import { fillTalk, talkKnobs, talkLimit } from "../../src/editor/stage/talk.ts";
-import { canUndo, pop, push } from "../../src/editor/stage/undo.ts";
+import { canUndo } from "../../src/editor/stage/undo.ts";
+import { canRedo, recordEdit, redoEdit, undoEdit, type Edit } from "./commands.ts";
+import { selCell, select, validSelection, type Selection } from "./selection.ts";
 import type { ProjectFiles } from "../../src/project/load/types.ts";
 import { cachedProject, parseProject } from "./project-files.ts";
 import type { StageSnap } from "./studio.ts";
@@ -36,11 +38,14 @@ const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !
 const list = (v: unknown): readonly unknown[] => (Array.isArray(v) ? v : []);
 const amp = String.fromCharCode(38);
 const esc = (t: string): string => t.replace(/[&<>"']/g, (ch) => ch === amp ? amp + "amp;" : ch === "<" ? amp + "lt;" : ch === ">" ? amp + "gt;" : ch === '"' ? amp + "quot;" : amp + "#39;");
-type Sess = { id: string; project: string; draft: Obj | null; path: string | null; stagePath: string | null; painting: string | null; label: string; stack: unknown[]; gridOn: boolean; simple: boolean; sheet: Cell | null; view: boolean; confirm: boolean; note: string | null; sel: Cell | null; moving: Spot | null; pick: PlaceList | null; ask: number | null; talking: boolean; line: string; tool: Tool | null; aim: LinkKind | null; link: "stairs" | "door" | "gate" | null; art: string | null; ghost: Cell | null; obj: number | null; objMoving: number | null };
-const blank = (id: string, project: string): Sess => ({ id, project, draft: null, path: null, stagePath: null, painting: null, label: "", stack: [], gridOn: true, simple: false, sheet: null, view: false, confirm: false, note: null, sel: null, moving: null, pick: null, ask: null, talking: false, line: "", link: null, tool: null, aim: null, art: null, ghost: null, obj: null, objMoving: null });
+type Sess = { id: string; project: string; draft: Obj | null; path: string | null; stagePath: string | null; painting: string | null; label: string; stack: unknown[]; redo: Edit[]; gridOn: boolean; simple: boolean; sheet: Cell | null; view: boolean; confirm: boolean; note: string | null; sel: Selection | Cell | null; moving: Spot | null; pick: PlaceList | null; ask: number | null; talking: boolean; line: string; tool: Tool | null; aim: LinkKind | null; link: "stairs" | "door" | "gate" | null; art: string | null; ghost: Cell | null; obj: number | null; objMoving: number | null };
+const blank = (id: string, project: string): Sess => ({ id, project, draft: null, path: null, stagePath: null, painting: null, label: "", stack: [], redo: [], gridOn: true, simple: false, sheet: null, view: false, confirm: false, note: null, sel: null, moving: null, pick: null, ask: null, talking: false, line: "", link: null, tool: null, aim: null, art: null, ghost: null, obj: null, objMoving: null });
 let sess: Sess = blank("", ""), skeleton: Obj | null = null;
 export function bindStage(id: string, project: string): void { if (sess.id !== id || sess.project !== project) sess = blank(id, project); }
-export const dropUndo = (): void => { sess.stack = []; };
+export function dropUndo(): void {
+  sess.stack = [];
+  sess.redo = [];
+}
 /** M1-1a: the shell-owned stage session, for the Studio Sheet snapshot (selection, sheet, tool, Undo stack). */
 export const stageSess = (): StageSnap => sess;
 export function rememberTalk(doc: unknown): void { if (isObj(doc)) skeleton = doc; }
@@ -163,16 +168,17 @@ async function commitMap(io: Io, host: Host, map: Obj, prior: Obj): Promise<Stag
   if (sess.path === null) {
     return { ...host, banner: "Can't open this map", leave: false, test: false };
   }
-  const prev = sess.stack;
-  sess.stack = push(prev, { map: structuredClone(prior) });
+  const prev = sess.stack, prevRedo = sess.redo;
+  recordEdit(sess, { map: structuredClone(prior) }, "map");
   const out = await saveDocs(io, host, { [sess.path]: map });
   if (out.banner !== null) {
     sess.stack = prev;
+    sess.redo = prevRedo;
   }
   return out;
 }
 async function objectTap(got: Got, placed: readonly Mark[], cell: Cell, host: Host, io: Io): Promise<StageOut> {
-  sess.sel = cell;
+  sess.sel = pickSel(got, placed, cell);
   if (sess.ghost !== null && same(sess.ghost, cell) && (sess.art !== null || sess.objMoving !== null)) {
     return kept(host);
   }
@@ -223,6 +229,30 @@ function toolHtml(got: Got, host: Host, others: boolean): string {
   return moreSheet({ gridOn: sess.gridOn, simple: sess.simple, size, readOnly: host.readOnly });
 }
 function tone(id: string): string { return id === "floor" || id === "water" ? id : id === "wall-block" ? "wall" : "other"; }
+/** M1-1c: the selection for a tapped cell: the unit standing there, else the object covering it, else the tile. */
+function pickSel(got: Got, placed: readonly Mark[], cell: Cell): Selection {
+  const mark = placed.find((item) => same(item, cell));
+  if (mark !== undefined) {
+    return select("unit", mark.list + ":" + String(mark.index), cell);
+  }
+  const rows = list(got.map["objects"]);
+  const obj = placedRows(got.map, tileOf(got)).find((row) => row.cells.some((at) => at.c === cell.c && at.r === cell.r));
+  const row = obj === undefined ? null : rows[obj.index];
+  if (obj !== undefined) {
+    return select("object", isObj(row) && typeof row["id"] === "string" ? row["id"] : String(obj.index), cell);
+  }
+  return select("tile", "", cell);
+}
+function liveSel(got: Got, placed: readonly Mark[]): Cell | null {
+  const units = new Set(placed.map((mark) => mark.list + ":" + String(mark.index))), rows = list(got.map["objects"]), objects = new Set<string>();
+  for (const row of placedRows(got.map, tileOf(got))) {
+    const doc = rows[row.index];
+    objects.add(isObj(doc) && typeof doc["id"] === "string" ? doc["id"] : String(row.index));
+  }
+  const cols = typeof got.map["cols"] === "number" ? got.map["cols"] : 0, count = typeof got.map["rows"] === "number" ? got.map["rows"] : 0;
+  sess.sel = validSelection(sess.sel, cols, count, units, objects);
+  return selCell(sess.sel);
+}
 function cellsHtml(map: Obj, slice: Obj, stage: Obj, placed: readonly Mark[], sel: Cell | null, files: ProjectFiles, objs: readonly Placed[], ghost: Ghost): string {
   const cols = typeof map["cols"] === "number" ? map["cols"] : 0, rows = typeof map["rows"] === "number" ? map["rows"] : 0;
   const marksBy = new Map<string, Mark>(), linksBy = new Map<string, unknown>(), seatsBy = new Map<string, Placed>(), coversBy = new Set<string>();
@@ -287,8 +317,8 @@ function askName(files: ProjectFiles, stage: Obj, index: number): string {
 const teamOf = (pill: string): string => pill === "You" ? "Your team" : pill === "Enemy" ? "Enemy" : "NPC";
 async function commitStage(io: Io, host: Host, stage: Obj, prior: Obj, extra: Readonly<Record<string, Obj>> = {}): Promise<StageOut> {
   if (sess.stagePath === null) return { ...host, banner: "Can't open this stage", leave: false, test: false };
-  const prev = sess.stack; sess.stack = push(prev, { stage: structuredClone(prior) });
-  const out = await saveDocs(io, host, { [sess.stagePath]: stage, ...extra }); if (out.banner !== null) sess.stack = prev; return out;
+  const prev = sess.stack, prevRedo = sess.redo; recordEdit(sess, { stage: structuredClone(prior) }, "stage");
+  const out = await saveDocs(io, host, { [sess.stagePath]: stage, ...extra }); if (out.banner !== null) { sess.stack = prev; sess.redo = prevRedo; } return out;
 }
 export function stageScreen(stageId: string, host: Host): string {
   const got = bundle(host.files, stageId);
@@ -323,8 +353,43 @@ export function stageScreen(stageId: string, host: Host): string {
   const pick = sess.pick === null ? "" : unitPicker(unitChoices(got.parsed));
   const goes = sess.link === null ? "" : goesSheet(LINK_LABEL[sess.link], names.filter((row) => row.id !== stageId));
   const over = `${sheet}${goes}${pick}${ask}${view}${confirm}${rulesSheet(host.files, stageId, host.readOnly)}`;
-  const undo = host.readOnly || over !== "" || sess.tool !== null || !canUndo(sess.stack) ? "" : `<div class="float"><button type="button" class="undo-chip" data-act="s:undo"><span>${icon("undo")}Undo</span></button></div>`;
-  return `${bar}<div class="body stage">${banner}${info}${note}${cellsHtml(got.map, got.slice, got.stage, placed, sess.sel, got.parsed, placedRows(got.map, tileOf(got)), ghostCells(got, placed))}</div><button type="button" class="recentre-pill" data-act="s:recentre" aria-label="Recentre">Recentre</button>${undo}${dock}${toolHtml(got, host, names.some((row) => row.id !== stageId))}${toolBar(rulesOpen() ? "rules" : sess.tool, host.readOnly)}${over}`;
+  const hide = host.readOnly || over !== "" || sess.tool !== null, redoOk = canRedo(sess);
+  const undoBtn = !canUndo(sess.stack) && !redoOk ? "" : `<button type="button" class="undo-chip" data-act="s:undo"` + (canUndo(sess.stack) ? "" : " disabled") + `><span>` + icon("undo") + `Undo</span></button>`;
+  const redoBtn = redoOk ? `<button type="button" class="redo-chip" data-act="s:redo"><span>Redo</span></button>` : "";
+  const undo = hide || undoBtn + redoBtn === "" ? "" : `<div class="float">` + undoBtn + redoBtn + `</div>`;
+  return `${bar}<div class="body stage">${banner}${info}${note}${cellsHtml(got.map, got.slice, got.stage, placed, liveSel(got, placed), got.parsed, placedRows(got.map, tileOf(got)), ghostCells(got, placed))}</div><button type="button" class="recentre-pill" data-act="s:recentre" aria-label="Recentre">Recentre</button>${undo}${dock}${toolHtml(got, host, names.some((row) => row.id !== stageId))}${toolBar(rulesOpen() ? "rules" : sess.tool, host.readOnly)}${over}`;
+}
+/** The docs as they are now, in the old snapshot shapes, so Undo can keep them for Redo. */
+function currentDocs(files: DocText): { readonly map: Obj | null; readonly stage: Obj | null } {
+  const map = live(files), parsed = parseProject(files);
+  const stage = parsed.ok && sess.stagePath !== null ? parsed.files[sess.stagePath] : undefined;
+  return { map: map === null ? null : structuredClone(map) as Obj, stage: isObj(stage) ? structuredClone(stage) as Obj : null };
+}
+/** Put a snapshot back: a bare map (paint), { map } and/or { stage }, or the { map, stage } docs kept for Redo. */
+async function restoreSnap(io: Io, host: Host, snap: unknown): Promise<StageOut> {
+  if (isObj(snap) && typeof snap["cols"] === "number") {
+    sess.draft = snap;
+    const saved = await writeMap(io, host.files, host.rev, snap);
+    if (!saved.ok) {
+      return { ...host, dirty: true, banner: saved.message, leave: false, test: false };
+    }
+    return { ...host, files: saved.files, rev: saved.rev, dirty: saved.dirty, banner: null, leave: false, test: false };
+  }
+  if (!isObj(snap)) {
+    return kept(host);
+  }
+  const map = isObj(snap["map"]) ? snap["map"] : null, stage = isObj(snap["stage"]) ? snap["stage"] : null, parts: Record<string, Obj> = {};
+  if (map !== null && sess.path !== null) {
+    parts[sess.path] = map;
+  }
+  if (stage !== null && sess.stagePath !== null) {
+    parts[sess.stagePath] = stage;
+  }
+  if (Object.keys(parts).length === 0) {
+    return kept(host);
+  }
+  sess.draft = null;
+  return saveDocs(io, host, parts);
 }
 function kept(host: Host): StageOut { return { ...host, leave: false, test: false }; }
 function dropObject(): void {
@@ -355,7 +420,7 @@ function moreRow(name: string, stageId: string, host: Host): StageOut {
 }
 function aimTool(got: Got, placed: readonly Mark[], cell: Cell, host: Host): StageOut {
   if (sess.tool !== "objects" || sess.aim === null) return kept(host);
-  sess.sel = cell;
+  sess.sel = pickSel(got, placed, cell);
   if (!linkable(got, placed, cell)) {
     sess.note = "Can't link here";
     return kept(host);
@@ -383,27 +448,29 @@ export async function stageClick(act: string, stageId: string, host: Host, io: I
   const got = bundle(host.files, stageId); if ("error" in got) return { ...host, banner: got.error, leave: false, test: false };
   const placed = marks(got.parsed, got.stage);
   if (act === "s:fresh") { sess.confirm = true; sess.sheet = null; sess.view = false; return kept(host); }
-  if (act === "s:undo") {
-    const item = pop(sess.stack); if (item === null) return kept(host);
-    dropObject();
-    sess.stack = item.rest; sess.painting = null; sess.label = ""; sess.sheet = null; sess.confirm = false; sess.note = null; sess.moving = null; sess.pick = null; sess.ask = null; sess.talking = false; sess.link = null;
-    const snap = item.snap;
-    if (isObj(snap) && typeof snap["cols"] === "number") {
-      sess.draft = snap; const saved = await writeMap(io, host.files, host.rev, snap);
-      if (!saved.ok) return { ...host, dirty: true, banner: saved.message, leave: false, test: false };
-      return { ...host, files: saved.files, rev: saved.rev, dirty: saved.dirty, banner: null, leave: false, test: false };
+  if (act === "s:undo" || act === "s:redo") {
+    const now = currentDocs(host.files);
+    const snap = act === "s:undo" ? undoEdit(sess, now) : redoEdit(sess);
+    if (snap === null) {
+      return kept(host);
     }
-    if (!isObj(snap)) return kept(host);
-    const map = isObj(snap["map"]) ? snap["map"] : null, stage = isObj(snap["stage"]) ? snap["stage"] : null, parts: Record<string, Obj> = {};
-    if (map !== null && sess.path !== null) parts[sess.path] = map;
-    if (stage !== null && sess.stagePath !== null) parts[sess.stagePath] = stage;
-    if (Object.keys(parts).length === 0) return kept(host);
-    sess.draft = null; return saveDocs(io, host, parts);
+    dropObject();
+    sess.painting = null;
+    sess.label = "";
+    sess.sheet = null;
+    sess.confirm = false;
+    sess.note = null;
+    sess.moving = null;
+    sess.pick = null;
+    sess.ask = null;
+    sess.talking = false;
+    sess.link = null;
+    return restoreSnap(io, host, snap);
   }
   if (act === "s:fresh-go") {
     const map = live(host.files); if (map === null || sess.path === null || sess.stagePath === null) return { ...host, banner: "Can't open this map", leave: false, test: false };
     const fresh = startNew(map, got.stage);
-    sess.stack = push(sess.stack, { map: structuredClone(map), stage: structuredClone(got.stage) });
+    recordEdit(sess, { map: structuredClone(map), stage: structuredClone(got.stage) }, "start new");
     sess.painting = null; sess.label = ""; sess.sheet = null; sess.confirm = false; sess.note = null; sess.moving = null; sess.draft = null; sess.pick = null; sess.ask = null; sess.talking = false;
     return saveDocs(io, host, { [sess.path]: retile(fresh.map, got.parsed["project.json"]), [sess.stagePath]: fresh.stage });
   }
@@ -419,23 +486,23 @@ export async function stageClick(act: string, stageId: string, host: Host, io: I
     const cell = { c, r };
     if (sess.moving !== null) {
       const id = tileId(got.map, c, r), why = refuse(placed.some((item) => same(item, cell)) ? "occupied" : closedType(got.slice, id) ? "closed" : null, typeLabel(got.slice, id));
-      if (why !== null) { sess.note = why; sess.sel = cell; return { ...kept(host), dirty: true }; }
+      if (why !== null) { sess.note = why; sess.sel = pickSel(got, placed, cell); return { ...kept(host), dirty: true }; }
       const next = moveEntry(got.stage, sess.moving, cell); sess.moving = null; sess.note = null; sess.sheet = null;
       return commitStage(io, host, next, got.stage);
     }
     if (sess.painting !== null) {
       const busy = placed.some((item) => same(item, cell));
-      if (busy && closedType(got.slice, sess.painting)) { sess.note = "A unit stands here"; sess.sel = cell; return { ...kept(host), dirty: true }; }
+      if (busy && closedType(got.slice, sess.painting)) { sess.note = "A unit stands here"; sess.sel = pickSel(got, placed, cell); return { ...kept(host), dirty: true }; }
       const map = live(host.files); if (map === null) return { ...host, banner: "Can't open this map", leave: false, test: false };
       if (sess.draft === null) {
-        sess.stack = push(sess.stack, structuredClone(map) as Obj);
+        recordEdit(sess, structuredClone(map) as Obj, "paint");
       }
-      sess.draft = retile(paintCells(map, [cell], sess.painting), got.parsed["project.json"]); sess.note = null; sess.sel = cell; sess.sheet = null;
+      sess.draft = retile(paintCells(map, [cell], sess.painting), got.parsed["project.json"]); sess.note = null; sess.sel = pickSel(got, placed, cell); sess.sheet = null;
       return { ...host, dirty: true, leave: false, test: false };
     }
     if (sess.tool === "objects" && sess.aim === null) return objectTap(got, placed, cell, host, io);
     if (sess.tool !== null) return aimTool(got, placed, cell, host);
-    sess.sheet = cell; sess.sel = cell; sess.view = false; sess.confirm = false; return kept(host);
+    sess.sheet = cell; sess.sel = pickSel(got, placed, cell); sess.view = false; sess.confirm = false; return kept(host);
   }
   if (act.startsWith("s:paint:") && sess.tool === "paint") {
     const row = sheetRows(got.slice, false).find((item) => item.id === act.slice(8));
@@ -504,8 +571,8 @@ export async function stageClick(act: string, stageId: string, host: Host, io: I
     const id = act.slice(7), rows = sheetRows(got.slice, sess.sheet !== null && placed.some((item) => sess.sheet !== null && same(item, sess.sheet))), row = rows.find((item) => item.id === id);
     if (row === undefined || sess.sheet === null) return kept(host);
     const map = live(host.files); if (map === null) return { ...host, banner: "Can't open this map", leave: false, test: false };
-    if (sess.painting === null) sess.stack = push(sess.stack, structuredClone(map) as Obj);
-    sess.painting = row.id; sess.label = row.label; sess.draft = retile(paintCells(map, [sess.sheet], row.id), got.parsed["project.json"]); sess.note = null; sess.sel = sess.sheet; sess.sheet = null;
+    if (sess.painting === null) recordEdit(sess, structuredClone(map) as Obj, "paint");
+    sess.painting = row.id; sess.label = row.label; sess.draft = retile(paintCells(map, [sess.sheet], row.id), got.parsed["project.json"]); sess.note = null; sess.sel = sess.sheet === null ? null : pickSel(got, placed, sess.sheet); sess.sheet = null;
     return { ...host, dirty: true, leave: false, test: false };
   }
   const here = (): Mark | null => sess.sheet === null ? null : placed.find((item) => sess.sheet !== null && same(item, sess.sheet)) ?? null;
