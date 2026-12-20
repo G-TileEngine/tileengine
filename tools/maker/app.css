@@ -125,3 +125,6 @@ button:active:not(:disabled) { filter: brightness(0.94); }
 .body.stage { overflow: hidden; touch-action: none; position: relative; padding: 0; }
 .body.stage > .grid { transform-origin: 0 0; will-change: transform; }
 .recentre-pill { position: absolute; z-index: 4; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); min-width: 44px; min-height: 44px; padding: 0 14px; border-radius: 999px; white-space: nowrap; width: max-content; }
+.redo-chip { position: absolute; z-index: 4; left: 124px; bottom: calc(8px + env(safe-area-inset-bottom)); min-width: 44px; min-height: 48px; padding: 4px; border: 0; background: transparent; }
+.redo-chip > span { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); font-weight: 700; color: var(--ink); }
+.undo-chip:disabled > span { opacity: 0.45; }
