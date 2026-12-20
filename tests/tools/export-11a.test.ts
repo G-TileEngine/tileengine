@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { crc32 as zlibCrc } from "node:zlib";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import { prefix } from "../../src/editor/project/home.ts";
 import { debugGlobals, networkUrls, playOnly } from "../../tools/apk/build.ts";
 import { gameZip, shipped } from "../../tools/export/game.ts";
@@ -21,6 +21,9 @@ const MAP = "maps/map_01JDAM00000000000000000001.json";
 const STAGE = "stages/stage_01JDAS00000000000000000001.json";
 const playDir = mkdtempSync(join(tmpdir(), "s11a-play-"));
 build(playDir, "a".repeat(40));
+after(() => {
+  rmSync(playDir, { recursive: true, force: true });
+});
 const walk = (root: string): Record<string, string> => Object.fromEntries(readdirSync(root, { recursive: true, withFileTypes: true }).flatMap((ent) => (ent.isFile() ? [[join(ent.parentPath, ent.name).slice((root.endsWith("/") ? root : `${root}/`).length).replaceAll("\\", "/"), readFileSync(join(ent.parentPath, ent.name), "utf8")] as [string, string]] : [])));
 const demo = (): Record<string, string> => walk(fileURLToPath(new URL("../../fixtures/demo.tileproj/", import.meta.url)));
 const play = walk(playDir);
@@ -31,8 +34,10 @@ const banned = (text: string): boolean => ["@te/project-write", "createWritable"
 const clean = (entries: readonly { name: string; data: Uint8Array }[]): boolean => entries.every((entry) => !entry.name.split("/").includes("migrations") && !entry.name.includes("project-write") && !banned(textOf(entry.data)));
 const apkOk = (entries: readonly { name: string; data: Uint8Array }[]): boolean => {
   const dir = mkdtempSync(join(tmpdir(), "s11a-www-"));
-  for (const entry of entries) writeFileSync((mkdirSync(dirname(join(dir, entry.name)), { recursive: true }), join(dir, entry.name)), entry.data);
-  return networkUrls(dir).length === 0 && playOnly(dir).length === 0 && debugGlobals(dir).length === 0 && ours(textOf(entries.find((entry) => entry.name === "build.json")?.data ?? new Uint8Array()));
+  try {
+    for (const entry of entries) writeFileSync((mkdirSync(dirname(join(dir, entry.name)), { recursive: true }), join(dir, entry.name)), entry.data);
+    return networkUrls(dir).length === 0 && playOnly(dir).length === 0 && debugGlobals(dir).length === 0 && ours(textOf(entries.find((entry) => entry.name === "build.json")?.data ?? new Uint8Array()));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 };
 test("11a zip: zipStore writes a stored zip that unzipStore reads back byte for byte, with Node's zlib CRC-32", () => {
   const hello = new TextEncoder().encode("hello");

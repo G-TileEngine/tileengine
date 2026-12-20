@@ -2,13 +2,21 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import { demoZip, gameWww, listFiles, patchGradle, zipCommit } from "../../tools/apk/build.ts";
 import { gameZip } from "../../tools/export/game.ts";
 import { zipStore } from "../../tools/export/zip.ts";
 import { build, ROOT } from "../../tools/play-stage/build.ts";
 const enc = new TextEncoder();
-const dir = (): string => mkdtempSync(join(tmpdir(), "apk-11b-"));
+const made: string[] = [];
+const dir = (): string => {
+  const d = mkdtempSync(join(tmpdir(), "apk-11b-"));
+  made.push(d);
+  return d;
+};
+after(() => {
+  for (const d of made) rmSync(d, { recursive: true, force: true });
+});
 const readTree = (root: string): Record<string, string> => Object.fromEntries(listFiles(root).map((name) => [name, readFileSync(join(root, name), "utf8")]));
 const files = (rows: readonly (readonly [string, string])[]): Uint8Array => zipStore(rows.map(([name, body]) => ({ name, data: enc.encode(body) })));
 const COMMIT = "c".repeat(40);

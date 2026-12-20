@@ -7,7 +7,7 @@ import { heroCard, heroOf, type Hero } from "./hero.ts";
 import { buildButton, buildSheet, type BuildSheet, type BuildView } from "./build-sheet.ts";
 import { icon, thumb } from "./icons.ts";
 import { budgetsRow, budgetsTap } from "./budgets.ts";
-import { buildGame, playBase } from "./export.ts";
+import { buildGame, gameBase } from "./export.ts";
 import { bindRooms, roomClick, roomLine, roomSheet, roomTail } from "./rooms.ts";
 import { bindUnits, openUnit, rememberUnit, unitClick, unitCount, unitEditing, unitLine, unitPage, unitSheet, unitTail } from "./units.ts";
 import { addFind, rememberAbility } from "./add-ability.ts";
@@ -196,7 +196,7 @@ async function beginTest(aim?: AimAt & { readonly stageId?: string }, held?: Ses
 function aimAt(text: DocText, unit: string, ability: string | null): AimAt {
   if (ability === null) return { unitId: unit };
   const parsed = parseProject(text); let behaviour = "";
-  if (parsed.ok) for (const [path, doc] of Object.entries(parsed.files)) if (path.startsWith("setups/") && typeof doc === "object" && doc !== null && !Array.isArray(doc) && "id" in doc && doc["id"] === ability && typeof doc["behaviourId"] === "string") behaviour = doc["behaviourId"];
+  if (parsed.ok) for (const [path, doc] of Object.entries(parsed.files)) if (path.startsWith("setups/") && typeof doc === "object" && doc !== null && !Array.isArray(doc) && "id" in doc && doc["id"] === ability && "behaviourId" in doc && typeof doc["behaviourId"] === "string") behaviour = doc["behaviourId"];
   const aim = aimKind(behaviour);
   return { unitId: unit, abilityId: ability, ...(aim === undefined ? {} : { aim }) };
 }
@@ -326,7 +326,7 @@ async function buildNow(): Promise<void> {
   built = null;
   building = "busy"; state.problems = []; paint();
   try {
-    const got = await buildGame(store, id, async (path) => { const res = await fetch(new URL(path, playBase(import.meta.url))); if (!res.ok) throw new Error(`Can't build: ${path}`); return res.text(); });
+    const got = await buildGame(store, id, async (path) => { const res = await fetch(new URL(path, gameBase(import.meta.url))); if (!res.ok) throw new Error(`Can't build: ${path}`); return res.text(); });
     if (!got.ok) { state.banner = got.lines.join(" "); building = "idle"; paint(); return; }
     builtFile = new File([got.bytes as BlobPart], `${id}-game.zip`, { type: "application/zip" });
     download(builtFile);

@@ -24,6 +24,12 @@ export function build(out: string, commit: string, root: string = ROOT, dev = fa
   for (const name of readdirSync(maker)) if (name !== stamp && name !== "index.html") rmSync(join(maker, name), { recursive: true });
   const playRoot = join(out, "play-stage"); playBuild(join(playRoot, stamp), commit, root, dev);
   for (const name of readdirSync(playRoot)) if (name !== stamp) rmSync(join(playRoot, name), { recursive: true });
+  const gameRoot = join(out, "play-game");
+  playBuild(join(gameRoot, stamp), commit, root, dev, true);
+  for (const name of readdirSync(gameRoot)) {
+    if (name === stamp) continue;
+    rmSync(join(gameRoot, name), { recursive: true });
+  }
   const files: Record<string, string> = { "maker/index.html": sha(html) }; for (const name of names) files[`maker/${stamp}/${name}`] = sha(bag.get(name) ?? "");
   const body = `${JSON.stringify({ commit, node: process.versions.node, entry: "index.html", files }, null, 2)}\n`;
   writeFileSync(join(out, "build.json"), body); return body;

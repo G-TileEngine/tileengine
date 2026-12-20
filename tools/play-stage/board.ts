@@ -1,4 +1,4 @@
-import { objectsWithRecipes } from "./recipe-objects.ts";
+import { objectsWithRecipes } from "./placed-source.ts";
 import { installOne } from "../../src/rules/behaviours/registry.ts";
 import { reachCells, walkTo } from "../../src/rules/move/path.ts";
 import { STEP_PATTERN } from "../../src/rules/move/step-pattern.ts";

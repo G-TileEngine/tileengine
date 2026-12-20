@@ -20,6 +20,10 @@ export function playBase(url: string): string {
   if (slash < 0) throw new Error("Can't build: /maker/");
   return `${url.slice(0, at)}/play-stage/${rest.slice(0, slash)}/`;
 }
+/** Build game reads the release play tree (play-game/<stamp>/), which ships no recipe interpreter. */
+export function gameBase(url: string): string {
+  return playBase(url).replace("/play-stage/", "/play-game/");
+}
 export async function buildGame(store: MakerStore, id: string, get: (path: string) => Promise<string>): Promise<{ readonly ok: true; readonly bytes: Uint8Array } | { readonly ok: false; readonly lines: readonly string[] }> {
   const text = await readTree(store, prefix(id));
   const parsed = parseProject(text);
