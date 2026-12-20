@@ -18,7 +18,8 @@ import { effectCount, effectsAct, effectsSection, effectsSheet, fxOpen } from ".
 import { mountPreview, stopPreview } from "./fx-preview.ts";
 import { browserDriver } from "./fx-strip.ts";
 import { bindStage, dropUndo, rememberTalk, stageClick, stageCommit, stageLine, stageRows, stageScreen, stageSess } from "./stage.ts";
-import { forgetMount, mountHtml, studioBack, studioOpen } from "./studio.ts";
+import { forgetMount, mountHtml, noteHtml, studioBack, studioOpen } from "./studio.ts";
+import { dropStage, keptStage, patchStage, type Node as PatchNode } from "./grid-patch.ts";
 import { commitWrites, makerStore, movePrefix, readTree, templatePicture, withPictures, type MakerStore } from "./store.ts";
 import { loadPictures } from "./map-pictures.ts";
 import { backScreen, launchTest, openSaved, type AimAt, type Next, type PlayReady } from "./test-launch.ts";
@@ -50,10 +51,23 @@ function sheet(): string {
 }
 let painted = "";
 /** M1-1a persistent shell: keep each screen's .body scroll across repaints, and leave the DOM alone when the paint is identical. */
-function mount(root: HTMLElement, key: string, html: string): void {
+const makeNodes = (html: string): readonly PatchNode[] => {
+  const t = document.createElement("template");
+  t.innerHTML = html;
+  return Array.from(t.content.childNodes);
+};
+function mount(root: HTMLElement, key: string, html: string, stage: string | null = null): void {
   const body = root.querySelector(":scope > .body"), same = painted === key, top = same && body instanceof HTMLElement ? body.scrollTop : 0, left = same && body instanceof HTMLElement ? body.scrollLeft : 0;
   painted = key;
-  mountHtml(root, html);
+  if (stage !== null && patchStage(root, stage, html, makeNodes)) {
+    noteHtml(html);
+  } else {
+    if (stage === null) {
+      dropStage();
+    }
+    mountHtml(root, html);
+    keptStage();
+  }
   const next = root.querySelector(":scope > .body");
   if (next instanceof HTMLElement && same) {
     next.scrollTop = top;
@@ -65,6 +79,9 @@ function paint(): void {
   const root = app(), banner = state.banner === null ? "" : `<p class="banner bad" role="alert">${esc(state.banner)} <button type="button" class="btn ghost" data-act="dismiss">Dismiss</button></p>`, toast = state.toast === null ? "" : `<div class="toast${unitEditing() || rulesOpen() || levelsOpen() || fxOpen() || menuView() !== "none" ? " above" : ""}" role="status"><span>${esc(state.toast)}</span><button type="button" class="btn ghost" data-act="undo">Undo</button></div>`;
   if (state.screen === "fatal") { mount(root, state.screen, `<div class="body"><p class="banner bad" role="alert">${esc(OPFS)}</p></div>`); return; }
   if (state.screen === "missing") {
+    dropStage();
+  }
+  if (state.screen === "missing") {
     forgetMount();
   }
   if (state.screen === "missing") { root.innerHTML = `<header class="topbar"><h1>Can't open</h1></header><div class="body"><p class="banner bad" role="alert">${esc(state.banner ?? "Can't open this project")}</p><button type="button" class="btn primary" data-act="back">Back to maker</button></div>`; return; }
@@ -73,7 +90,7 @@ function paint(): void {
     const edit = unitEditing() ? `<div class="scrim studio-scrim"><div class="sheet studio" data-studio="unit">${unitPage(state.files, state.readOnly, state.banner)}</div></div>` : "";
     const child = roomSheet(state.files) + unitSheet() + levelsSheet(state.files, state.readOnly) + effectsSheet(state.files, state.readOnly) + buildSheet(built);
     const menu = built === null && edit === "" ? menuSheet(state.stageId) : "";
-    mount(root, state.screen, stageScreen(state.stageId, { files: state.files, rev: state.rev, readOnly: state.readOnly, banner: state.banner, dirty: state.dirty }) + menu + child + artSheet(state.files, state.stageId, state.readOnly) + edit + toast);
+    mount(root, state.screen, stageScreen(state.stageId, { files: state.files, rev: state.rev, readOnly: state.readOnly, banner: state.banner, dirty: state.dirty }) + menu + child + artSheet(state.files, state.stageId, state.readOnly) + edit + toast, state.stageId);
     mountPreview(root, browserDriver);
     return;
   }
@@ -184,6 +201,7 @@ function enterPlay(docs: PlayReady, scroll: number, aim?: AimAt, next?: Next): v
   const out = (): void => { canvas.remove(); document.querySelector("#hud")?.remove(); root.hidden = false; state.screen = backScreen(new URLSearchParams(location.search).get("from")); state.problems = []; history.pushState(null, "", location.pathname); paint(); const body = document.querySelector(".body"); if (body instanceof HTMLElement) body.scrollTop = scroll; };
   const travel = next === undefined ? undefined : (link: LinkEvent, party: SessionParty): void => { const got = next(docs, link, party); if (got.docs === null) { out(); state.banner = got.error; paint(); return; } if (link.autosave) saveTrip(link, party); canvas.remove(); document.querySelector("#hud")?.remove(); enterPlay(got.docs, scroll, undefined, next); };
   stopPreview();
+  dropStage();
   try { startMatch(docs, out, aim, travel); root.hidden = true; } catch (e) { canvas.remove(); throw e; }
 }
 async function saveStage(): Promise<boolean> {

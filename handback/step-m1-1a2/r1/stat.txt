@@ -1,0 +1,8 @@
+ tests/FLOOR                           |   2 +-
+ tests/tools/m1-1a-shell.test.ts       |   2 +-
+ tests/tools/m1-1a2-grid-patch.test.ts | 197 ++++++++++++++++++++++++++++++++++
+ tools/maker/grid-patch.ts             | 136 +++++++++++++++++++++++
+ tools/maker/home.ts                   |  26 ++++-
+ tools/maker/stage.ts                  |  31 +++++-
+ tools/maker/studio.ts                 |   4 +
+ 7 files changed, 388 insertions(+), 10 deletions(-)
