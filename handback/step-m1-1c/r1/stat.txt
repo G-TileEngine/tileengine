@@ -1,0 +1,8 @@
+ tests/FLOOR                              |   2 +-
+ tests/tools/m1-1c-selection-undo.test.ts | 127 ++++++++++++++++++++++++++++
+ tools/maker/app.css                      |   3 +
+ tools/maker/commands.ts                  |  38 +++++++++
+ tools/maker/selection.ts                 |  30 +++++++
+ tools/maker/stage.ts                     | 137 +++++++++++++++++++++++--------
+ tools/maker/studio.ts                    |   7 +-
+ 7 files changed, 306 insertions(+), 38 deletions(-)
