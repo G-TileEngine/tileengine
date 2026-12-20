@@ -45,3 +45,7 @@ export function mountHtml(root: { innerHTML: string }, html: string): boolean {
 export function forgetMount(): void {
   lastHtml = null;
 }
+/** M1-1a2: after a stage patch changed #app without a full write, record html as the string #app now shows. */
+export function noteHtml(html: string): void {
+  lastHtml = html;
+}

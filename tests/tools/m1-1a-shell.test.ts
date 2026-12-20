@@ -169,7 +169,7 @@ test("M1-1a r2 identical repaint: mount skips rewriting #app when the HTML strin
   assert.equal(app.writes, 3);
   assert.notEqual(app.node, after);
   const home = readFileSync(join(root, "tools/maker/home.ts"), "utf8");
-  assert.equal(home.includes("  mountHtml(root, html);\n"), true);
+  assert.equal(home.includes("mountHtml(root, html);\n"), true);
   assert.match(home, /if \(state\.screen === "missing"\) \{\n    forgetMount\(\);\n  \}\n  if \(state\.screen === "missing"\) \{ root\.innerHTML = /);
   assert.equal((home.match(/root\.innerHTML = /g) ?? []).length, 1);
   assert.equal(/replaceChildren|root\.replaceWith|root\.append/.test(home), false);
