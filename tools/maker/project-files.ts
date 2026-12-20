@@ -10,3 +10,15 @@ export function parseProject(files: Readonly<Record<string, string>>): { readonl
   }
   return { ok: true, files: out };
 }
+
+type Parsed = ReturnType<typeof parseProject>;
+let heldFiles: Readonly<Record<string, string>> | null = null, heldParsed: Parsed | null = null;
+/** M1-1a parsed-project cache: a repaint reuses the parse while the files object is the same one. Every write hands the maker a new files object, which re-parses. Callers must not mutate a files object in place. */
+export function cachedProject(files: Readonly<Record<string, string>>): Parsed {
+  if (heldParsed !== null && heldFiles === files) {
+    return heldParsed;
+  }
+  heldFiles = files;
+  heldParsed = parseProject(files);
+  return heldParsed;
+}
