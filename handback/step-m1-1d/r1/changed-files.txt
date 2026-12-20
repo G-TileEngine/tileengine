@@ -1,0 +1,5 @@
+M	tests/FLOOR
+A	tests/tools/m1-1d-hit-test.test.ts
+A	tools/maker/hit-test.ts
+M	tools/maker/home.ts
+M	tools/maker/stage.ts

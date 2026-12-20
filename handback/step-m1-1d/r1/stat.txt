@@ -1,0 +1,6 @@
+ tests/FLOOR                        |  2 +-
+ tests/tools/m1-1d-hit-test.test.ts | 40 ++++++++++++++++++++++++++++++++++++++
+ tools/maker/hit-test.ts            | 37 +++++++++++++++++++++++++++++++++++
+ tools/maker/home.ts                | 34 +++++++++++++++++++++++++++++---
+ tools/maker/stage.ts               | 27 +++++++++++++++++++++++++
+ 5 files changed, 136 insertions(+), 4 deletions(-)
