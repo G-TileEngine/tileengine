@@ -1,0 +1,9 @@
+ tests/FLOOR                      |   2 +-
+ tests/tools/m1-1b-camera.test.ts | 112 +++++++++++++++++++++++++++++++++++++++
+ tools/maker/app.css              |   3 ++
+ tools/maker/camera.ts            |  45 ++++++++++++++++
+ tools/maker/home.ts              |  95 +++++++++++++++++++++++++++++++++
+ tools/maker/stage.ts             |   3 +-
+ tools/maker/studio.ts            |   8 ++-
+ tools/play-stage/hud.ts          |   2 +-
+ 8 files changed, 265 insertions(+), 5 deletions(-)
