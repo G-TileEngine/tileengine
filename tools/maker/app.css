@@ -122,3 +122,6 @@ button:active:not(:disabled) { filter: brightness(0.94); }
 .studio-scrim { padding: 0; align-items: stretch; }
 .sheet.studio { width: 100%; max-width: none; height: 100dvh; max-height: 100dvh; border-radius: 0; display: flex; flex-direction: column; overflow: auto; }
 .studio-back { min-height: 44px; min-width: 44px; white-space: nowrap; }
+.body.stage { overflow: hidden; touch-action: none; position: relative; padding: 0; }
+.body.stage > .grid { transform-origin: 0 0; will-change: transform; }
+.recentre-pill { position: absolute; z-index: 4; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); min-width: 44px; min-height: 44px; padding: 0 14px; border-radius: 999px; white-space: nowrap; width: max-content; }
