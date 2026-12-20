@@ -1,0 +1,17 @@
+M	package.json
+M	tests/FLOOR
+M	tests/editor/effect-e7-carries.test.ts
+M	tests/tools/apk-11b.test.ts
+M	tests/tools/apk.test.ts
+M	tests/tools/export-11a.test.ts
+A	tests/tools/pause3-release-export.test.ts
+M	tools/effect-designer/page.ts
+M	tools/maker/build.ts
+M	tools/maker/export.ts
+M	tools/maker/home.ts
+M	tools/play-stage/board.ts
+M	tools/play-stage/build.ts
+A	tools/play-stage/placed-frozen.ts
+A	tools/play-stage/placed-source.ts
+D	ui-shell/mock-effects-v3/effects-v3.css
+D	ui-shell/mock-effects-v3/js/fx-render.js

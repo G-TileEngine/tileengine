@@ -1,0 +1,18 @@
+ package.json                              |  3 +-
+ tests/FLOOR                               |  2 +-
+ tests/editor/effect-e7-carries.test.ts    |  2 +-
+ tests/tools/apk-11b.test.ts               | 12 ++++-
+ tests/tools/apk.test.ts                   |  5 +-
+ tests/tools/export-11a.test.ts            | 13 +++--
+ tests/tools/pause3-release-export.test.ts | 80 +++++++++++++++++++++++++++++++
+ tools/effect-designer/page.ts             | 12 +++--
+ tools/maker/build.ts                      |  6 +++
+ tools/maker/export.ts                     |  4 ++
+ tools/maker/home.ts                       |  6 +--
+ tools/play-stage/board.ts                 |  2 +-
+ tools/play-stage/build.ts                 |  6 ++-
+ tools/play-stage/placed-frozen.ts         | 11 +++++
+ tools/play-stage/placed-source.ts         |  2 +
+ ui-shell/mock-effects-v3/effects-v3.css   |  1 -
+ ui-shell/mock-effects-v3/js/fx-render.js  |  1 -
+ 17 files changed, 147 insertions(+), 21 deletions(-)
