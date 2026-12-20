@@ -43,7 +43,10 @@ test("the www folder is a play-only static build: no network URL, no editor file
     assert.equal(body.minSdk, 26);
     assert.equal(body.androidScheme, "https");
     assert.equal(body.appId, APP_ID);
-  } finally { rmSync(out, { recursive: true, force: true }); }
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+    rmSync(join(out, "..", "apk-build.json"), { force: true });
+  }
 });
 
 test("patchMainActivity is rewritten after a sync overwrite and patchGradle keeps minSdk 26 and portrait", () => {

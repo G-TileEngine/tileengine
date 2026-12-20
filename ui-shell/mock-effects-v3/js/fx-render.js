@@ -1,1 +1,0 @@
-// Moved to the private repo G-TileEngine/tileengine-private at `from-public/ui-shell/mock-effects-v3/js/fx-render.js`, sha256 `16cc8f3cbc0808c07761b09c27cac10fe8758e5168413532df76a06389888cf6`, on 2026-11-19 at the CEO's request. Ask CoS for access.

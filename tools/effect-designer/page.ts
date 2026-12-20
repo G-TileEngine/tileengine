@@ -29,6 +29,8 @@ let view: View = VIEW0, intent: Intent | null = intentFor(q.get("kind")), ramp: 
 let docs: Record<string, Row> = {}, trash: string[] = []; const taken = new Set<string>(), revs: Record<string, number | null> = {};
 let chosen: Work | null = null, prev: Work | null = null, shelf: Card[] = [], picked: string[] = [], anchor: FxDocValues | null = null, rolls: number[] = [], layer = "", mm: Mixer | null = null, kids: Child[] = [], kidAt = 0, kidOn = -1, punch = 0, motes = false;
 let fitted = false, undone: { entry: Entry; moves: Move[]; docs: Record<string, Row> } | null = null;
+/** Law 12: a move whose doc has no rev counts as rev 0. */
+const NO_REV = 0;
 const fit = (): number => fitZoom(canvas.clientWidth, canvas.clientHeight, devicePixelRatio, STRIP.cols * 16, STRIP.rows * 16); view = zoom(view, fit());
 const store = opfsStore(await navigator.storage.getDirectory()), mint = minter(() => Date.now(), (n) => crypto.getRandomValues(new Uint8Array(n)));
 await purgeTrash(store);
@@ -92,13 +94,17 @@ const undo = async (): Promise<void> => { if (entry === undefined) return; const
   const done = await commit(store, got.docs, revs, { moves: got.moves }); if ("error" in done) { say(`${done.error} ${done.name}`); return; }
   docs = { ...got.docs }; entry = undefined; undone = { entry: held, moves: got.moves, docs: got.docs }; for (const m of got.moves) { trash.push(m.to); revs[m.from] = null; revs[m.to] = Number(m.doc["rev"] ?? 0); } for (const [k, d] of Object.entries(docs)) revs[k] = Number(d["rev"]); say("Undone."); redoBtn();
 } catch (e) { say(`Not undone: storage error (${e instanceof Error ? e.message : "error"}). Nothing was changed.`); } };
-const redo = async (): Promise<void> => { if (undone === null) return; try {
-  const got = redoGroup(docs, undone.entry, undone.moves, at()); if ("error" in got) { say(got.error); return; }
+const redo = async (): Promise<void> => {
+  const held = undone;
+  if (held === null) return;
+  const heldEntry = held.entry;
+  try {
+  const got = redoGroup(docs, held.entry, held.moves, at()); if ("error" in got) { say(got.error); return; }
   const r = await commit(store, got.docs, revs, { moves: got.moves });
   const gone = trashGone(r, got.moves); if (gone !== null) undone = null;
   if (gone !== null) { say("Not redone: its deleted copy is gone (a reload cleared it, maybe in another tab). Nothing was changed."); return; }
   if ("error" in r) { say(`${r.error} ${r.name}`); return; }
-  docs = got.docs; entry = undone.entry; undone = null; for (const m of got.moves) { revs[m.from] = null; revs[m.to] = Number(m.doc["rev"] ?? 0); } for (const [k, d] of Object.entries(docs)) revs[k] = Number(d["rev"]); say("Redone. One undo.", "Undo");
+  docs = got.docs; entry = heldEntry; undone = null; for (const m of got.moves) { revs[m.from] = null; revs[m.to] = Number(m.doc["rev"] ?? NO_REV); } for (const [k, d] of Object.entries(docs)) revs[k] = Number(d["rev"]); say("Redone. One undo.", "Undo");
 } catch (e) { say(`Not redone: storage error (${e instanceof Error ? e.message : "error"}). Nothing was changed.`); } };
 draw(); boot(); new IntersectionObserver((es) => { const next = seen(view, es.some((e) => e.isIntersecting)); if (next === view) return; view = next; boot(); }, { rootMargin: "320px 0px 320px 0px" }).observe(canvas);
 document.querySelector("#save")?.addEventListener("click", () => void save()); document.querySelector("#undo")?.addEventListener("click", () => void undo());
