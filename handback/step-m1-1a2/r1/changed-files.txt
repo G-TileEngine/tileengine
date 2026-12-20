@@ -1,0 +1,7 @@
+M	tests/FLOOR
+M	tests/tools/m1-1a-shell.test.ts
+A	tests/tools/m1-1a2-grid-patch.test.ts
+A	tools/maker/grid-patch.ts
+M	tools/maker/home.ts
+M	tools/maker/stage.ts
+M	tools/maker/studio.ts
