@@ -115,3 +115,10 @@ i.sw { image-rendering: pixelated; }
 .chip-row > .sub { grid-column: 1 / -1; }
 .chip-row .pick { padding: 0 4px; gap: 4px; min-width: 0; font-size: 0.8rem; }
 .chip-row .sw { width: 20px; height: 20px; }
+/* M1-1a stability-first responsiveness: no double-tap zoom delay on controls, and pressed feedback. */
+html, body, button { touch-action: manipulation; }
+button:active:not(:disabled) { filter: brightness(0.94); }
+/* M1-1a Studio Sheet shell: full-screen 390x844 sheet in the calm r62 look, with a 44 px Back to Stage target. */
+.studio-scrim { padding: 0; align-items: stretch; }
+.sheet.studio { width: 100%; max-width: none; height: 100dvh; max-height: 100dvh; border-radius: 0; display: flex; flex-direction: column; overflow: auto; }
+.studio-back { min-height: 44px; min-width: 44px; white-space: nowrap; }

@@ -1,0 +1,11 @@
+M	tests/FLOOR
+A	tests/tools/m1-1a-shell.test.ts
+M	tools/maker/app.css
+M	tools/maker/effects.ts
+M	tools/maker/home.ts
+M	tools/maker/project-files.ts
+A	tools/maker/registry.ts
+M	tools/maker/rooms.ts
+M	tools/maker/stage.ts
+A	tools/maker/studio.ts
+M	tools/maker/units.ts

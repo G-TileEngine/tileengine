@@ -9,7 +9,8 @@ import { closedType, sheetRows, typeLabel, type SheetRow } from "../../src/edito
 import { fillTalk, talkKnobs, talkLimit } from "../../src/editor/stage/talk.ts";
 import { canUndo, pop, push } from "../../src/editor/stage/undo.ts";
 import type { ProjectFiles } from "../../src/project/load/types.ts";
-import { parseProject } from "./project-files.ts";
+import { cachedProject, parseProject } from "./project-files.ts";
+import type { StageSnap } from "./studio.ts";
 import { rulesOpen, rulesSheet } from "./rules-panel.ts";
 import { askSheet, goesSheet, LINK_LABEL, moveChip, placeButtons, talkSheet, unitButtons, unitPicker } from "./stage-sheets.ts";
 import { commitWrites, readTree, type MakerStore } from "./store.ts";
@@ -40,6 +41,8 @@ const blank = (id: string, project: string): Sess => ({ id, project, draft: null
 let sess: Sess = blank("", ""), skeleton: Obj | null = null;
 export function bindStage(id: string, project: string): void { if (sess.id !== id || sess.project !== project) sess = blank(id, project); }
 export const dropUndo = (): void => { sess.stack = []; };
+/** M1-1a: the shell-owned stage session, for the Studio Sheet snapshot (selection, sheet, tool, Undo stack). */
+export const stageSess = (): StageSnap => sess;
 export function rememberTalk(doc: unknown): void { if (isObj(doc)) skeleton = doc; }
 export function stageLine(value: string, max: number): string { const next = Number.isInteger(max) && max >= 0 ? [...value].slice(0, max).join("") : value; sess.line = next; return next; }
 function same(a: Cell, b: Cell): boolean { return a.c === b.c && a.r === b.r; }
@@ -98,7 +101,7 @@ export async function stageCommit(io: Io, files: DocText, rev: number): Promise<
   return sess.draft === null ? { ok: true, files, rev, dirty: false } : writeMap(io, files, rev, sess.draft);
 }
 function bundle(files: DocText, stageId: string): { readonly parsed: ProjectFiles; readonly stage: Obj; readonly map: Obj; readonly slice: Obj } | { readonly error: string } {
-  const parsed = parseProject(files); if (!parsed.ok) return { error: parsed.message };
+  const parsed = cachedProject(files); if (!parsed.ok) return { error: parsed.message };
   const stage = docAt(parsed.files, "stages", stageId); if (stage === null) return { error: "Can't open this stage" };
   const ref = stage.doc["mapRef"]; if (typeof ref !== "string") return { error: "Can't open this stage" };
   const map = docAt(parsed.files, "maps", ref); if (map === null) return { error: "Can't open this map" };
@@ -237,7 +240,7 @@ function cellsHtml(map: Obj, slice: Obj, stage: Obj, placed: readonly Mark[], se
   return `${html}</div>`;
 }
 export function stageRows(files: DocText): { readonly id: string; readonly name: string }[] {
-  const parsed = parseProject(files); if (!parsed.ok) return [];
+  const parsed = cachedProject(files); if (!parsed.ok) return [];
   const root = parsed.files["project.json"], project = isObj(root) && isObj(root["project"]) ? root["project"] : {};
   return list(project["stages"]).flatMap((id) => { if (typeof id !== "string") return []; const stage = docAt(parsed.files, "stages", id); return stage === null ? [] : [{ id, name: typeof stage.doc["name"] === "string" ? stage.doc["name"] : id }]; });
 }
