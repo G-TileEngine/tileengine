@@ -1,0 +1,18 @@
+ .../maps/map_01JDEM00000000000000000002.json       |   7 +-
+ tests/FLOOR                                        |   2 +-
+ tests/tools/f2a2-menu-kit.test.ts                  |   4 +-
+ tests/tools/f4a-tools.test.ts                      |  20 ++--
+ tests/tools/m1-1h-chrome.test.ts                   | 121 +++++++++++++++++++++
+ tools/maker/app.css                                |  15 ++-
+ tools/maker/chrome.ts                              |  35 ++++++
+ tools/maker/effects.ts                             |   3 +-
+ tools/maker/game-menu.ts                           |   6 +-
+ tools/maker/home.ts                                |  24 +++-
+ tools/maker/icons.ts                               |   3 +
+ tools/maker/stage.ts                               |  67 +++++++++++-
+ tools/maker/starter.ts                             |   3 +-
+ tools/maker/studio.ts                              |   2 +-
+ tools/maker/tokens.css                             |  21 ++++
+ tools/maker/tool-bar.ts                            |   2 +-
+ tools/maker/units.ts                               |   3 +-
+ 17 files changed, 307 insertions(+), 31 deletions(-)

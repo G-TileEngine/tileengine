@@ -38,25 +38,25 @@ async function open(id: string, files: Record<string, string>, readOnly = false)
   rulesShut();
   return { host: { files, rev: storedRev(parsed.files), readOnly, banner: null, dirty: false }, io };
 }
-const tools = (html: string): string[][] => [...html.matchAll(/class="tool" data-act="s:tool:(\w+)" aria-pressed="(\w+)"( disabled)?/g)].map((m) => [m[1] ?? "", m[2] ?? "", m[3] === undefined ? "" : "off"]);
+const tools = (html: string): string[][] => [...html.matchAll(/class="tool" data-act="(?:s:(?:tool|dock)|m):(\w+)" aria-pressed="(\w+)"( disabled)?/g)].map((m) => [m[1] ?? "", m[2] ?? "", m[3] === undefined ? "" : "off"]);
 const picks = (html: string): string[][] => [...html.matchAll(/class="pick" data-act="s:(?:paint|aim):([\w-]+)" aria-pressed="(\w+)"( disabled)?>(?:<span class="sw t-(\w+)"><\/span>)?([^<]+)/g)].map((m) => [m[5] ?? "", m[2] ?? "", m[4] ?? "", m[3] === undefined ? "" : "off"]);
 const rows = (html: string): string[][] => [...html.matchAll(/class="list-row( danger)?" data-act="s:more:(\w+)">.*?<span class="grow">([^<]+)<\/span>(?:<span class="meta">([^<]+)<\/span>)?/g)].map((m) => [m[2] ?? "", m[3] ?? "", m[4] ?? "", m[1] === undefined ? "" : "danger"]);
 const cellOf = (html: string, tile: string): string => html.match(new RegExp(`data-act="s:cell:(\\d+,\\d+)" data-tile="${tile}"`))?.[1] ?? "none";
 const unitCell = (html: string): string => html.match(/data-act="s:cell:(\d+,\d+)"[^>]*aria-label="[^"]*, NPC"/)?.[1] ?? "none";
 const step = async (act: string, host: Host, io: { store: ReturnType<typeof memoryStore>; id: string; now: string }): Promise<StageOut> => stageClick(act, STAGE, host, io);
 
-test("F4a bar: the top bar is ☰, the stage switcher and ▶ Test only; four equal tools Paint, Objects, Rules, More sit at the bottom, none open; read-only disables Paint and Objects; Rules is marked while its sheet is up", async () => {
+test("F4a bar: the top bar is ☰, the stage switcher and ▶ Test only; the M1-1h six-slot dock Paint, Walls, Objects, Units, Move, More sits at the bottom, none open; read-only disables Paint, Walls, Objects and Move; Rules moved into More and still opens its sheet", async () => {
   const { host, io } = await open("f4abar", DEMO);
   const html = stageScreen(STAGE, host);
   const top = html.slice(0, html.indexOf("</header>"));
   assert.deepEqual([...top.matchAll(/data-act="([\w:]+)"/g)].map((m) => m[1]), ["m:menu", "m:switch", "s:test"]);
-  assert.deepEqual(tools(html), [["paint", "false", ""], ["objects", "false", ""], ["rules", "false", ""], ["more", "false", ""]]);
-  assert.deepEqual([...html.matchAll(/class="tool" [^>]*><svg .*?<\/svg><span>(\w+)<\/span>/g)].map((m) => m[1]), ["Paint", "Objects", "Rules", "More"]);
+  assert.deepEqual(tools(html), [["paint", "false", ""], ["walls", "false", ""], ["objects", "false", ""], ["units", "false", ""], ["move", "false", ""], ["more", "false", ""]]);
+  assert.deepEqual([...html.matchAll(/class="tool" [^>]*><svg .*?<\/svg><span>(\w+)<\/span>/g)].map((m) => m[1]), ["Paint", "Walls", "Objects", "Units", "Move", "More"]);
   assert.deepEqual(tools(toolBar(null, true)).map((t) => t[2]), ["off", "off", "", ""]);
   const rules = await step("s:tool:rules", host, io);
   assert.deepEqual(rules.then, ["r:open"]);
   await rulesAct("r:open", STAGE, host, { ...io, bytes: () => new Uint8Array(16) });
-  assert.deepEqual(tools(stageScreen(STAGE, host)).map((t) => t[1]), ["false", "false", "true", "false"]);
+  assert.deepEqual(tools(stageScreen(STAGE, host)).map((t) => t[1]), ["false", "false", "false", "false", "false", "false"]);
   rulesShut();
 });
 
@@ -110,18 +110,18 @@ test("F4a Objects: Stairs, Door, Gate with no swatch, disabled with one line whe
 test("F4a More: Background art, View (Grid lines on/off), Start new in danger, Resize (cols×rows), Rename; read-only keeps the first two; each row closes More and hands on to today's sheet", async () => {
   const { host, io } = await open("f4amore", DEMO);
   let out = await step("s:tool:more", host, io);
-  assert.deepEqual(rows(stageScreen(STAGE, out)), [["art", "Background art", "", ""], ["view", "View", "Grid lines on · Simple blocks off", ""], ["fresh", "Start new", "", "danger"], ["resize", "Resize", "6×9", ""], ["rename", "Rename", "", ""]]);
+  assert.deepEqual(rows(stageScreen(STAGE, out)), [["rules", "Rules", "", ""], ["art", "Background art", "", ""], ["view", "View", "Grid lines on · Simple blocks off", ""], ["fresh", "Start new", "", "danger"], ["resize", "Resize", "6×9", ""], ["rename", "Rename", "", ""]]);
   const map = JSON.parse(DEMO[`stages/${STAGE}.json`] ?? "{}").mapRef;
   const then: (readonly string[] | undefined)[] = [];
-  for (const name of ["art", "view", "fresh", "resize", "rename"]) then.push((await step(`s:more:${name}`, out, io)).then);
-  assert.deepEqual(then, [["b:open"], ["s:view"], ["s:fresh"], [`r:menu:map:${map}`, "r:resize"], [`r:menu:stage:${STAGE}`, "r:rename"]]);
+  for (const name of ["rules", "art", "view", "fresh", "resize", "rename"]) then.push((await step(`s:more:${name}`, out, io)).then);
+  assert.deepEqual(then, [["s:tool:rules"], ["b:open"], ["s:view"], ["s:fresh"], [`r:menu:map:${map}`, "r:resize"], [`r:menu:stage:${STAGE}`, "r:rename"]]);
   assert.equal(stageScreen(STAGE, out).includes('class="tool-sheet"'), false);
   out = await step("s:grid", out, io);
   out = await step("s:tool:more", out, io);
-  assert.equal(rows(stageScreen(STAGE, out))[1]?.[2], "Grid lines off · Simple blocks off");
+  assert.equal(rows(stageScreen(STAGE, out))[2]?.[2], "Grid lines off · Simple blocks off");
   const ro = await open("f4aro", DEMO, true);
   out = await step("s:tool:more", ro.host, ro.io);
-  assert.deepEqual(rows(stageScreen(STAGE, out)).map((r) => r[0]), ["art", "view"]);
+  assert.deepEqual(rows(stageScreen(STAGE, out)).map((r) => r[0]), ["rules", "art", "view"]);
 });
 
 test("F4a switching: a tool switch or Rules commits open painting like Done; a tool never opens Add-here on top of itself; with no tool, a tile tap opens today's Add-here sheet", async () => {

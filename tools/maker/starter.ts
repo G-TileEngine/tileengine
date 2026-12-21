@@ -100,7 +100,8 @@ export function starterGround(files: DocText, map: Obj): { readonly files: DocTe
   if (!starterEmpty(files) || !isObj(ground) || layers.some((l) => isObj(l) && typeof l["tileset"] === "string")) return { files, map };
   const n = (typeof map["cols"] === "number" ? map["cols"] : 0) * (typeof map["rows"] === "number" ? map["rows"] : 0);
   const layer = { ...structuredClone(ground), tiles: Array.from({ length: n }, () => null) };
-  return { files: withAssets(files, [String(ground["tileset"])]), map: { ...map, layers: [...layers, layer] } };
+  const bare = layers.length === 1 && isObj(layers[0]);
+  return { files: withAssets(files, [String(ground["tileset"])]), map: { ...map, layers: bare ? [layer] : [...layers, layer] } };
 }
 /** Placing a starter object or recipe in an Empty project: copy its asset meta or recipe doc into the in-memory files. */
 export function starterPlace(files: DocText, art: string, recipeRef: string | null): DocText {

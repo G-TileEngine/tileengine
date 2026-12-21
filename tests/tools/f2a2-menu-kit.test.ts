@@ -42,11 +42,11 @@ test("F2a2 game menu: h2 is the game's name, 8 flat rows in UX's order, no eyebr
 
 test('F2a2 stage switcher: h2 "Stages", one eyebrow "Stages", the picked stage shows the check, the others a blank slot', () => {
   const html = stageSwitcher(ROWS, "stage_b", false, "<p>TAIL</p>");
-  assert.ok(html.includes('<div class="sheet-head"><h2>Stages</h2>'));
+  assert.ok(html.includes('data-studio="stages"') && html.includes('data-act="m:close">← Back to Stage</button><h1>Stages &amp; maps</h1>'));
   assert.deepEqual([...html.matchAll(/class="eyebrow">([^<]*)</g)].map((hit) => hit[1]), ["Stages"]);
   assert.ok(html.includes('data-act="stage:stage_a" aria-current="false"><span class="slot"></span><span class="grow">Cave</span>'));
   assert.ok(html.includes(`data-act="stage:stage_b" aria-current="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${DRAW.check}</svg><span class="grow">Town</span>`));
-  assert.ok(html.endsWith("<p>TAIL</p></div></div>"));
+  assert.ok(html.endsWith("<p>TAIL</p></div></section></div>"));
   assert.equal(stageSwitcher(ROWS, "stage_b", true, "").includes("r:menu:stage:"), false);
 });
 

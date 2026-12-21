@@ -1,4 +1,5 @@
 import { icon, type IconName } from "./icons.ts";
+import { studioShell } from "./studio.ts";
 const amp = String.fromCharCode(38);
 const esc = (text: string): string => text.replace(/[&<>"']/g, (ch) => ch === amp ? amp + "amp;" : ch === "<" ? amp + "lt;" : ch === ">" ? amp + "gt;" : ch === '"' ? amp + "quot;" : amp + "#39;");
 export type MenuView = "none" | "menu" | "switch" | "units" | "effects" | "levels";
@@ -37,8 +38,11 @@ export function stageSwitcher(rows: readonly { readonly id: string; readonly nam
     const more = readOnly ? "" : `<button type="button" class="btn icon" data-act="r:menu:stage:${esc(item.id)}" aria-label="Menu ${esc(item.name)}">${icon("more")}</button>`;
     return `<div class="pair">${pick}${more}</div>`;
   });
-  return modal("stage-switcher", `${head("Stages")}<p class="eyebrow">Stages</p>${items.join("")}${tail}`);
+  return `<div class="scrim studio-scrim" data-sheet="stage-switcher">${studioShell("stages", "m:close", "Stages & maps", `<p class="eyebrow">Stages</p>${items.join("")}${tail}`)}</div>`;
 }
 export function sectionSheet(name: MenuView, body: string): string {
+  if (name === "units" || name === "effects") {
+    return `<div class="scrim studio-scrim" data-sheet="menu-${name}">${studioShell(name, "m:close", name === "units" ? "Units" : "Effects", body)}</div>`;
+  }
   return modal(`menu-${name}`, `<div class="sheet-head bare">${close}</div>${body}`);
 }

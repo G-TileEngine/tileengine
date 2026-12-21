@@ -1,0 +1,17 @@
+M	data/templates/empty.tileproj/maps/map_01JDEM00000000000000000002.json
+M	tests/FLOOR
+M	tests/tools/f2a2-menu-kit.test.ts
+M	tests/tools/f4a-tools.test.ts
+A	tests/tools/m1-1h-chrome.test.ts
+M	tools/maker/app.css
+A	tools/maker/chrome.ts
+M	tools/maker/effects.ts
+M	tools/maker/game-menu.ts
+M	tools/maker/home.ts
+M	tools/maker/icons.ts
+M	tools/maker/stage.ts
+M	tools/maker/starter.ts
+M	tools/maker/studio.ts
+M	tools/maker/tokens.css
+M	tools/maker/tool-bar.ts
+M	tools/maker/units.ts
