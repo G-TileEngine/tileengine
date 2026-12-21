@@ -1,0 +1,7 @@
+M	src/editor/stage/resize.ts
+M	src/editor/stage/retile.ts
+M	src/project/load/read-project.ts
+M	tests/FLOOR
+M	tests/editor/stage-rooms.test.ts
+A	tests/tools/m1-1f-resize.test.ts
+M	tools/maker/rooms.ts

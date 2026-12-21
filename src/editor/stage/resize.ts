@@ -1,8 +1,9 @@
 type Obj = Record<string, unknown>;
 type Sq = { readonly c: number; readonly r: number };
-export type PlaceDrop = { readonly code: "placementDropped"; readonly stageId: string; readonly list: "playerSpawns" | "neutrals" | "enemyPool" | "links"; readonly index: number; readonly reason: "outsideMap"; readonly path: string; readonly sq: Sq | null; readonly unitId?: string };
-export type EdgeDrop = { readonly code: "mapEntryDropped"; readonly mapId: string; readonly field: "edges"; readonly index: number; readonly reason: "outsideMap"; readonly path: string };
+export type PlaceDrop = { readonly code: "placementDropped"; readonly stageId: string; readonly list: "playerSpawns" | "neutrals" | "enemyPool" | "links" | "objects"; readonly index: number; readonly reason: "outsideMap"; readonly path: string; readonly sq: Sq | null; readonly unitId?: string };
+export type EdgeDrop = { readonly code: "mapEntryDropped"; readonly mapId: string; readonly field: "edges" | "dims"; readonly index: number; readonly reason: "outsideMap"; readonly path: string };
 export type Drop = PlaceDrop | EdgeDrop;
+const NONE = 0;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 const list = (v: unknown): readonly unknown[] => (Array.isArray(v) ? v : []);
 const clone = <T>(v: T): T => structuredClone(v);
@@ -58,6 +59,79 @@ export function resizeMap(mapPath: string, map: Obj, stages: readonly { readonly
   const nextLogic: Obj = { ...logic, terrain: crop(list(logic["terrain"]), oldC, oldR, cols, rows, floor), palette, edges: keptEdges };
   if (Array.isArray(logic["lanes"])) nextLogic["lanes"] = crop(logic["lanes"], oldC, oldR, cols, rows, 0);
   const next = clone(map); next["cols"] = cols; next["rows"] = rows; next["logic"] = nextLogic;
-  if (Array.isArray(map["layers"])) next["layers"] = list(map["layers"]).map((layer) => (isObj(layer) && Array.isArray(layer["tiles"]) ? { ...layer, tiles: crop(layer["tiles"], oldC, oldR, cols, rows, null) } : layer));
+  if (Array.isArray(map["layers"])) {
+    next["layers"] = list(map["layers"]).map((layer) => sizedLayer(layer, oldC, oldR, cols, rows));
+  }
+  const keptObjects = trimObjects(map, cols, rows, mapPath, mapId, drops);
+  if (keptObjects !== null) {
+    next["objects"] = keptObjects;
+  }
+  if (!dimsOk(next)) {
+    drops.push({ code: "mapEntryDropped", mapId, field: "dims", index: 0, reason: "outsideMap", path: `${mapPath}#/logic/terrain` });
+  }
   return { map: next, stages: nextStages, rows: drops };
+}
+/** M1-1f I-DIM: logic.terrain, optional logic.lanes and every layers[].tiles have exactly cols * rows entries. */
+export function dimsOk(map: Obj): boolean {
+  const cols = typeof map["cols"] === "number" ? map["cols"] : -1, rows = typeof map["rows"] === "number" ? map["rows"] : -1, n = cols * rows;
+  const logic = isObj(map["logic"]) ? map["logic"] : {};
+  if (!Array.isArray(logic["terrain"]) || logic["terrain"].length !== n) {
+    return false;
+  }
+  if (logic["lanes"] !== undefined && (!Array.isArray(logic["lanes"]) || logic["lanes"].length !== n)) {
+    return false;
+  }
+  return list(map["layers"]).every((layer) => isObj(layer) && Array.isArray(layer["tiles"]) && layer["tiles"].length === n);
+}
+/** A plain picture layer (a tileset, not autotile 8) fills new cells with its most common tile, so grown cells draw art instead of a blank Floor box. */
+function plainFill(layer: Obj): number | null {
+  if (typeof layer["tileset"] !== "string" || layer["autotile"] === 8) {
+    return null;
+  }
+  const counts = new Map<number, number>();
+  for (const t of list(layer["tiles"])) {
+    if (typeof t === "number") {
+      counts.set(t, (counts.get(t) ?? NONE) + 1);
+    }
+  }
+  let best: number | null = null, bestN = 0;
+  for (const [t, k] of [...counts].sort((a, b) => a[0] - b[0])) {
+    if (k > bestN) {
+      best = t;
+      bestN = k;
+    }
+  }
+  return best;
+}
+/** One layer resized to cols x rows; a missing tiles array becomes a full array. */
+function sizedLayer(layer: unknown, oldC: number, oldR: number, cols: number, rows: number): unknown {
+  if (!isObj(layer)) {
+    return layer;
+  }
+  const fill = plainFill(layer), src = Array.isArray(layer["tiles"]) ? layer["tiles"] : [];
+  return { ...layer, tiles: crop(src, oldC, oldR, cols, rows, fill) };
+}
+/** M1-1f: objects whose footprint (bottom-left cell at, w right, h up) leaves the new map are removed and reported. */
+function trimObjects(map: Obj, cols: number, rows: number, mapPath: string, mapId: string, drops: Drop[]): unknown[] | null {
+  if (!Array.isArray(map["objects"])) {
+    return null;
+  }
+  const kept: unknown[] = [];
+  let changed = false;
+  map["objects"].forEach((obj, i) => {
+    const at = isObj(obj) ? atOf(obj, false) : null;
+    if (!isObj(obj) || at === null) {
+      kept.push(obj);
+      return;
+    }
+    const fp = isObj(obj["footprint"]) ? obj["footprint"] : {};
+    const w = typeof fp["w"] === "number" ? fp["w"] : 1, h = typeof fp["h"] === "number" ? fp["h"] : 1;
+    if (inside(at.c, at.r, cols, rows) && at.c + w <= cols && at.r - h + 1 >= 0) {
+      kept.push(obj);
+      return;
+    }
+    changed = true;
+    drops.push({ code: "placementDropped", stageId: mapId, list: "objects", index: i, reason: "outsideMap", path: `${mapPath}#/objects/${i}`, sq: at });
+  });
+  return changed ? kept : null;
 }

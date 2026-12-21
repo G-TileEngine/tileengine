@@ -43,6 +43,9 @@ const kept = (host: Host, banner: string | null): RoomHit => ({ files: host.file
 const who = (list: string): string => (list === "playerSpawns" ? "Your team start" : list === "neutrals" ? "NPC" : "Enemy");
 export function say(row: Drop, ask: boolean): string {
   if (row.code === "mapEntryDropped") return ask ? "A wall edge outside the new size will be removed" : "A wall edge was outside the map and was removed";
+  if (row.code === "placementDropped" && row.list === "objects") {
+    return ask ? "An object outside the new size will be removed" : "An object was outside the map and was removed";
+  }
   const at = row.sq === null ? "" : ` at ${row.sq.c},${row.sq.r}`;
   return ask ? `${who(row.list)}${at} will be removed` : `${who(row.list)}${at} was outside the map and was removed`;
 }
