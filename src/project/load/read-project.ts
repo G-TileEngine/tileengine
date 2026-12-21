@@ -1,4 +1,4 @@
-import { nudgeTile, readNudge } from "../read/placed.ts";
+import { nudgeTile, objectDirectional, readNudge, readObjectFacing } from "../read/placed.ts";
 import { readShadow } from "../read/shadow.ts";
 import { readManifest, readMap, readProjectRecipes, readSetup, readStage, readUnit, type ReadResult } from "../read/index.ts";
 import { mapEntryDrops, placementDrops } from "./drops.ts";
@@ -92,9 +92,16 @@ function warns(slice: Obj, project: Obj, maps: Readonly<Record<string, Doc>>, se
     const layers = list(isObj(map["background"]) ? map["background"]["layers"] : undefined); if (layers.length > 3) rows.push(row("overCap", "warning", `maps/${id}.json#/background/layers`, String(layers.length)));
     layers.forEach((layer, i) => { if (!isObj(layer)) return; const depth = layer["depth"]; if (typeof depth === "number" && (depth < 0 || depth > 1)) rows.push(row("outOfRange", "warning", `maps/${id}.json#/background/layers/${i}/depth`)); if (!advanced && (layer["fit"] === "cover" || layer["fit"] === "stretch")) rows.push(row("advancedRenderInactive", "info", `maps/${id}.json#/background/layers/${i}/fit`, "fit")); });
     const tile = nudgeTile(map, settings);
+    const bag = isObj(project["assets"]) ? project["assets"] : {};
     list(map["objects"]).forEach((obj, i) => {
       if (isObj(obj) && readNudge(obj["nudge"], tile).bad) {
         rows.push(row("nudgeInvalid", "warning", `maps/${id}.json#/objects/${i}/nudge`));
+      }
+      if (isObj(obj) && Object.hasOwn(obj, "facing")) {
+        const face = readObjectFacing(obj["facing"]), aid = obj["assetId"], meta = typeof aid === "string" && Object.hasOwn(bag, aid) ? bag[aid] : undefined;
+        if (face.bad) {
+          rows.push(row("invalidValue", "hard", `maps/${id}.json#/objects/${i}/facing`, "objects[].facing"));
+        } else if (face.facing !== undefined && (typeof obj["recipe"] === "object" || !objectDirectional(isObj(meta) ? meta["clips"] : undefined))) rows.push(row("objectFacingUnused", "warning", `maps/${id}.json#/objects/${i}/facing`));
       }
     });
   }

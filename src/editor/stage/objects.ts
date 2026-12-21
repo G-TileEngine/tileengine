@@ -1,5 +1,5 @@
 import { footprintCells, ONE_CELL, standAll, type Footprint } from "../../core/grid/index.ts";
-import { readNudge, seatOf, type Seat, type TileSize } from "../../project/read/placed.ts";
+import { readNudge, seatOf, type ObjFacing, type Seat, type TileSize } from "../../project/read/placed.ts";
 import type { Sq } from "../../types/core-types.ts";
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -8,7 +8,7 @@ const side = (v: unknown): number => (typeof v === "number" && Number.isInteger(
 /** A placed recipe reference on a map object. */
 export type PlacedRecipe = { readonly ref: string; readonly params?: Readonly<Record<string, string | number | boolean>>; readonly seed?: number };
 /** A placed object the maker shows: its list index, asset or recipe, standing cells, and its drawn nudge (none when bad). */
-export type Placed = { readonly index: number; readonly assetId: string | null; readonly recipe: PlacedRecipe | null; readonly seat: Seat; readonly cells: readonly Sq[]; readonly nudge: { readonly x: number; readonly y: number } };
+export type Placed = { readonly index: number; readonly assetId: string | null; readonly recipe: PlacedRecipe | null; readonly seat: Seat; readonly cells: readonly Sq[]; readonly nudge: { readonly x: number; readonly y: number }; readonly facing?: unknown };
 const NO_NUDGE = { x: 0, y: 0 } as const;
 const rowsOf = (map: Obj): unknown[] => [...list(map["objects"])];
 function recipeOf(row: Obj): PlacedRecipe | null {
@@ -31,7 +31,7 @@ export function placedRows(map: Obj, tile: TileSize): Placed[] {
     if (stand.code !== null || !isObj(row) || seat === undefined) return;
     const assetId = typeof row["assetId"] === "string" ? row["assetId"] : null, recipe = assetId === null ? recipeOf(row) : null;
     if (assetId !== null || recipe !== null) {
-      out.push({ index, assetId, recipe, seat, cells: stand.cells, nudge: readNudge(row["nudge"], tile).nudge ?? NO_NUDGE });
+      out.push({ index, assetId, recipe, seat, cells: stand.cells, nudge: readNudge(row["nudge"], tile).nudge ?? NO_NUDGE, ...(Object.hasOwn(row, "facing") ? { facing: row["facing"] } : {}) });
     }
   });
   return out;
@@ -63,6 +63,11 @@ export function addRecipeObject(map: Obj, id: string, ref: string, at: Sq, fp: F
   return withRows(map, [...rowsOf(map), { id, recipe: { ref }, at: { c: at.c, r: at.r }, footprint: { w: fp.w, h: fp.h }, blocks }]);
 }
 export const moveObject = (map: Obj, index: number, at: Sq): Obj => edit(map, index, (row) => ({ ...row, at: { c: at.c, r: at.r } }));
+/** M1-1g: sets one placed object's facing (one undoable map edit); null removes it. */
+export const setFacing = (map: Obj, index: number, facing: ObjFacing | null): Obj => edit(map, index, (row) => {
+    const rest = Object.fromEntries(Object.entries(row).filter(([k]) => k !== "facing"));
+    return facing === null ? rest : { ...rest, facing };
+  });
 export const setBlocks = (map: Obj, index: number, on: boolean): Obj => edit(map, index, (row) => ({ ...row, blocks: on }));
 export const removeObject = (map: Obj, index: number): Obj => withRows(map, rowsOf(map).filter((_row, i) => i !== index));
 /** One nudge-pad step in art px, kept within half a tile on each axis (CN-031 bounds). A bad stored nudge starts from 0, 0. {0, 0} removes the key. Null when the step changes nothing. */

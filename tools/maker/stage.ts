@@ -25,9 +25,9 @@ import { recipeArtPicture, recipeObjectPicture } from "./recipe-pictures.ts";
 import { seg } from "./widgets.ts";
 import { aimOf, ghostLine, moreSheet, objectsSheet, paintSheet, placedSheet, toolBar, toolOf, type Chip, type LinkKind, type Tool } from "./tool-bar.ts";
 import { ONE_CELL } from "../../src/core/grid/index.ts";
-import { addObject, addRecipeObject, moveObject, nudgeObject, objectFits, placedAt, placedRows, removeObject, setBlocks, type Placed } from "../../src/editor/stage/objects.ts";
+import { addObject, addRecipeObject, moveObject, nudgeObject, objectFits, placedAt, placedRows, removeObject, setBlocks, setFacing, type Placed } from "../../src/editor/stage/objects.ts";
 import { RECIPE_CHIP_PREFIX, recipeDocsOf, recipeRefOfChip } from "../../src/editor/stage/recipe-art.ts";
-import { nudgeTile, type TileSize } from "../../src/project/read/placed.ts";
+import { nudgeTile, objectDirectional, objectDrawnFacing, readObjectFacing, type ObjFacing, type TileSize } from "../../src/project/read/placed.ts";
 import { footprintFor } from "./pack-footprints.ts";
 type Obj = Record<string, unknown>;
 type Cell = { readonly c: number; readonly r: number };
@@ -178,7 +178,7 @@ function objectArt(got: Got): Chip[] {
       worn.add(doc["sprite"]);
     }
   }
-  const assets = Object.entries(isObj(project["assets"]) ? project["assets"] : {}).flatMap(([id, meta]) => (isObj(meta) && meta["kind"] === "sprite" && meta["clips"] === undefined && !worn.has(id) ? [{ id, label: typeof meta["name"] === "string" ? meta["name"] : id, tone: "other", pic: artPicture(got.parsed, got.map, id) }] : []));
+  const assets = Object.entries(isObj(project["assets"]) ? project["assets"] : {}).flatMap(([id, meta]) => (isObj(meta) && meta["kind"] === "sprite" && (meta["clips"] === undefined || objectDirectional(meta["clips"])) && !worn.has(id) ? [{ id, label: typeof meta["name"] === "string" ? meta["name"] : id, tone: "other", pic: artPicture(got.parsed, got.map, id) }] : []));
   const recipes = recipeDocsOf(got.parsed).map((r) => ({ id: `${RECIPE_CHIP_PREFIX}${r.ref}`, label: r.name, tone: "other", pic: recipeArtPicture(got.parsed, got.map, r.ref) }));
   const extra = starterObjects(got.parsed).map((o) => ({ id: o.id, label: o.label, tone: "other", pic: artPicture(got.parsed, got.map, o.id) }));
   const more = recipeDocsStarter(starterFiles(got.parsed)).filter((r) => !recipes.some((c) => c.id === `${RECIPE_CHIP_PREFIX}${r.ref}`)).map((r) => ({ id: `${RECIPE_CHIP_PREFIX}${r.ref}`, label: r.name, tone: "other", pic: recipeArtPicture(got.parsed, got.map, r.ref) }));
@@ -195,12 +195,22 @@ const artFootprint = (got: Got, id: string): { readonly w: number; readonly h: n
   const ref = recipeRefOfChip(id);
   return ref === null ? footprintFor(id) : recipeDocsStarter(starterFiles(got.parsed)).find((r) => r.ref === ref)?.footprint ?? ONE_CELL;
 };
+const SOUTH_FACE = "S";
+/** M1-1g: Facing buttons on the placed-object sheet, only for a directional asset; a facing whose own frame was not drawn is not offered. */
+function faceRow(got: Got, row: Placed): string {
+  if (row.assetId === null) return "";
+  const root = got.parsed["project.json"], project = isObj(root) && isObj(root["project"]) ? root["project"] : {}, bag = isObj(project["assets"]) ? project["assets"] : {}, meta = Object.hasOwn(bag, row.assetId) ? bag[row.assetId] : undefined, clips = isObj(meta) ? meta["clips"] : undefined;
+  if (!objectDirectional(clips)) return "";
+  const cur = readObjectFacing(row.facing).facing ?? SOUTH_FACE, faces: readonly (readonly [ObjFacing, string])[] = [["S", "South"], ["N", "North"], ["E", "East"], ["W", "West"]];
+  const opts = faces.filter(([f]) => f === cur || objectDrawnFacing(clips, f)).map(([f, word]) => `<button type="button" class="seg-opt" aria-pressed="${f === cur}" aria-label="Facing: ${word}"${f === cur ? "" : ` data-act="s:obj-face:${f}"`}><span>${word}</span></button>`).join("");
+  return `<div class="seg-row"><span class="seg-label">Facing</span><span class="seg" role="group">${opts}</span></div>`;
+}
 function objectsHtml(got: Got, others: boolean): string {
   const row = sess.obj === null ? null : openRow(got), art = objectArt(got);
   if (row !== null) {
     const cid = row.recipe !== null ? `${RECIPE_CHIP_PREFIX}${row.recipe.ref}` : row.assetId ?? NO_NAME;
     const fallback = row.recipe !== null ? row.recipe.ref : row.assetId ?? NO_NAME;
-    return placedSheet(art.find((chip) => chip.id === cid)?.label ?? fallback, row.seat.blocks, row.nudge, seg("Blocks the way", row.seat.blocks, "s:obj-blocks"));
+    return placedSheet(art.find((chip) => chip.id === cid)?.label ?? fallback, row.seat.blocks, row.nudge, seg("Blocks the way", row.seat.blocks, "s:obj-blocks"), faceRow(got, row));
   }
   return objectsSheet(sess.aim, others, art, sess.art, "");
 }
@@ -330,7 +340,7 @@ function cellsHtml(map: Obj, slice: Obj, stage: Obj, placed: readonly Mark[], se
     const who = mark === null ? "" : `<span class="who">${esc(mark.letter)}</span><span class="pill">${esc(mark.pill)}</span>`;
     const star = mark !== null && mark.n >= 1 ? `<span class="star">✦${mark.n}</span>` : "";
     const sit = seatsBy.get(`${c},${r}`), wide = sit === undefined ? 1 : (sit.seat.footprint ?? ONE_CELL).w;
-    const art = sit === undefined || sess.simple ? "" : sit.recipe !== null ? recipeObjectPicture(files, map, sit.recipe, wide, sit.nudge) : sit.assetId === null ? "" : objectPicture(files, map, sit.assetId, wide, sit.nudge);
+    const art = sit === undefined || sess.simple ? "" : sit.recipe !== null ? recipeObjectPicture(files, map, sit.recipe, wide, sit.nudge) : sit.assetId === null ? "" : objectPicture(files, map, sit.assetId, wide, sit.nudge, sit.facing);
     const pics = sess.simple ? "" : cellPictures(files, map, c, r, mark === null ? null : mark.id) + art, bare = pics !== "" && glyph === "" ? " pic-on" : "";
     const marked = `${coversBy.has(`${c},${r}`) ? " data-obj" : ""}${ghost.cells.has(`${c},${r}`) ? ` data-ghost="${ghost.cls}"` : ""}`;
     html += `<button type="button" class="cell t-${tone(id)}${on}${bare}" data-act="s:cell:${c},${r}" data-tile="${esc(id)}" aria-label="${esc(label)}${mark === null ? "" : `, ${mark.name}, ${mark.pill}`}${word === "" ? "" : `, ${word}`}"${marked}>${pics}<span>${esc(text)}</span>${who}${star}</button>`;
@@ -580,6 +590,10 @@ export async function stageClick(act: string, stageId: string, host: Host, io: I
     return commitMap(io, { ...host, files: starterPlace(host.files, art, ref) }, ref === null ? addObject(got.map, id, art, at, fp, PLACE_BLOCKS) : addRecipeObject(got.map, id, ref, at, fp, PLACE_BLOCKS), got.map);
   }
   const row = openRow(got);
+  if (act.startsWith("s:obj-face:") && row !== null) {
+    const f = act.slice(11);
+    return f === "N" || f === "E" || f === "S" || f === "W" ? commitMap(io, host, setFacing(got.map, row.index, f), got.map) : kept(host);
+  }
   if (act === "s:obj-blocks" && row !== null) {
     if (!row.seat.blocks && !objectFits(got.map, row.seat.at, row.seat.footprint ?? ONE_CELL, true, row.index, busyAt(got, placed))) {
       sess.note = CANT;

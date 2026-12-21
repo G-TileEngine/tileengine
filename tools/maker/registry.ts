@@ -16,7 +16,8 @@ export const REGISTRY: readonly Item[] = [
   row("rail:colours", "rail", "Colours / Materials"), row("rail:lighting", "rail", "Lighting / Night", ["lighting"]), row("rail:camera", "rail", "Camera"), row("rail:rules", "rail", "Stage Rules"),
   row("drawer:terrain", "drawer", "Terrain"), row("drawer:props", "drawer", "Props"), row("drawer:recipes", "drawer", "Recipes", ["recipes"]), row("drawer:units", "drawer", "Units"), row("drawer:links", "drawer", "Links"),
   row("pill:undo", "pill", "Undo", [], editable), row("pill:map", "pill", "Map"), row("pill:play", "pill", "Play"), row("pill:more", "pill", "More"),
-  row("radial:unit", "radial", "Unit actions", [], on("unit")), row("radial:object", "radial", "Object actions", [], on("object")), row("radial:tile", "radial", "Tile actions", [], on("tile")),
+  row("radial:unit", "radial", "Unit actions", [], on("unit")), row("radial:object", "radial", "Object actions", [], on("object")),
+  row("radial:object-face", "radial", "Turn / Facing", ["multiFacing"], on("object")), row("radial:tile", "radial", "Tile actions", [], on("tile")),
   row("sheet:effects", "sheet", "Effect Studio"), row("sheet:unit", "sheet", "Unit Studio"), row("sheet:stages", "sheet", "Stages & maps"),
 ];
 /** A row shows only when its when(ctx) holds and ctx grants every capability it needs. */

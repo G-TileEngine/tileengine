@@ -2,6 +2,7 @@ import type { DocText } from "../../src/editor/project/home.ts";
 import type { ProjectFiles } from "../../src/project/load/types.ts";
 import type { Sheet } from "../../src/runtime/render/types.ts";
 import { tileFor } from "../../src/editor/stage/retile.ts";
+import { objectFrame } from "../../src/project/read/placed.ts";
 import { pickClip } from "../../src/runtime/scene/world-scene.ts";
 import { assetOf, assetsOf, cellOf, layersOf } from "../play-stage/art.ts";
 import { readPicture } from "../play-stage/picture.ts";
@@ -66,10 +67,11 @@ export function artPicture(files: ProjectFiles, map: Obj, id: string): string {
   const k = asset === null ? 0 : SWATCH / Math.max(asset.sheet.fw, asset.sheet.fh);
   return asset === null || pic === undefined ? "" : frame(pic, asset.sheet, 0, k, k, "sw");
 }
+const FIRST_FRAME = 0;
 /** A placed object's picture in its `at` cell (F4b2): frame 0, foot at the bottom-centre of the footprint's bottom row, moved by its nudge (art px, y down). */
-export function objectPicture(files: ProjectFiles, map: Obj, id: string, wide: number, nudge: { readonly x: number; readonly y: number }): string {
+export function objectPicture(files: ProjectFiles, map: Obj, id: string, wide: number, nudge: { readonly x: number; readonly y: number }, facing?: unknown): string {
   const cell = cellOf(files["project.json"], map), kx = CELL_CSS / cell.w, ky = CELL_CSS / cell.h, bag = assetsOf(files["project.json"]), pic = Object.hasOwn(pics, id) ? pics[id] : undefined;
   const asset = pic === undefined ? null : assetOf(Object.hasOwn(bag, id) ? bag[id] : starterMetaIn(files, id), id, pic.w, pic.h, cell);
-  const art = asset === null || pic === undefined ? "" : frame(pic, asset.sheet, 0, kx, ky, "tall obj");
+  const art = asset === null || pic === undefined ? "" : frame(pic, asset.sheet, objectFrame(asset.clips, facing) ?? FIRST_FRAME, kx, ky, "tall obj");
   return art.replace(' style="', ` style="margin-left:${((wide - 1) * CELL_CSS) / 2 + nudge.x * kx}px;margin-bottom:${-nudge.y * ky}px;`);
 }
