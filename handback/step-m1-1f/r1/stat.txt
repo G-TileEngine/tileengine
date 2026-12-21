@@ -1,0 +1,8 @@
+ src/editor/stage/resize.ts       |  80 ++++++++++++++++++++++++-
+ src/editor/stage/retile.ts       |   4 ++
+ src/project/load/read-project.ts |   5 +-
+ tests/FLOOR                      |   2 +-
+ tests/editor/stage-rooms.test.ts |   3 +
+ tests/tools/m1-1f-resize.test.ts | 124 +++++++++++++++++++++++++++++++++++++++
+ tools/maker/rooms.ts             |   3 +
+ 7 files changed, 216 insertions(+), 5 deletions(-)
