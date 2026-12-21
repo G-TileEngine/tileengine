@@ -36,10 +36,27 @@ const smooth = (e0: number, e1: number, x: number): number => {
 };
 /** Per art pixel: m scales every channel, o adds per channel, flags bits 1-2 = shaft level 0-3, bits 3-6 = sky strength in sixteenths (0 = no sky band). Bound (Law 13): one set per view, 34 B per art px. */
 export type SunTables = { readonly w: number; readonly h: number; readonly m: Float64Array; readonly o: Float64Array; readonly flags: Uint8Array };
+/** M1-2b time-of-day regimes (project-format r47 lighting): engine constants, never stored. Each regime scales the day chain's glow, wash, vignette and shaft gain and ink, sets the sky band's ink and alpha, then tones every channel (x tone + add) before rounding step 2. "day" is the identity, so it draws exactly the M1-2a look. */
+export const LIGHTING_REGIMES = ["day", "morning", "evening", "night"] as const;
+export type Lighting = (typeof LIGHTING_REGIMES)[number];
+/** Law 12: an absent or unresolved lighting is "day". */
+export const LIGHTING_DEFAULT: Lighting = "day";
+export type Regime = { readonly glow: number; readonly glowInk: number; readonly wash: number; readonly washInk: number; readonly vig: number; readonly vigInk: number; readonly shaft: number; readonly shaftInk: number; readonly sky: number; readonly skyInk: readonly number[]; readonly tone: readonly number[]; readonly add: readonly number[] };
+const DAY_REGIME: Regime = { glow: 1, glowInk: 1, wash: 1, washInk: 1, vig: 1, vigInk: 1, shaft: 1, shaftInk: 1, sky: 1, skyInk: SKY.ink, tone: [1, 1, 1], add: [0, 0, 0] };
+/** Morning: a cool, pale early light; shafts a little weaker and cooler, sky paler. */
+const MORNING_REGIME: Regime = { glow: 0.8, glowInk: 0.7, wash: 1, washInk: 0.6, vig: 0.8, vigInk: 1, shaft: 0.7, shaftInk: 0.6, sky: 1, skyInk: [226, 236, 255], tone: [0.97, 1, 1.04], add: [4, 6, 8] };
+/** Evening: golden hour; warm amber glow and shafts, a warm sky band, corners a little deeper. */
+const EVENING_REGIME: Regime = { glow: 1.2, glowInk: 1.3, wash: 1.4, washInk: 1.6, vig: 1.3, vigInk: 1, shaft: 1.3, shaftInk: 1.4, sky: 1.2, skyInk: [255, 196, 140], tone: [1.04, 0.96, 0.84], add: [6, 0, -6] };
+/** Night: a darker blue base under cool, faint shafts and a dim blue sky band; the night wash and nightVariant swap come with it (looks.ts, page.ts). */
+const NIGHT_REGIME: Regime = { glow: 0.3, glowInk: 0.2, wash: 0.3, washInk: 0.2, vig: 1.6, vigInk: 1, shaft: 0.35, shaftInk: 0.3, sky: 0.6, skyInk: [120, 150, 220], tone: [0.5, 0.56, 0.74], add: [0, 2, 10] };
+export const REGIMES: Readonly<Record<Lighting, Regime>> = { day: DAY_REGIME, morning: MORNING_REGIME, evening: EVENING_REGIME, night: NIGHT_REGIME };
+/** The regime's index in LIGHTING_REGIMES (the shader's regime uniform); an unknown name is day. */
+export const regimeIndex = (lighting: Lighting): number => Math.max(0, LIGHTING_REGIMES.indexOf(lighting));
 export const SHAFT_MASK = 3;
 export const SKY_SHIFT = 2;
 
-export function sunTables(w: number, h: number, tileW: number, tileH: number, sky: boolean): SunTables {
+export function sunTables(w: number, h: number, tileW: number, tileH: number, sky: boolean, lighting: Lighting = LIGHTING_DEFAULT): SunTables {
+  const R = REGIMES[lighting];
   const m = new Float64Array(w * h), o = new Float64Array(w * h * 3), flags = new Uint8Array(w * h), vw = w / tileW, vh = h / tileH;
   const [da, db] = SHAFT.dir;
   for (let j = 0; j < h; j += 1) {
@@ -52,9 +69,9 @@ export function sunTables(w: number, h: number, tileW: number, tileH: number, sk
       for (const [c, width, a] of SHAFT.bands) lit += a * Math.exp(-(((p - c) / width) ** 2));
       const shaft = y >= SHAFT.top ? Math.ceil(lit * Math.exp(-t / SHAFT.fade) * QUANT) / QUANT : 0;
       const level = Math.min(SHAFT_LEVELS, Math.floor((shaft * SHAFT_LEVELS) / SHAFT_PEAK));
-      const kv = 1 - VIGNETTE.dim * vig, kw = 1 + WASH.gain * wash;
-      m[at] = (1 + GLOW.gain * sun) * kv * kw;
-      for (let k = 0; k < 3; k += 1) o[at * 3 + k] = ((GLOW.ink[k] ?? NONE) * GLOW.inkScale * sun * kv + (VIGNETTE.ink[k] ?? NONE) * vig) * kw + (WASH.ink[k] ?? NONE) * wash;
+      const kv = 1 - VIGNETTE.dim * R.vig * vig, kw = 1 + WASH.gain * R.wash * wash;
+      m[at] = (1 + GLOW.gain * R.glow * sun) * kv * kw;
+      for (let k = 0; k < 3; k += 1) o[at * 3 + k] = ((GLOW.ink[k] ?? NONE) * R.glowInk * GLOW.inkScale * sun * kv + (VIGNETTE.ink[k] ?? NONE) * R.vigInk * vig) * kw + (WASH.ink[k] ?? NONE) * R.washInk * wash;
       const band = sky && j < tileH ? SIXTEENTHS - SKY.keep * Math.floor((SKY.steps * j) / tileH) : 0;
       flags[at] = level | (band << SKY_SHIFT);
     }
@@ -90,12 +107,13 @@ export function sunTop(list: DrawList, w: number, h: number, alpha: (id: string)
 }
 
 /** Applies the chain in place to one composed RGBA view: shafts only where `top` is 0, then the sky band, then rounding step 2. */
-export function sunApply(rgba: Uint8ClampedArray, t: SunTables, top: Uint8Array): void {
+export function sunApply(rgba: Uint8ClampedArray, t: SunTables, top: Uint8Array, lighting: Lighting = LIGHTING_DEFAULT): void {
+  const R = REGIMES[lighting];
   for (let at = 0; at < t.w * t.h; at += 1) {
-    const f = t.flags[at] ?? NONE, level = top[at] === 0 ? f & SHAFT_MASK : NONE, skyA = (SKY.alpha * (f >> SKY_SHIFT)) / SIXTEENTHS, keep = SAME - skyA;
-    const gain = SAME + ((SHAFT.gain - SAME) * level) / SHAFT_LEVELS, m = (t.m[at] ?? SAME) * gain * keep;
+    const f = t.flags[at] ?? NONE, level = top[at] === 0 ? f & SHAFT_MASK : NONE, skyA = (SKY.alpha * R.sky * (f >> SKY_SHIFT)) / SIXTEENTHS, keep = SAME - skyA;
+    const gain = SAME + ((SHAFT.gain * R.shaft - SAME) * level) / SHAFT_LEVELS, m = (t.m[at] ?? SAME) * gain * keep;
     for (let k = 0; k < 3; k += 1) {
-      const o0 = t.o[at * 3 + k] ?? NONE, o1 = o0 * gain + (((SHAFT.ink[k] ?? NONE) * level) / SHAFT_LEVELS), o = o1 * keep + (SKY.ink[k] ?? NONE) * skyA;
+      const o0 = t.o[at * 3 + k] ?? NONE, o1 = o0 * gain + ((SHAFT.ink[k] ?? NONE) * R.shaftInk * level) / SHAFT_LEVELS, o = (o1 * keep + (R.skyInk[k] ?? NONE) * skyA) * (R.tone[k] ?? SAME) + (R.add[k] ?? NONE);
       rgba[at * 4 + k] = Math.min(255, Math.max(0, rint((rgba[at * 4 + k] ?? NONE) * m + o)));
     }
   }

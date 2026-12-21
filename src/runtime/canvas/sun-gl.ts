@@ -1,4 +1,4 @@
-import { GLOW, QUANT, SHAFT, SHAFT_LEVELS, SHAFT_PEAK, SKY, VIGNETTE, WASH } from "../render/index.ts";
+import { GLOW, LIGHTING_DEFAULT, LIGHTING_REGIMES, QUANT, REGIMES, SHAFT, SHAFT_LEVELS, SHAFT_PEAK, SKY, VIGNETTE, WASH, regimeIndex, type Lighting } from "../render/index.ts";
 /** F3c-b2 (EA rulings 10 and 11 Dec): the look's per-pixel pass on the GPU, no read-back. One WebGL2 draw grades the composed art view with sun.ts's r6b chain (sunTables then sunApply, the JS reference the U4 gate checks) in a fragment shader at highp.
  * r4 (phone tables r3): the GL canvas and both textures are made once at a capacity (Law 13: the view at the host's pinch floor, rounded up to `capStep`) and only grow; each frame draws a w x h sub-rect (viewport, texSubImage2D), so a zoom step reallocates nothing. r5 (phone tables r4): one look per realm, kept across Test opens, so only the first open sets it up; setup stages run only in frames that draw nothing.
  * r6 (phone tables r5): a drawn frame never allocates (`fits` says no and the frame shows the plain picture); a view past the capacity regrows it once, straight to `growPx` (at least that view), in frames that draw nothing.
@@ -22,10 +22,15 @@ export type GlCanvas = { width: number; height: number; getContext(id: typeof SU
 /** `ready(view, warm)`, only in a frame that draws nothing, runs at most one setup (or regrow) stage, sized for that art view one px past each edge (at least the largest view `fits` turned down) and warmed with `warm`, and says whether the look can grade. `fits(w, h)`, in a drawn frame, says whether it can grade a w x h view now (no stage, no allocation). `apply`, only in a frame where `fits` said true, grades the top-left w x h of `art` onto the GL canvas, 1:1 at its bottom-left, the rest clear. `cap` is that canvas's size and how often it was made. */
 /** What "upload" sends and "show" calls: the host's art canvas and mask buffer, each at least the view, and the host's hook that shows the GL canvas. */
 export type Warm = { readonly art: Obj; readonly top: Uint8Array; show(): void; prime(): void };
-export type SunGl = { ready(view: { readonly artW: number; readonly artH: number }, warm: Warm): boolean; readonly wait: boolean; readonly cap: { w: number; h: number; allocs: number }; fits: (w: number, h: number) => boolean; apply(art: Obj, top: Uint8Array, w: number, h: number, tileW: number, tileH: number, sky: boolean): boolean };
+export type SunGl = { ready(view: { readonly artW: number; readonly artH: number }, warm: Warm): boolean; readonly wait: boolean; readonly cap: { w: number; h: number; allocs: number }; fits: (w: number, h: number) => boolean; apply(art: Obj, top: Uint8Array, w: number, h: number, tileW: number, tileH: number, sky: boolean, lighting?: Lighting): boolean };
 const f = (n: number): string => (Number.isInteger(n) ? `${n}.0` : `${n}`), v3 = (a: readonly number[]): string => `vec3(${a.map(f).join(", ")})`, [DA, DB] = SHAFT.dir;
 /** The JS reference rounds the shaft field up in float64, so a far-tail field still lights Bayer cell 0 until the product rounds to 0 below 2^-1075; float32 underflows first, so the shader keeps that tail by its log. */
 const F64_ZERO_LN = -1075 * Math.LN2;
+/** M1-2b: one regime value, picked by the regime uniform (0 day, 1 morning, 2 evening, 3 night), from sun.ts's REGIMES. */
+const RG = LIGHTING_REGIMES.map((name) => REGIMES[name]), DAY_REGIME = REGIMES.day, NO_ADD = 0;
+const pick = (key: "glow" | "glowInk" | "wash" | "washInk" | "vig" | "vigInk" | "shaft" | "shaftInk" | "sky"): string => RG.slice(1).reduceRight((acc, r, i) => `(regime == ${i + 1} ? ${f(r[key])} : ${acc})`, f(RG[0]?.[key] ?? DAY_REGIME[key]));
+const pick3 = (key: "skyInk" | "tone" | "add", k: number): string => RG.slice(1).reduceRight((acc, r, i) => `(regime == ${i + 1} ? ${f(r[key][k] ?? NO_ADD)} : ${acc})`, f(RG[0]?.[key][k] ?? NO_ADD));
+const pickV3 = (key: "skyInk" | "tone" | "add"): string => `vec3(${[0, 1, 2].map((k) => pick3(key, k)).join(", ")})`;
 export const SUN_VS = "#version 300 es\nvoid main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4.0 - 1.0, 0.0, 1.0); }";
 /** sunTables + sunApply per art px, in the same order of operations: fields rounded to 1/QUANT (glow, vignette, wash to nearest, the shaft field up), stepped shafts by level (only where the mask is 0), the sky band as solid row steps, then rint (half to even) and the clamp. */
 export const SUN_FS = `#version 300 es
@@ -34,6 +39,7 @@ precision highp int;
 uniform sampler2D art, top;
 uniform vec2 tile, view;
 uniform int sky;
+uniform int regime;
 out vec4 colour;
 const float Q = ${f(QUANT)};
 const float SIXTEENTHS = 16.0;
@@ -52,12 +58,12 @@ void main() {
   ${SHAFT.bands.map(([c, w, a]) => `lit += ${f(a)} * exp(-sq((p - ${f(c)}) / ${f(w)})); ln = max(ln, ${f(Math.log(a))} - sq((p - ${f(c)}) / ${f(w)}));`).join(" ")}
   float v = lit * exp(-t / ${f(SHAFT.fade)}), shaft = y < ${f(SHAFT.top)} ? 0.0 : v > 0.0 ? ceil(v * Q) / Q : ln - t / ${f(SHAFT.fade)} > ${f(F64_ZERO_LN)} ? 1.0 / Q : 0.0;
   float level = min(${f(SHAFT_LEVELS)}, floor((shaft * ${f(SHAFT_LEVELS)}) / ${f(SHAFT_PEAK)})), on = texelFetch(top, ivec2(i, j), 0).r == 0.0 ? level : 0.0;
-  float kv = 1.0 - ${f(VIGNETTE.dim)} * vig, kw = 1.0 + ${f(WASH.gain)} * wash, m = (1.0 + ${f(GLOW.gain)} * sun) * kv * kw, skyA = sky == 1 && float(j) < tile.y ? ${f(SKY.alpha)} * (SIXTEENTHS - ${f(SKY.keep)} * floor(${f(SKY.steps)} * float(j) / tile.y)) / SIXTEENTHS : 0.0, keep = 1.0 - skyA;
-  vec3 o = (${v3(GLOW.ink)} * ${f(GLOW.inkScale)} * sun * kv + ${v3(VIGNETTE.ink)} * vig) * kw + ${v3(WASH.ink)} * wash;
+  float kv = 1.0 - ${f(VIGNETTE.dim)} * ${pick("vig")} * vig, kw = 1.0 + ${f(WASH.gain)} * ${pick("wash")} * wash, m = (1.0 + ${f(GLOW.gain)} * ${pick("glow")} * sun) * kv * kw, skyA = sky == 1 && float(j) < tile.y ? ${f(SKY.alpha)} * ${pick("sky")} * (SIXTEENTHS - ${f(SKY.keep)} * floor(${f(SKY.steps)} * float(j) / tile.y)) / SIXTEENTHS : 0.0, keep = 1.0 - skyA;
+  vec3 o = (${v3(GLOW.ink)} * ${pick("glowInk")} * ${f(GLOW.inkScale)} * sun * kv + ${v3(VIGNETTE.ink)} * ${pick("vigInk")} * vig) * kw + ${v3(WASH.ink)} * ${pick("washInk")} * wash;
   vec4 mo = vec4(m, o);
-  float gain = 1.0 + (${f(SHAFT.gain)} - 1.0) * on / ${f(SHAFT_LEVELS)};
-  mo = vec4(mo.x * gain, mo.yzw * gain + ${v3(SHAFT.ink)} * on / ${f(SHAFT_LEVELS)});
-  mo = vec4(mo.x * keep, mo.yzw * keep + ${v3(SKY.ink)} * skyA);
+  float gain = 1.0 + (${f(SHAFT.gain)} * ${pick("shaft")} - 1.0) * on / ${f(SHAFT_LEVELS)};
+  mo = vec4(mo.x * gain, mo.yzw * gain + ${v3(SHAFT.ink)} * ${pick("shaftInk")} * on / ${f(SHAFT_LEVELS)});
+  mo = vec4(mo.x * keep, (mo.yzw * keep + ${pickV3("skyInk")} * skyA) * ${pickV3("tone")} + ${pickV3("add")});
   vec3 c = floor(texelFetch(art, ivec2(i, j), 0).rgb * 255.0 + 0.5) * mo.x + mo.yzw;
   colour = vec4(clamp(vec3(rint(c.r), rint(c.g), rint(c.b)), 0.0, 255.0) / 255.0, 1.0);
 }`;
@@ -71,7 +77,7 @@ export function sunGl(key: object, make: () => GlCanvas, warn: Ear["warn"]): Sun
 /** One GL pass on `canvas`. `ear.warn` hears the first fallback only; a restored context sets up again, stage by stage, like the first. */
 function lookOn(canvas: GlCanvas, ear: Ear): SunGl {
   let gl: Gl | null = null, stage = 0, dead = false, waited = 0, prog: Obj | null = null, said = false, fence: Obj | null = null;
-  const cap = { w: 0, h: 0, allocs: 0 }, want = { w: 0, h: 0 }, tex: (Obj | null)[] = [null, null], at: Record<"tile" | "view" | "sky", Obj | null> = { tile: null, view: null, sky: null };
+  const cap = { w: 0, h: 0, allocs: 0 }, want = { w: 0, h: 0 }, tex: (Obj | null)[] = [null, null], at: Record<"tile" | "view" | "sky" | "regime", Obj | null> = { tile: null, view: null, sky: null, regime: null };
   /** r5: a fence after the link and after the warm-up, polled once a frame (never waited on), says the GPU has done that work. r6: after every GPU stage, and `gate` lets the next stage run once it signals (or after `linkWaitFrames`). */
   const signalled = (g: Gl): boolean => fence !== null && g.getSyncParameter(fence, g.SYNC_STATUS) === g.SIGNALED;
   const fenced = (g: Gl): boolean => ((fence = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0)), g.flush(), (waited = 0), true);
@@ -116,7 +122,7 @@ function lookOn(canvas: GlCanvas, ear: Ear): SunGl {
       g.useProgram(prog);
       for (const [unit, name] of ["art", "top"].entries()) g.uniform1i(g.getUniformLocation(prog, name), unit);
       for (const [k, v] of [[g.UNPACK_ALIGNMENT, 1], [g.UNPACK_COLORSPACE_CONVERSION_WEBGL, g.NONE]] as const) g.pixelStorei(k, v);
-      for (const name of ["tile", "view", "sky"] as const) at[name] = g.getUniformLocation(prog, name);
+      for (const name of ["tile", "view", "sky", "regime"] as const) at[name] = g.getUniformLocation(prog, name);
       return true;
     },
     (g, cw, ch) => gate(g) && (fits(cw, ch) || !size(cw, ch) || fenced(g)),
@@ -155,7 +161,7 @@ function lookOn(canvas: GlCanvas, ear: Ear): SunGl {
       [want.w, want.h] = ok || dead ? [want.w, want.h] : [Math.max(want.w, w), Math.max(want.h, h)];
       return ok;
     },
-    apply(art, top, w, h, tileW, tileH, on) {
+    apply(art, top, w, h, tileW, tileH, on, lighting = LIGHTING_DEFAULT) {
       const g = gl;
       if (g === null || !fits(w, h)) return false;
       clear(g);
@@ -167,6 +173,7 @@ function lookOn(canvas: GlCanvas, ear: Ear): SunGl {
       g.uniform2f(at.tile, tileW, tileH);
       g.uniform2f(at.view, w, h);
       g.uniform1i(at.sky, on ? 1 : 0);
+      g.uniform1i(at.regime, regimeIndex(lighting));
       g.drawArrays(g.TRIANGLES, 0, 3);
       return true;
     },

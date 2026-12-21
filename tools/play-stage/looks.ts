@@ -1,3 +1,4 @@
+import { LIGHTING_DEFAULT, type Lighting } from "../../src/runtime/render/sun.ts";
 import type { Pixels } from "../../src/runtime/render/bakes.ts";
 import type { FxLit, Light, LightPlan, LightWorld } from "../../src/runtime/render/light.ts";
 import type { FrameSource } from "../../src/runtime/render/world-motion.ts";
@@ -28,7 +29,9 @@ export function frameOf(px: Pixels, f: number, fw: number, fh: number): Pixels {
 }
 export const sourceOf = (own: (id: string) => Pixels | undefined): FrameSource => (id, f, fw, fh) => { const px = own(id); return px === undefined ? undefined : frameOf(px, f, fw, fh); };
 export const picturesOf = (own: (id: string) => Pixels | undefined, link: { pixels(id: string): Pixels | undefined }): ((id: string) => Pixels | undefined) => (id) => own(id) ?? link.pixels(id);
-export const litPlan = (lighting: { plan(world: LightWorld, lights: readonly Light[], wash: number, dim: number, res: number, fx?: FxLit): LightPlan }, looks: { readonly light: LightWorld; readonly lights: readonly Light[] }, lit: FxLit): LightPlan => lighting.plan(looks.light, looks.lights, WASH, 0, LIGHT_RES, lit);
+/** M1-2b: the night wash strength per regime (the light plan's wash, 0 to 1). Day, morning and evening keep today's WASH; night deepens it. Night light pools and the lite fallback are M1-2c. */
+export const REGIME_WASH: Readonly<Record<Lighting, number>> = { day: WASH, morning: WASH, evening: WASH, night: 0.8 };
+export const litPlan = (lighting: { plan(world: LightWorld, lights: readonly Light[], wash: number, dim: number, res: number, fx?: FxLit): LightPlan }, looks: { readonly light: LightWorld; readonly lights: readonly Light[] }, lit: FxLit, regime: Lighting = LIGHTING_DEFAULT): LightPlan => lighting.plan(looks.light, looks.lights, REGIME_WASH[regime], 0, LIGHT_RES, lit);
 type Size = { readonly w: number; readonly h: number };
 const BASE: Size = { w: TILE, h: TILE };
 export const unitAsset = (id: string, cell: Size = BASE): SceneAsset => ({ sheet: { id: animId(id), columns: 2, fw: cell.w, fh: cell.h }, clips: [{ name: "idle", frames: [0, 1] }] });
@@ -65,4 +68,20 @@ export function dress(grid: Grid, looks?: Looks, bare = false, cell: Size = BASE
     light: { cols: grid.cols, rows: grid.rows, tileW: cell.w, tileH: cell.h, blocks },
     lights: braziers.map(([c, r]) => ({ x: (c + 0.5) * cell.w, y: (r + 0.5) * cell.h, radius: 3 * cell.w, colour: FLAME_RAMP[2] })),
   };
+}
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
+/** The geometry a nightVariant must match (r30): kind, and tile/grid (tilesets) or frame/layout/frames (sprites). */
+const shape = (m: Obj): string => JSON.stringify([m["kind"], m["tile"] ?? null, m["grid"] ?? null, m["frame"] ?? null, m["layout"] ?? null, m["frames"] ?? null]);
+/** M1-2b nightVariant swap map (r30, on the day asset): day asset id to its night asset id, only when the night asset exists, is not the day asset, has no nightVariant of its own (no chain or cycle) and matches geometry; otherwise the day asset is drawn. */
+export function nightSwap(manifest: unknown): Map<string, string> {
+  const bag = isObj(manifest) && isObj(manifest["project"]) && isObj(manifest["project"]["assets"]) ? manifest["project"]["assets"] : {}, out = new Map<string, string>();
+  for (const [id, meta] of Object.entries(bag)) {
+    const to = isObj(meta) ? meta["nightVariant"] : undefined, night = typeof to === "string" && Object.hasOwn(bag, to) ? bag[to] : undefined;
+    if (typeof to !== "string" || to === id || !isObj(meta) || !isObj(night) || night["nightVariant"] !== undefined) continue;
+    if ((meta["kind"] === "tileset" || meta["kind"] === "sprite") && shape(meta) === shape(night)) {
+      out.set(id, to);
+    }
+  }
+  return out;
 }
