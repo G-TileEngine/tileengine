@@ -1,0 +1,7 @@
+ src/runtime/canvas/sun-gl.ts          | 16 ++++++-----
+ src/runtime/render/index.ts           |  2 +-
+ src/runtime/render/sun.ts             | 32 ++++++++++++----------
+ tests/FLOOR                           |  2 +-
+ tests/runtime/render/sun-gate.test.ts | 11 ++++----
+ tests/runtime/render/sun.test.ts      | 50 +++++++++++++++++++++++++++--------
+ 6 files changed, 74 insertions(+), 39 deletions(-)

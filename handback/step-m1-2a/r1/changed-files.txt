@@ -1,0 +1,6 @@
+M	src/runtime/canvas/sun-gl.ts
+M	src/runtime/render/index.ts
+M	src/runtime/render/sun.ts
+M	tests/FLOOR
+M	tests/runtime/render/sun-gate.test.ts
+M	tests/runtime/render/sun.test.ts
