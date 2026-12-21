@@ -128,7 +128,10 @@ export function readProject(files: ProjectFiles): ProjectLoad {
       const terrain = isObj(doc["logic"]) && Array.isArray(doc["logic"]["terrain"]) ? doc["logic"]["terrain"] : null;
       const badLen = terrain !== null && terrain.length !== n;
       if (badLen && terrain !== null) rows.push(row("terrainLength", "hard", `${path}#/logic/terrain`, `found ${terrain.length}`));
-      if (list(doc["layers"]).some((layer) => isObj(layer) && Array.isArray(layer["tiles"]) && layer["tiles"].length !== n)) rows.push(row("terrainLength", "hard", `${path}#/layers`));
+      if (list(doc["layers"]).some((layer) => isObj(layer) && (!Array.isArray(layer["tiles"]) || layer["tiles"].length !== n))) rows.push(row("terrainLength", "hard", `${path}#/layers`));
+      if (isObj(doc["logic"]) && doc["logic"]["lanes"] !== undefined && (!Array.isArray(doc["logic"]["lanes"]) || doc["logic"]["lanes"].length !== n)) {
+        rows.push(row("terrainLength", "hard", `${path}#/logic/lanes`));
+      }
       if (!badLen) note(readMap(doc), path, rows);
     } else if (slot === "stage") { if (id !== null) { stages[id] = doc; stageAt[id] = path; } note(readStage(doc, LIMITS), path, rows); }
     else if (slot === "unit") { if (id !== null) units[id] = doc; note(readUnit(doc), path, rows); }

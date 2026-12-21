@@ -33,6 +33,10 @@ export function retile(map: Obj, manifest: unknown): Obj {
     const c = i % cols, r = Math.floor(i / cols), type = typeAt(c, r);
     return type === null ? null : tileFor(meta, type, maskAt(c, r, type));
   });
+  const logicIn = isObj(map["logic"]) ? map["logic"] : {}, terrainIn = logicIn["terrain"];
+  if (!Array.isArray(terrainIn) || terrainIn.length !== cols * rows) {
+    return map;
+  }
   const fit = (layer: unknown): boolean => isObj(layer) && layer["autotile"] === 8 && typeof layer["tileset"] === "string" && Object.hasOwn(assets, layer["tileset"]) && isObj(assets[layer["tileset"]]) && (assets[layer["tileset"]] as Obj)["kind"] === "tileset";
   if (!list(map["layers"]).some(fit)) return map;
   return { ...map, layers: list(map["layers"]).map((layer) => (fit(layer) && isObj(layer) ? { ...layer, tiles: tiles(assets[String(layer["tileset"])]) } : layer)) };

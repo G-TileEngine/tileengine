@@ -66,6 +66,9 @@ test("stages and maps", () => {
     ["neutrals", 1, "outsideMap", { c: 4, r: 4 }, "unit_01JDAN00000000000000000007", true],
     ["neutrals", 2, "outsideMap", { c: 5, r: 4 }, "unit_01JDAN00000000000000000005", true],
     ["playerSpawns", 0, "outsideMap", { c: 5, r: 0 }, null, true],
+    ["objects", 0, "outsideMap", { c: 4, r: 2 }, null, true],
+    ["objects", 1, "outsideMap", { c: 5, r: 5 }, null, true],
+    ["objects", 2, "outsideMap", { c: 3, r: 6 }, null, true],
   ]);
   assert.deepEqual(sized.rows.filter((row) => row.code === "mapEntryDropped"), [{ code: "mapEntryDropped", mapId, field: "edges", index: 1, reason: "outsideMap", path: `${mapHit.path}#/logic/edges/1` }]);
   const next: Record<string, Obj> = { ...files, [mapHit.path]: sized.map }; for (const item of sized.stages) next[item.path] = item.doc;
