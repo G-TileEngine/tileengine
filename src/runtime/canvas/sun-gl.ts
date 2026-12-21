@@ -1,4 +1,4 @@
-import { BAYER, BAYER_N, GLOW, QUANT, SHAFT, SKY, VIGNETTE, WASH } from "../render/index.ts";
+import { GLOW, QUANT, SHAFT, SHAFT_LEVELS, SHAFT_PEAK, SKY, VIGNETTE, WASH } from "../render/index.ts";
 /** F3c-b2 (EA rulings 10 and 11 Dec): the look's per-pixel pass on the GPU, no read-back. One WebGL2 draw grades the composed art view with sun.ts's r6b chain (sunTables then sunApply, the JS reference the U4 gate checks) in a fragment shader at highp.
  * r4 (phone tables r3): the GL canvas and both textures are made once at a capacity (Law 13: the view at the host's pinch floor, rounded up to `capStep`) and only grow; each frame draws a w x h sub-rect (viewport, texSubImage2D), so a zoom step reallocates nothing. r5 (phone tables r4): one look per realm, kept across Test opens, so only the first open sets it up; setup stages run only in frames that draw nothing.
  * r6 (phone tables r5): a drawn frame never allocates (`fits` says no and the frame shows the plain picture); a view past the capacity regrows it once, straight to `growPx` (at least that view), in frames that draw nothing.
@@ -27,7 +27,7 @@ const f = (n: number): string => (Number.isInteger(n) ? `${n}.0` : `${n}`), v3 =
 /** The JS reference rounds the shaft field up in float64, so a far-tail field still lights Bayer cell 0 until the product rounds to 0 below 2^-1075; float32 underflows first, so the shader keeps that tail by its log. */
 const F64_ZERO_LN = -1075 * Math.LN2;
 export const SUN_VS = "#version 300 es\nvoid main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4.0 - 1.0, 0.0, 1.0); }";
-/** sunTables + sunApply per art px, in the same order of operations: fields rounded to 1/QUANT (glow, vignette, wash to nearest, the shaft field up), Bayer-dithered shafts only where the mask is 0, the sky band, then rint (half to even) and the clamp. */
+/** sunTables + sunApply per art px, in the same order of operations: fields rounded to 1/QUANT (glow, vignette, wash to nearest, the shaft field up), stepped shafts by level (only where the mask is 0), the sky band as solid row steps, then rint (half to even) and the clamp. */
 export const SUN_FS = `#version 300 es
 precision highp float;
 precision highp int;
@@ -36,7 +36,7 @@ uniform vec2 tile, view;
 uniform int sky;
 out vec4 colour;
 const float Q = ${f(QUANT)};
-const int BAYER[${BAYER_N}] = int[${BAYER_N}](${BAYER.join(", ")});
+const float SIXTEENTHS = 16.0;
 float q(float x) { return floor(x * Q + 0.5) / Q; }
 float sq(float d) { return d * d; }
 float rint(float x) { return floor(x + 0.5) - (floor(x + 0.5) - x == 0.5 && mod(floor(x + 0.5), 2.0) != 0.0 ? 1.0 : 0.0); }
@@ -51,11 +51,13 @@ void main() {
   float lit = 0.0, ln = ${f(F64_ZERO_LN)};
   ${SHAFT.bands.map(([c, w, a]) => `lit += ${f(a)} * exp(-sq((p - ${f(c)}) / ${f(w)})); ln = max(ln, ${f(Math.log(a))} - sq((p - ${f(c)}) / ${f(w)}));`).join(" ")}
   float v = lit * exp(-t / ${f(SHAFT.fade)}), shaft = y < ${f(SHAFT.top)} ? 0.0 : v > 0.0 ? ceil(v * Q) / Q : ln - t / ${f(SHAFT.fade)} > ${f(F64_ZERO_LN)} ? 1.0 / Q : 0.0;
-  int cell = BAYER[(j % 4) * 4 + i % 4];
-  float kv = 1.0 - ${f(VIGNETTE.dim)} * vig, kw = 1.0 + ${f(WASH.gain)} * wash, m = (1.0 + ${f(GLOW.gain)} * sun) * kv * kw, keep = 1.0 - ${f(SKY.alpha)};
+  float level = min(${f(SHAFT_LEVELS)}, floor((shaft * ${f(SHAFT_LEVELS)}) / ${f(SHAFT_PEAK)})), on = texelFetch(top, ivec2(i, j), 0).r == 0.0 ? level : 0.0;
+  float kv = 1.0 - ${f(VIGNETTE.dim)} * vig, kw = 1.0 + ${f(WASH.gain)} * wash, m = (1.0 + ${f(GLOW.gain)} * sun) * kv * kw, skyA = sky == 1 && float(j) < tile.y ? ${f(SKY.alpha)} * (SIXTEENTHS - ${f(SKY.keep)} * floor(${f(SKY.steps)} * float(j) / tile.y)) / SIXTEENTHS : 0.0, keep = 1.0 - skyA;
   vec3 o = (${v3(GLOW.ink)} * ${f(GLOW.inkScale)} * sun * kv + ${v3(VIGNETTE.ink)} * vig) * kw + ${v3(WASH.ink)} * wash;
-  vec4 mo = layer(vec4(m, o), float(cell) / ${f(BAYER_N)} < shaft && texelFetch(top, ivec2(i, j), 0).r == 0.0, ${f(SHAFT.gain)}, ${v3(SHAFT.ink)});
-  mo = layer(mo, sky == 1 && float(j) < tile.y && cell < ${BAYER_N} - ${SKY.keep} * int(floor(${f(SKY.steps)} * float(j) / tile.y)), keep, ${v3(SKY.ink)} * ${f(SKY.alpha)});
+  vec4 mo = vec4(m, o);
+  float gain = 1.0 + (${f(SHAFT.gain)} - 1.0) * on / ${f(SHAFT_LEVELS)};
+  mo = vec4(mo.x * gain, mo.yzw * gain + ${v3(SHAFT.ink)} * on / ${f(SHAFT_LEVELS)});
+  mo = vec4(mo.x * keep, mo.yzw * keep + ${v3(SKY.ink)} * skyA);
   vec3 c = floor(texelFetch(art, ivec2(i, j), 0).rgb * 255.0 + 0.5) * mo.x + mo.yzw;
   colour = vec4(clamp(vec3(rint(c.r), rint(c.g), rint(c.b)), 0.0, 255.0) / 255.0, 1.0);
 }`;

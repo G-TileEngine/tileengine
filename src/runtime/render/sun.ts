@@ -9,11 +9,15 @@ export const VIGNETTE = { cx: 6.5 / 12, cy: 5.4 / 11, rx: 6.5 / 12, ry: 6 / 11, 
 export const WASH = { corner: 0.9, sx: 0.8, sy: 1.05, radius: 3.6, band: 0.5, bandAt: 0.6, bandWidth: 1.5, fade: 6.5, gain: 0.06, ink: [14, 8, -6] } as const;
 /** Shaft bands are (centre, width, strength) across the light; `dir` is the light's slant, `top` the first lit row in view tiles. */
 export const SHAFT = { dir: [0.8, 0.6], bands: [[0.7, 0.32, 0.5], [2.6, 0.42, 0.42], [4.3, 0.26, 0.3]], fade: 4.2, top: 0.64, gain: 1.05, ink: [30, 22, 4] } as const;
-/** U3: one tile tall, 8 steps, step k keeps 16 - 2k sixteenths of the 4 x 4 Bayer cells, alpha 6/32. */
+/** U3: one tile tall, 8 solid horizontal steps by row, step k at alpha 6/32 x (16 - 2k) / 16 (the share of cells U3's Bayer kept), so each row is one flat tint. */
 export const SKY = { steps: 8, keep: 2, alpha: 6 / 32, ink: [214, 232, 255] } as const;
-export const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5] as const;
-export const BAYER_N = 16;
-/** Rounding step 1: each field is rounded to 1/QUANT after exp and hypot (glow, vignette and wash to the nearest step, the shaft field up, so a Bayer cell lights exactly when the field is above it), so later maths is plain IEEE and the same on every device. */
+/** M1-2a stepped shafts: a shaft band's share of the light (the field 0 to 1 across a band) is cut into 3 levels; level l takes l/3 of the shaft's gain and ink, so each band is 3 flat nested strips, brightest in its middle. */
+export const SHAFT_LEVELS = 3;
+/** The shaft field peaks near 0.36 in every view, so the 3 levels span 0 to 3/8: level l starts at l x 1/8. */
+export const SHAFT_PEAK = 3 / 8;
+/** U3's Bayer kept sixteenths: the sky step's strength is measured in these. */
+const SIXTEENTHS = 16;
+/** Rounding step 1: each field is rounded to 1/QUANT after exp and hypot (glow, vignette and wash to the nearest step, the shaft field up), so later maths is plain IEEE and the same on every device. */
 export const QUANT = 2 ** 16;
 /** Rounding step 2: the output is rounded half to even (numpy rint), then clamped to 0-255. */
 export const rint = (x: number): number => {
@@ -30,10 +34,10 @@ const smooth = (e0: number, e1: number, x: number): number => {
   const t = clamp01((x - e0) / (e1 - e0));
   return t * t * (3 - 2 * t);
 };
-/** Per art pixel: m scales every channel, o adds per channel, flags bit 1 = may take a shaft, bit 2 = sky band. Bound (Law 13): one set per view, 34 B per art px. */
+/** Per art pixel: m scales every channel, o adds per channel, flags bits 1-2 = shaft level 0-3, bits 3-6 = sky strength in sixteenths (0 = no sky band). Bound (Law 13): one set per view, 34 B per art px. */
 export type SunTables = { readonly w: number; readonly h: number; readonly m: Float64Array; readonly o: Float64Array; readonly flags: Uint8Array };
-export const SHAFT_BIT = 1;
-export const SKY_BIT = 2;
+export const SHAFT_MASK = 3;
+export const SKY_SHIFT = 2;
 
 export function sunTables(w: number, h: number, tileW: number, tileH: number, sky: boolean): SunTables {
   const m = new Float64Array(w * h), o = new Float64Array(w * h * 3), flags = new Uint8Array(w * h), vw = w / tileW, vh = h / tileH;
@@ -46,12 +50,13 @@ export function sunTables(w: number, h: number, tileW: number, tileH: number, sk
       const wash = q(clamp01(WASH.corner * Math.exp(-Math.hypot(WASH.sx * x, WASH.sy * y) / WASH.radius) + WASH.band * Math.exp(-(((p - WASH.bandAt) / WASH.bandWidth) ** 2)) * Math.exp(-t / WASH.fade)));
       let lit = 0;
       for (const [c, width, a] of SHAFT.bands) lit += a * Math.exp(-(((p - c) / width) ** 2));
-      const shaft = y >= SHAFT.top ? Math.ceil(lit * Math.exp(-t / SHAFT.fade) * QUANT) / QUANT : 0, cell = BAYER[(j % 4) * 4 + (i % 4)] ?? NONE;
+      const shaft = y >= SHAFT.top ? Math.ceil(lit * Math.exp(-t / SHAFT.fade) * QUANT) / QUANT : 0;
+      const level = Math.min(SHAFT_LEVELS, Math.floor((shaft * SHAFT_LEVELS) / SHAFT_PEAK));
       const kv = 1 - VIGNETTE.dim * vig, kw = 1 + WASH.gain * wash;
       m[at] = (1 + GLOW.gain * sun) * kv * kw;
       for (let k = 0; k < 3; k += 1) o[at * 3 + k] = ((GLOW.ink[k] ?? NONE) * GLOW.inkScale * sun * kv + (VIGNETTE.ink[k] ?? NONE) * vig) * kw + (WASH.ink[k] ?? NONE) * wash;
-      const band = sky && j < tileH && cell < BAYER_N - SKY.keep * Math.floor((SKY.steps * j) / tileH) ? SKY_BIT : 0;
-      flags[at] = (cell / BAYER_N < shaft ? SHAFT_BIT : 0) | band;
+      const band = sky && j < tileH ? SIXTEENTHS - SKY.keep * Math.floor((SKY.steps * j) / tileH) : 0;
+      flags[at] = level | (band << SKY_SHIFT);
     }
   }
   return { w, h, m, o, flags };
@@ -86,12 +91,11 @@ export function sunTop(list: DrawList, w: number, h: number, alpha: (id: string)
 
 /** Applies the chain in place to one composed RGBA view: shafts only where `top` is 0, then the sky band, then rounding step 2. */
 export function sunApply(rgba: Uint8ClampedArray, t: SunTables, top: Uint8Array): void {
-  const keep = 1 - SKY.alpha;
   for (let at = 0; at < t.w * t.h; at += 1) {
-    const f = t.flags[at] ?? NONE, shaft = (f & SHAFT_BIT) !== 0 && top[at] === 0, sky = (f & SKY_BIT) !== 0;
-    const m = (t.m[at] ?? SAME) * (shaft ? SHAFT.gain : SAME) * (sky ? keep : SAME);
+    const f = t.flags[at] ?? NONE, level = top[at] === 0 ? f & SHAFT_MASK : NONE, skyA = (SKY.alpha * (f >> SKY_SHIFT)) / SIXTEENTHS, keep = SAME - skyA;
+    const gain = SAME + ((SHAFT.gain - SAME) * level) / SHAFT_LEVELS, m = (t.m[at] ?? SAME) * gain * keep;
     for (let k = 0; k < 3; k += 1) {
-      const o0 = t.o[at * 3 + k] ?? NONE, o1 = shaft ? o0 * SHAFT.gain + (SHAFT.ink[k] ?? NONE) : o0, o = sky ? o1 * keep + (SKY.ink[k] ?? NONE) * SKY.alpha : o1;
+      const o0 = t.o[at * 3 + k] ?? NONE, o1 = o0 * gain + (((SHAFT.ink[k] ?? NONE) * level) / SHAFT_LEVELS), o = o1 * keep + (SKY.ink[k] ?? NONE) * skyA;
       rgba[at * 4 + k] = Math.min(255, Math.max(0, rint((rgba[at * 4 + k] ?? NONE) * m + o)));
     }
   }
