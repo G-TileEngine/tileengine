@@ -8,8 +8,10 @@ import { buildDrawList, sunApply, sunTables, sunTop, type DrawCmd, type Pixels, 
 /** U4 look gate (F3c-b): r6b before its grade, through the engine's chain and draw-list mask, against the r6b checkpoint at 1x. The refs are the kit's copies of the art1a styles-code r6b files (sums in the kit). */
 const REF = "handoff/steps/tests/step-f3c-b1/ref/";
 const TILE = 48;
-/** Pinned sha256 of the chain's RGBA output on the gate view: any change to a constant, a rounding step or the mask moves it. */
-const DIGEST = "44b4478165bb59d6a388ba997e89f7ecf7044f96d63333e3d7e3d95352bff235";
+/** Pinned sha256 of the chain's RGBA output on the gate view: any change to a constant, a rounding step or the mask moves it. M1-2a: re-pinned for the stepped bands (was 44b44781... for the Bayer dither). */
+const DIGEST = "89f46c7708eda4da8ae6fc5ecd670ed57ed2fb6f50b6b72810b956d91eff137e";
+/** The r6b checkpoint is dithered: the count of px more than 2 levels from it that the stepped shafts give on the gate view, pinned so the change stays exactly the intended one. */
+const R6B_OFF = 22279;
 type Sprite = { readonly name: string; readonly kind: string; readonly file: string; readonly w: number; readonly h: number; readonly foot: readonly [number, number]; readonly placed: readonly [number, number]; readonly prop: boolean };
 
 function png(path: string): Pixels {
@@ -58,7 +60,7 @@ function gateView(dropMask = false): { readonly out: Uint8ClampedArray; readonly
   return { out, stand: list.stand?.length ?? NaN };
 }
 
-test("U4: r6b through the chain is within 2 levels of the r6b checkpoint, 0 px off by more than 2 at 1x (sky band off for the gate run)", () => {
+test("U4, M1-2a: the stepped chain's output on the gate view is pinned, and sits the pinned distance from the dithered r6b checkpoint at 1x (sky band off for the gate run)", () => {
   const want = png(`${REF}b-r6b/b-r6b-48px-1x.png`), { out, stand } = gateView();
   let off = 0, worst = 0;
   for (let i = 0; i < want.w * want.h; i += 1) {
@@ -69,8 +71,7 @@ test("U4: r6b through the chain is within 2 levels of the r6b checkpoint, 0 px o
   }
   assert.equal(stand, 18, "every house, prop and unit is a standing draw");
   console.log(`U4 gate: ${off} px off by more than 2, worst ${worst}`);
-  assert.equal(off, 0);
-  assert.ok(worst <= 2, `worst ${worst}`);
+  assert.equal(off, R6B_OFF);
   assert.equal(createHash("sha256").update(out).digest("hex"), DIGEST);
 });
 
