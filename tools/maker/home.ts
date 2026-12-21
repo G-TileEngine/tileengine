@@ -1,6 +1,6 @@
 const NO_ACT = "";
 const NO_COLS = 0, NO_KEY = "";
-import { cameraCss, cameraFor, dropCamera, isDrag, panBy, setCamera, zoomAt, type Cam } from "./camera.ts";
+import { cameraCss, cameraFor, clampCamera, dropCamera, heldCamera, isDrag, panBy, setCamera, zoomAt, type Cam } from "./camera.ts";
 import { aimKind } from "../../src/editor/unit/panel.ts";
 import { checkName, duplicate, LIVE, prefix, projectId, renameTo, restorePlan, rowBlocked, rowFrom, sortRows, stampNew, storedRev, subline, TRASH, type DocText, type Row } from "../../src/editor/project/home.ts";
 import { asWrites, planSave } from "../../src/editor/project/save.ts";
@@ -103,7 +103,7 @@ function paint(): void {
   if (state.screen === "missing") { root.innerHTML = `<header class="topbar"><h1>Can't open</h1></header><div class="body"><p class="banner bad" role="alert">${esc(state.banner ?? "Can't open this project")}</p><button type="button" class="btn primary" data-act="back">Back to maker</button></div>`; return; }
   if (state.screen === "load") { mount(root, state.screen, `<header class="topbar"><h1>My games</h1></header><div class="body">${banner}<p>Loading your games…</p></div>`); return; }
   if (state.screen === "stage" && state.current !== null && state.stageId !== null) {
-    const edit = unitEditing() ? `<div class="scrim studio-scrim"><div class="sheet studio" data-studio="unit">${unitPage(state.files, state.readOnly, state.banner)}</div></div>` : "";
+    const edit = unitEditing() ? `<div class="scrim studio-scrim">${unitPage(state.files, state.readOnly, state.banner)}</div>` : "";
     const child = roomSheet(state.files) + unitSheet() + levelsSheet(state.files, state.readOnly) + effectsSheet(state.files, state.readOnly) + buildSheet(built);
     const menu = built === null && edit === "" ? menuSheet(state.stageId) : "";
     mount(root, state.screen, stageScreen(state.stageId, { files: state.files, rev: state.rev, readOnly: state.readOnly, banner: state.banner, dirty: state.dirty }) + menu + child + artSheet(state.files, state.stageId, state.readOnly) + edit + toast, state.stageId);
@@ -158,6 +158,9 @@ async function leaveGame(): Promise<void> {
 }
 async function menuAct(which: string): Promise<void> {
   if (which === "close") {
+    if (state.stageId !== null) {
+      studioBack(state.stageId, stageSess());
+    }
     menuSet("none");
     paint();
     return;
@@ -167,6 +170,9 @@ async function menuAct(which: string): Promise<void> {
     return;
   }
   if (which === "games") return leaveGame();
+  if (state.stageId !== null && (which === "switch" || which === "units" || which === "effects")) {
+    studioOpen(state.stageId, stageSess());
+  }
   menuSet(which);
   paint();
 }
@@ -583,6 +589,20 @@ document.addEventListener("pointerdown", (ev) => { const node = ev.target instan
 document.addEventListener("pointerup", (ev) => { const node = ev.target instanceof Element ? ev.target.closest("[data-act]") : null; const act = node?.getAttribute("data-act") || ""; if (held !== null && held.act === act && ev.timeStamp - held.t >= 500 && !board.dirty) go(aimTap(act, ev)); held = null; });
 document.addEventListener("input", (ev) => { const node = ev.target; if (!(node instanceof HTMLInputElement)) return; if (node.hasAttribute("data-lvl")) { go(`l:set:${node.getAttribute("data-lvl") ?? ""}:${node.value}`); return; } if (node.hasAttribute("data-find")) { addFind(node.value); const q = node.value.toLowerCase(); for (const el of document.querySelectorAll("[data-add]")) if (el instanceof HTMLElement) el.hidden = q !== "" && !(el.getAttribute("data-add") ?? "").toLowerCase().includes(q); return; } if (node.hasAttribute("data-name")) state.name = node.value; if (node.hasAttribute("data-room")) roomLine(node.value); if (node.hasAttribute("data-unit")) unitLine(node.value); if (node.hasAttribute("data-knob")) { const key = node.getAttribute("data-knob") ?? ""; go(fxOpen() ? `e:set:${key}:${node.value}` : key === "unit_hp" || key === "unit_atk" ? `u:stat:${key}:${node.value}` : `a:set:${key}:${node.value}`); } if (node.hasAttribute("data-talk")) { const max = Number(node.getAttribute("data-max")), next = stageLine(node.value, max); if (node.value !== next) node.value = next; } });
 document.addEventListener("change", (ev) => { const node = ev.target; if (node instanceof HTMLInputElement && node.hasAttribute("data-fxname")) { go(`e:name:${node.value}`); return; } if (!(node instanceof HTMLInputElement) || !node.hasAttribute("data-art")) return; const file = node.files?.[0]; node.value = ""; if (file === undefined) return; gate = gate.then(async () => { if (store === null || state.current === null || state.stageId === null || state.screen !== "stage" || state.readOnly) return; if (!await saveStage()) { setArtNote(state.banner ?? "Couldn't save."); paint(); return; } let raw: Uint8Array; try { raw = await uploadBytes(file); } catch (e) { setArtNote(`Couldn't add ${file.name}: ${e instanceof Error ? e.message : "read failed"}`); paint(); return; } const got = await addPicture(store, state.current, state.files, state.rev, state.stageId, nowIso(), file.name, raw); if (!got.ok) { setArtNote(got.line); paint(); return; } state.files = got.files; state.rev = got.rev; state.dirty = false; state.banner = null; setArtNote(null); dropUndo(); setArtLines(await artLines(store, state.current, state.files, state.stageId)); paint(); }).catch(fail); });
+// M1-1h: a viewport change (rotation, browser chrome) re-clamps the live stage camera to the new view at once.
+window.addEventListener("resize", () => {
+  const cam = heldCamera();
+  if (state.screen !== "stage" || state.stageId === null || cam === null) {
+    return;
+  }
+  const body = app().querySelector(":scope > .body.stage"), grid = body === null ? null : body.querySelector(":scope > .grid");
+  if (!(body instanceof HTMLElement) || !(grid instanceof HTMLElement)) {
+    return;
+  }
+  const cols = Number(/repeat\((\d+)/.exec(grid.style.gridTemplateColumns)?.[1] ?? NO_COLS), cells = grid.querySelectorAll(".cell").length;
+  setCamera(clampCamera(cam, { w: body.clientWidth, h: body.clientHeight, cols, rows: cols > 0 ? cells / cols : 0 }));
+  applyCamera(app(), state.stageId);
+});
 document.addEventListener("visibilitychange", () => {
   const stage = state.screen === "stage";
   if (document.visibilityState !== "hidden") {

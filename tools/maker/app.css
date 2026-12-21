@@ -124,7 +124,20 @@ button:active:not(:disabled) { filter: brightness(0.94); }
 .studio-back { min-height: 44px; min-width: 44px; white-space: nowrap; }
 .body.stage { overflow: hidden; touch-action: none; position: relative; padding: 0; }
 .body.stage > .grid { transform-origin: 0 0; will-change: transform; }
-.recentre-pill { position: absolute; z-index: 4; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); min-width: 44px; min-height: 44px; padding: 0 14px; border-radius: 999px; white-space: nowrap; width: max-content; }
+.recentre-pill { position: absolute; z-index: 4; left: 12px; top: calc(var(--header-h) + 64px); min-width: 44px; min-height: 44px; padding: 0 14px; border-radius: 999px; white-space: nowrap; width: max-content; }
 .redo-chip { position: absolute; z-index: 4; left: 124px; bottom: calc(8px + env(safe-area-inset-bottom)); min-width: 44px; min-height: 48px; padding: 4px; border: 0; background: transparent; }
 .redo-chip > span { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); font-weight: 700; color: var(--ink); }
 .undo-chip:disabled > span { opacity: 0.45; }
+/* M1-1h live chrome: 6-slot Toy-Box bottom dock and calm top-right pills, 44 px targets, no overflow at 360-390 px. Recentre sits top-left under the pills, clear of the painting Done chip. */
+.toolbar.dock6 { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; padding: 8px 6px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(var(--toy-top), var(--toy-bottom)); border-top: 2px solid var(--toy-line); box-shadow: 0 -2px 0 var(--toy-lip); }
+.dock6 .tool { min-height: 56px; min-width: 44px; padding: 0 2px; color: var(--toy-line); border: 2px solid var(--toy-line); background: var(--toy-face); box-shadow: 0 3px 0 var(--toy-lip); font-size: 0.7rem; }
+.dock6 .tool > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dock6 .tool:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 var(--toy-lip); }
+.dock6 .tool[aria-pressed="true"] { color: var(--toy-line); background: var(--toy-on); border-color: var(--toy-gold); outline: 2px solid var(--toy-gold); }
+.pills { position: absolute; z-index: 4; right: 12px; top: calc(var(--header-h) + 8px); display: flex; gap: 6px; }
+.pill-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.pill-btn:disabled { opacity: 0.45; }
+.studio-body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
+.studio-body > .body { flex: 1; }
+/* M1-1h: a studioShell section fills its full-screen scrim. */
+.studio-scrim > .sheet.studio { height: 100dvh; }

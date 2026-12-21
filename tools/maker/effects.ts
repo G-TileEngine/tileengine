@@ -5,6 +5,7 @@ import { effectValues, previewBox, SWATCHES } from "./fx-preview.ts";
 import { panelOf, type PanelKnob } from "../../src/editor/unit/panel.ts";
 import { BUNDLED } from "./catalogue.ts";
 import { parseProject } from "./project-files.ts";
+import { studioShell } from "./studio.ts";
 import { commitWrites, readTree, type MakerStore } from "./store.ts";
 import { knobWidget, type KnobSpec } from "./widgets.ts";
 import { icon, thumb } from "./icons.ts";
@@ -52,7 +53,7 @@ export function effectsSheet(files: DocText, readOnly: boolean): string {
   const answers = doc !== null && isObj(doc["answers"]) ? doc["answers"] : {}, knobs = panelOf(BUNDLED, { effect: FX_KNOBS }, "effect", answers).sections.flatMap((section) => [...section.knobs]);
   const uses = useRows(bag, openId), used = uses.filter((u) => u.on).map((u) => `<div class="card"><span class="grow"><span class="name">${esc(u.unit)}</span><span class="sub">${esc(u.ability)}</span></span></div>`).join(""), offer = uses.filter((u) => !u.on).map((u) => `<button type="button" class="pick" data-act="e:use:${esc(u.setupId)}">${esc(`${u.unit} · ${u.ability}`)}</button>`).join("");
   const body = knobs.map((knob) => `${knob.id === "tint_ramp" ? `<div class="chip-row">${knobWidget(tintSpec(knob), knob.value)}</div>` : knobWidget(specOf(knob), knob.value)}<button type="button" class="btn ghost" data-act="e:reset:${esc(knob.id)}">Reset to default</button>`).join("");
-  return `<div class="scrim studio-scrim" data-sheet="effect"><div class="sheet studio" data-studio="effect" role="dialog"><header class="topbar"><button type="button" class="btn ghost studio-back" data-act="e:close">← Back to Stage</button><h1>${esc(name)}</h1></header>${previewBox(effectValues(doc))}<input class="name-field" data-fxname value="${esc(name)}" aria-label="Effect name">${body}<p class="eyebrow">Used by · ${uses.filter((u) => u.on).length}</p>${used}${offer === "" ? "" : `<p class="eyebrow">Use it on…</p>${offer}`}<button type="button" class="btn ghost" data-act="e:dup">Duplicate</button><button type="button" class="btn primary" data-act="test">${icon("play")}Test</button></div></div>`;
+  return `<div class="scrim studio-scrim" data-sheet="effect">${studioShell("effect", "e:close", name, `${previewBox(effectValues(doc))}<input class="name-field" data-fxname value="${esc(name)}" aria-label="Effect name">${body}<p class="eyebrow">Used by · ${uses.filter((u) => u.on).length}</p>${used}${offer === "" ? "" : `<p class="eyebrow">Use it on…</p>${offer}`}<button type="button" class="btn ghost" data-act="e:dup">Duplicate</button><button type="button" class="btn primary" data-act="test">${icon("play")}Test</button>`)}</div>`;
 }
 function applyBag(stored: DocText, before: Record<string, Obj>, after: Record<string, Obj>): DocText {
   const next: Record<string, string> = {};

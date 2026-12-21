@@ -23,6 +23,9 @@ const PATHS = {
   close: `<path d="M6 6l12 12M18 6L6 18"/>`,
   chevron: `<path d="M9 6l6 6-6 6"/>`,
   check: `<path d="M5 12l5 5 9-10"/>`,
+  wall: `<path d="M3 5h18v14H3z"/><path d="M3 10h18M3 15h18M9 5v5M15 10v5M9 15v4"/>`,
+  move: `<path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>`,
+  map: `<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>`,
   games: `<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>`,
 } as const;
 export type IconName = keyof typeof PATHS;
