@@ -59,9 +59,9 @@ export function ghostLine(fits: boolean, place: boolean): string {
 }
 const ARROWS: readonly (readonly [string, string, string])[] = [["l", "←", "Nudge left"], ["u", "↑", "Nudge up"], ["d", "↓", "Nudge down"], ["r", "→", "Nudge right"]];
 /** A placed object's sheet (F4b2): blocks, the 4-arrow nudge pad in art px, Move and Delete. */
-export function placedSheet(name: string, blocks: boolean, nudge: { readonly x: number; readonly y: number }, block: string): string {
+export function placedSheet(name: string, blocks: boolean, nudge: { readonly x: number; readonly y: number }, block: string, face = ""): string {
   const pad = ARROWS.map(([dir, glyph, label]) => `<button type="button" class="btn icon" data-act="s:nudge:${dir}" aria-label="${label}">${glyph}</button>`).join("");
-  const body = `${block}<p class="sub">Nudge ${nudge.x}, ${nudge.y} px</p><div class="pad">${pad}</div><button type="button" class="btn ghost" data-act="s:obj-move">Move</button><button type="button" class="btn danger" data-act="s:obj-delete">Delete</button><button type="button" class="btn ghost" data-act="s:obj-done">Done</button>`;
+  const body = `${face}${block}<p class="sub">Nudge ${nudge.x}, ${nudge.y} px</p><div class="pad">${pad}</div><button type="button" class="btn ghost" data-act="s:obj-move">Move</button><button type="button" class="btn danger" data-act="s:obj-delete">Delete</button><button type="button" class="btn ghost" data-act="s:obj-done">Done</button>`;
   return toolSheet("objects", `${esc(name)}${blocks ? " · Blocks the way" : ""}`, body);
 }
 function row(act: string, glyph: IconName, name: string, meta: string, danger: boolean): string {

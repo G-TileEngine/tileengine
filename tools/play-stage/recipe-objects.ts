@@ -1,6 +1,6 @@
 import { createRecipeCache, type RecipeParamValues } from "../../src/art/index.ts";
 import { standAll } from "../../src/core/grid/index.ts";
-import { readNudge, seatOf, type TileSize } from "../../src/project/read/placed.ts";
+import { objectFrame, readNudge, seatOf, type TileSize } from "../../src/project/read/placed.ts";
 import { resolveRecipeTile } from "../../src/project/read/recipe.ts";
 import type { Pixels } from "../../src/runtime/render/bakes.ts";
 import type { SceneAsset, SceneObject } from "../../src/runtime/scene/world-scene.ts";
@@ -22,7 +22,8 @@ export function objectsWithRecipes(manifest: unknown, map: unknown, tile: TileSi
     if (stand.code !== null || !isObj(item) || seat === undefined) return;
     const nudge = tile === undefined ? null : readNudge(item["nudge"], tile).nudge;
     if (typeof item["assetId"] === "string") {
-      objects.push({ assetId: item["assetId"], at: seat.at, ...(seat.footprint === undefined ? {} : { footprint: seat.footprint }), ...(nudge === null ? {} : { nudge }) });
+      const proj = isObj(manifest) && isObj(manifest["project"]) ? manifest["project"] : {}, bag = isObj(proj["assets"]) ? proj["assets"] : {}, meta = Object.hasOwn(bag, item["assetId"]) ? bag[item["assetId"]] : undefined, frame = objectFrame(isObj(meta) ? meta["clips"] : undefined, item["facing"]);
+      objects.push({ assetId: item["assetId"], at: seat.at, ...(seat.footprint === undefined ? {} : { footprint: seat.footprint }), ...(nudge === null ? {} : { nudge }), ...(frame === null ? {} : { frame }) });
       return;
     }
     const rec = item["recipe"];

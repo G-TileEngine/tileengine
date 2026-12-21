@@ -1,0 +1,13 @@
+M	src/editor/stage/objects.ts
+M	src/project/load/read-project.ts
+M	src/project/read/placed.ts
+M	src/runtime/scene/world-scene.ts
+M	tests/FLOOR
+A	tests/tools/m1-1g-facing.test.ts
+M	tools/maker/map-pictures.ts
+M	tools/maker/registry.ts
+M	tools/maker/stage.ts
+M	tools/maker/tool-bar.ts
+M	tools/play-stage/objects.ts
+M	tools/play-stage/placed-frozen.ts
+M	tools/play-stage/recipe-objects.ts
