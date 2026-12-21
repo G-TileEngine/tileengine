@@ -1,0 +1,13 @@
+M	src/project/load/index.ts
+A	src/project/load/lighting.ts
+M	src/project/load/read-project.ts
+M	src/runtime/canvas/sun-gl.ts
+M	src/runtime/host/raf-driver.ts
+M	src/runtime/render/index.ts
+M	src/runtime/render/sun.ts
+M	tests/FLOOR
+A	tests/project/lighting.test.ts
+A	tests/runtime/render/lighting-regimes.test.ts
+M	tools/play-stage/art.ts
+M	tools/play-stage/looks.ts
+M	tools/play-stage/page.ts

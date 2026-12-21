@@ -1,0 +1,14 @@
+ src/project/load/index.ts                     |   1 +
+ src/project/load/lighting.ts                  |  36 ++++++++++
+ src/project/load/read-project.ts              |   2 +
+ src/runtime/canvas/sun-gl.ts                  |  27 ++++---
+ src/runtime/host/raf-driver.ts                |   5 +-
+ src/runtime/render/index.ts                   |   2 +-
+ src/runtime/render/sun.ts                     |  34 ++++++---
+ tests/FLOOR                                   |   2 +-
+ tests/project/lighting.test.ts                |  83 +++++++++++++++++++++
+ tests/runtime/render/lighting-regimes.test.ts | 100 ++++++++++++++++++++++++++
+ tools/play-stage/art.ts                       |   6 ++
+ tools/play-stage/looks.ts                     |  21 +++++-
+ tools/play-stage/page.ts                      |  13 ++--
+ 13 files changed, 305 insertions(+), 27 deletions(-)

@@ -1,5 +1,6 @@
 import { type Clock } from "../../core/clock/index.ts";
 import { canvas2d, SUN_GL, sunGl, type Canvas2D, type Canvas2DOptions, type CanvasLike, type GlCanvas } from "../canvas/canvas2d.ts";
+import { LIGHTING_DEFAULT, type Lighting } from "../render/index.ts";
 import { backingSize, buildDrawList, chunkedList, fitView, needsDraw, present, shakeCam, snapCamera, steadyUi, sunTop, type Cam, type Fit, type FrameStamp, type LightPlan, type Pixels, type RenderScene, type Renderer, type DrawList } from "../render/index.ts";
 
 type Listen = { addEventListener(type: string, fn: () => void): void; removeEventListener(type: string, fn: () => void): void };
@@ -32,6 +33,8 @@ export type DriverOptions = {
   readonly sunFloorS?: () => number;
   /** F3c-b2 r7: the page's on-screen canvas for the look, stacked under the board at its top-left (pointer-events none, no CSS size, one per page); the look draws on it and the compositor scales it, so no frame copies GL onto a 2D canvas. Without it the look stays off. */
   readonly sunPane?: SunPane;
+  /** M1-2b: the time-of-day regime the sunny look grades with (default LIGHTING_DEFAULT, "day": the M1-2a look). */
+  readonly lighting?: Lighting;
 };
 /** r7: the GL pane's two style fields the driver writes: shown once the look is set up (under the board's plain picture until a graded frame opens the board's hole), and placed over that hole. */
 export type SunPane = GlCanvas & { readonly style: { visibility: string; transform: string } };
@@ -118,7 +121,7 @@ export function createDriver(o: DriverOptions): Driver {
       const tops = (): void => sunTop(raw.stand === undefined ? world : { ...world, stand: raw.stand }, w, h, alphaOf, top, [-cam1.devX, -cam1.devY, scene.cols * scene.tileW - cam1.devX, scene.rows * scene.tileH - cam1.devY], standing);
       /** r7 (QA F3): a plain frame keeps its sun pass for setup's "warm" stage, so the first graded frame runs no cold code. */
       prime = on ? prime : tops;
-      const graded1 = on && (tops(), look.apply(artC, top, w, h, scene.tileW, scene.tileH, SUN_SKY));
+      const graded1 = on && (tops(), look.apply(artC, top, w, h, scene.tileW, scene.tileH, SUN_SKY, o.lighting ?? LIGHTING_DEFAULT));
       sunStats.passes += graded1 ? 1 : 0;
       [sunStats.bytes, sunStats.allocs] = [room.length * VIEW_B + artC.width * artC.height * ART_B + look.cap.w * look.cap.h * CAP_B, look.cap.allocs];
       if (!graded1) {

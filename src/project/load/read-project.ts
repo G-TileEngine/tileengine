@@ -4,6 +4,7 @@ import { readManifest, readMap, readProjectRecipes, readSetup, readStage, readUn
 import { mapEntryDrops, placementDrops } from "./drops.ts";
 import { budgetRows } from "./budgets.ts";
 import { migrateProject, versionRows } from "./migrate.ts";
+import { lightingRows } from "./lighting.ts";
 import { knownKind, type Doc, type ProjectFiles, type ProjectLoad, type ProjectStore, type ReportRow, type Severity } from "./types.ts";
 
 type Obj = Record<string, unknown>;
@@ -149,6 +150,7 @@ export function readProject(files: ProjectFiles): ProjectLoad {
   const project = isObj(manifestDoc) && isObj(manifestDoc["project"]) ? manifestDoc["project"] : {};
   refs(isObj(manifestDoc) ? manifestDoc : {}, stageAt, maps, stages, units, setups, effects, rows);
   warns(slice, project, maps, setups, effects, rows);
+  rows.push(...lightingRows(isObj(manifestDoc) ? manifestDoc : {}, stages, stageAt));
   const pr = readProjectRecipes(docs, isObj(manifestDoc) ? manifestDoc : {}, maps, stages, mapAt);
   Object.assign(unknownFiles, pr.unknownFiles);
   rows.push(...pr.rows, ...placementDrops(stages, stageAt, maps, slice), ...mapEntryDrops(maps, mapAt));
