@@ -1,0 +1,14 @@
+ src/editor/stage/objects.ts        |  11 ++-
+ src/project/load/read-project.ts   |   9 ++-
+ src/project/read/placed.ts         |  28 +++++++
+ src/runtime/scene/world-scene.ts   |   4 +-
+ tests/FLOOR                        |   2 +-
+ tests/tools/m1-1g-facing.test.ts   | 149 +++++++++++++++++++++++++++++++++++++
+ tools/maker/map-pictures.ts        |   6 +-
+ tools/maker/registry.ts            |   3 +-
+ tools/maker/stage.ts               |  24 ++++--
+ tools/maker/tool-bar.ts            |   4 +-
+ tools/play-stage/objects.ts        |  13 +++-
+ tools/play-stage/placed-frozen.ts  |   4 +-
+ tools/play-stage/recipe-objects.ts |   5 +-
+ 13 files changed, 237 insertions(+), 25 deletions(-)
