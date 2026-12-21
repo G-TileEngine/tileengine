@@ -1,0 +1,8 @@
+ tests/FLOOR                       |   2 +-
+ tests/tools/m1-1e-starter.test.ts |  79 ++++++++++++++++++++++++
+ tools/maker/home.ts               |   2 +
+ tools/maker/map-pictures.ts       |  21 +++++--
+ tools/maker/recipe-pictures.ts    |   3 +-
+ tools/maker/stage.ts              |  44 ++++++++++----
+ tools/maker/starter.ts            | 123 ++++++++++++++++++++++++++++++++++++++
+ 7 files changed, 256 insertions(+), 18 deletions(-)

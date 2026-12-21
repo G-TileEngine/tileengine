@@ -16,7 +16,9 @@ import { cachedProject, parseProject } from "./project-files.ts";
 import type { StageSnap } from "./studio.ts";
 import { rulesOpen, rulesSheet } from "./rules-panel.ts";
 import { askSheet, goesSheet, LINK_LABEL, moveChip, placeButtons, talkSheet, unitButtons, unitPicker } from "./stage-sheets.ts";
-import { commitWrites, readTree, type MakerStore } from "./store.ts";
+import { commitWrites, readTree, type MakerStore, type Write } from "./store.ts";
+import { starterFiles, starterBytes, starterEmpty, starterGround, starterObjects, starterPlace } from "./starter.ts";
+import { recipeDocsOf as recipeDocsStarter } from "../../src/editor/stage/recipe-art.ts";
 import { icon } from "./icons.ts";
 import { artPicture, cellPictures, chipPicture, objectPicture } from "./map-pictures.ts";
 import { recipeArtPicture, recipeObjectPicture } from "./recipe-pictures.ts";
@@ -108,11 +110,20 @@ function tileId(map: Obj, c: number, r: number): string {
 function live(files: DocText): Obj | null {
   if (sess.draft !== null) return sess.draft; if (sess.path === null) return null; const parsed = parseProject(files); if (!parsed.ok) return null; const doc = parsed.files[sess.path]; return isObj(doc) ? structuredClone(doc) as Obj : null;
 }
+/** M1-1e: the writes for a Stage save; in an Empty project the lazily copied starter asset meta, recipe docs and picture bytes are saved in the same commit, even when the map itself is unchanged. */
+async function starterSave(io: Io, files: DocText, next: DocText, rev: number, writes: readonly { readonly path: string; readonly text: string }[]): Promise<Write[]> {
+  const bytes = await starterBytes(io.store, prefix(io.id), files);
+  if (bytes.length === 0 && !starterEmpty(files)) {
+    return [...writes];
+  }
+  const stored = await readTree(io.store, prefix(io.id)), plan = planSave(stored, next, rev, io.now);
+  return [...bytes, ...(plan.ok ? plan.writes : writes)];
+}
 async function writeMap(io: Io, files: DocText, rev: number, map: Obj): Promise<Saved> {
   if (sess.path === null) return { ok: false, error: "writeFailed", message: "Can't open this stage", files, rev, dirty: true };
   const next = { ...files, [sess.path]: JSON.stringify(map) }, plan = planSave(files, next, rev, io.now);
   if (!plan.ok) return { ok: false, error: plan.error, message: plan.message, files, rev, dirty: true };
-  const wrote = await commitWrites(io.store, prefix(io.id), plan.writes);
+  const wrote = await commitWrites(io.store, prefix(io.id), await starterSave(io, files, next, rev, plan.writes));
   if (!wrote.ok) return { ok: false, error: "writeFailed", message: wrote.message, files, rev, dirty: true };
   const same = sess.draft === map; if (same) { sess.draft = null; sess.painting = null; sess.label = ""; sess.note = null; }
   return { ok: true, files: await readTree(io.store, prefix(io.id)), rev: plan.writes.length > 0 ? rev + 1 : rev, dirty: !same };
@@ -121,7 +132,7 @@ async function writeParts(io: Io, files: DocText, rev: number, parts: Readonly<R
   const next = { ...files }; for (const [path, doc] of Object.entries(parts)) next[path] = JSON.stringify(doc);
   const plan = planSave(files, next, rev, io.now);
   if (!plan.ok) return { ok: false, error: plan.error, message: plan.message, files, rev, dirty: true };
-  const wrote = await commitWrites(io.store, prefix(io.id), plan.writes);
+  const wrote = await commitWrites(io.store, prefix(io.id), await starterSave(io, files, next, rev, plan.writes));
   if (!wrote.ok) return { ok: false, error: "writeFailed", message: wrote.message, files, rev, dirty: true };
   return { ok: true, files: await readTree(io.store, prefix(io.id)), rev: plan.writes.length > 0 ? rev + 1 : rev, dirty: false };
 }
@@ -169,7 +180,9 @@ function objectArt(got: Got): Chip[] {
   }
   const assets = Object.entries(isObj(project["assets"]) ? project["assets"] : {}).flatMap(([id, meta]) => (isObj(meta) && meta["kind"] === "sprite" && meta["clips"] === undefined && !worn.has(id) ? [{ id, label: typeof meta["name"] === "string" ? meta["name"] : id, tone: "other", pic: artPicture(got.parsed, got.map, id) }] : []));
   const recipes = recipeDocsOf(got.parsed).map((r) => ({ id: `${RECIPE_CHIP_PREFIX}${r.ref}`, label: r.name, tone: "other", pic: recipeArtPicture(got.parsed, got.map, r.ref) }));
-  return [...assets, ...recipes];
+  const extra = starterObjects(got.parsed).map((o) => ({ id: o.id, label: o.label, tone: "other", pic: artPicture(got.parsed, got.map, o.id) }));
+  const more = recipeDocsStarter(starterFiles(got.parsed)).filter((r) => !recipes.some((c) => c.id === `${RECIPE_CHIP_PREFIX}${r.ref}`)).map((r) => ({ id: `${RECIPE_CHIP_PREFIX}${r.ref}`, label: r.name, tone: "other", pic: recipeArtPicture(got.parsed, got.map, r.ref) }));
+  return [...assets, ...extra, ...recipes, ...more];
 }
 /** A blocking object may not stand on a closed tile, a unit or a link (the maker's own check; the grid rule is objectFits). */
 const busyAt = (got: Got, placed: readonly Mark[]) => (cell: Cell): boolean => closedType(got.slice, tileId(got.map, cell.c, cell.r)) || placed.some((item) => same(item, cell)) || linkOn(got.stage, cell.c, cell.r) !== null;
@@ -180,7 +193,7 @@ function ghostOf(got: Got): { readonly at: Cell; readonly w: number; readonly h:
 }
 const artFootprint = (got: Got, id: string): { readonly w: number; readonly h: number } => {
   const ref = recipeRefOfChip(id);
-  return ref === null ? footprintFor(id) : recipeDocsOf(got.parsed).find((r) => r.ref === ref)?.footprint ?? ONE_CELL;
+  return ref === null ? footprintFor(id) : recipeDocsStarter(starterFiles(got.parsed)).find((r) => r.ref === ref)?.footprint ?? ONE_CELL;
 };
 function objectsHtml(got: Got, others: boolean): string {
   const row = sess.obj === null ? null : openRow(got), art = objectArt(got);
@@ -190,6 +203,11 @@ function objectsHtml(got: Got, others: boolean): string {
     return placedSheet(art.find((chip) => chip.id === cid)?.label ?? fallback, row.seat.blocks, row.nudge, seg("Blocks the way", row.seat.blocks, "s:obj-blocks"));
   }
   return objectsSheet(sess.aim, others, art, sess.art, "");
+}
+/** M1-1e: a paint stroke map; in an Empty project with no ground tileset the starter tileset is copied (in memory) and its ground layer added first. */
+function painted(host: Host, map: Obj, cells: readonly Cell[], type: string, project: unknown): { readonly files: DocText; readonly map: Obj } {
+  const ground = starterGround(host.files, map), files = ground.files, root = parseProject(files);
+  return { files, map: retile(paintCells(ground.map, cells, type), root.ok ? root.files["project.json"] : project) };
 }
 async function commitMap(io: Io, host: Host, map: Obj, prior: Obj): Promise<StageOut> {
   if (sess.path === null) {
@@ -524,8 +542,9 @@ export async function stageClick(act: string, stageId: string, host: Host, io: I
       if (sess.draft === null) {
         recordEdit(sess, structuredClone(map) as Obj, "paint");
       }
-      sess.draft = retile(paintCells(map, [cell], sess.painting), got.parsed["project.json"]); sess.note = null; sess.sel = pickSel(got, placed, cell); sess.sheet = null;
-      return { ...host, dirty: true, leave: false, test: false };
+      const stroke = painted(host, map, [cell], sess.painting, got.parsed["project.json"]);
+      sess.draft = stroke.map; sess.note = null; sess.sel = pickSel(got, placed, cell); sess.sheet = null;
+      return { ...host, files: stroke.files, dirty: true, leave: false, test: false };
     }
     if (sess.tool === "objects" && sess.aim === null) return objectTap(got, placed, cell, host, io);
     if (sess.tool !== null) return aimTool(got, placed, cell, host);
@@ -557,7 +576,8 @@ export async function stageClick(act: string, stageId: string, host: Host, io: I
     if (io.bytes === undefined || !objectFits(got.map, at, fp, PLACE_BLOCKS, null, busyAt(got, placed))) return kept(host);
     sess.ghost = null;
     const id = `obj_${ulid(Date.parse(io.now), io.bytes())}`;
-    return commitMap(io, host, ref === null ? addObject(got.map, id, sess.art, at, fp, PLACE_BLOCKS) : addRecipeObject(got.map, id, ref, at, fp, PLACE_BLOCKS), got.map);
+    const art = sess.art;
+    return commitMap(io, { ...host, files: starterPlace(host.files, art, ref) }, ref === null ? addObject(got.map, id, art, at, fp, PLACE_BLOCKS) : addRecipeObject(got.map, id, ref, at, fp, PLACE_BLOCKS), got.map);
   }
   const row = openRow(got);
   if (act === "s:obj-blocks" && row !== null) {
@@ -599,8 +619,12 @@ export async function stageClick(act: string, stageId: string, host: Host, io: I
     if (row === undefined || sess.sheet === null) return kept(host);
     const map = live(host.files); if (map === null) return { ...host, banner: "Can't open this map", leave: false, test: false };
     if (sess.painting === null) recordEdit(sess, structuredClone(map) as Obj, "paint");
-    sess.painting = row.id; sess.label = row.label; sess.draft = retile(paintCells(map, [sess.sheet], row.id), got.parsed["project.json"]); sess.note = null; sess.sel = sess.sheet === null ? null : pickSel(got, placed, sess.sheet); sess.sheet = null;
-    return { ...host, dirty: true, leave: false, test: false };
+    sess.painting = row.id;
+    sess.label = row.label;
+    const first = painted(host, map, [sess.sheet], row.id, got.parsed["project.json"]);
+    sess.draft = first.map;
+    sess.note = null; sess.sel = sess.sheet === null ? null : pickSel(got, placed, sess.sheet); sess.sheet = null;
+    return { ...host, files: first.files, dirty: true, leave: false, test: false };
   }
   const here = (): Mark | null => sess.sheet === null ? null : placed.find((item) => sess.sheet !== null && same(item, sess.sheet)) ?? null;
   if (act === "s:place:spawn" && sess.sheet !== null) { const at = sess.sheet; sess.sheet = null; return commitStage(io, host, addSpawn(got.stage, at), got.stage); }

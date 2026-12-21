@@ -7,7 +7,10 @@ import { assetOf, assetsOf, cellOf, layersOf } from "../play-stage/art.ts";
 import { readPicture } from "../play-stage/picture.ts";
 import { parseProject } from "./project-files.ts";
 import type { MakerStore } from "./store.ts";
+import { starterIds, starterEmpty, starterKept, starterMetaIn, starterUrl } from "./starter.ts";
 type Obj = Record<string, unknown>;
+/** No ground tileset on the map: chips keep their tone fill. */
+const NO_TILESET = "";
 type Pic = { readonly url: string; readonly w: number; readonly h: number };
 /** app.css `.cell` is 48 CSS px; a cell's pictures scale to it. */
 const CELL_CSS = 48;
@@ -24,7 +27,13 @@ export async function loadPictures(store: MakerStore, folder: string, files: Doc
     if (blob === null || pic === null || !pic.ok) continue;
     out[id] = { url: url(blob), w: pic.w, h: pic.h };
   }
-  for (const old of Object.values(pics).filter((p) => p.url.startsWith("blob:"))) URL.revokeObjectURL(old.url);
+  for (const id of starterEmpty(files) ? starterIds() : []) {
+    const got = Object.hasOwn(out, id) ? null : starterUrl(id), pic = got === null ? null : readPicture(got.bytes);
+    if (got !== null && pic !== null && pic.ok) {
+      out[id] = { url: got.url, w: pic.w, h: pic.h };
+    }
+  }
+  for (const old of Object.values(pics).filter((p) => p.url.startsWith("blob:") && !starterKept(p.url))) URL.revokeObjectURL(old.url);
   pics = out;
   return Object.keys(out).length;
 }
@@ -37,30 +46,30 @@ export function cellPictures(files: ProjectFiles, map: Obj, c: number, r: number
   if (Object.keys(pics).length === 0) return "";
   const manifest = files["project.json"], cell = cellOf(manifest, map), kx = CELL_CSS / cell.w, ky = CELL_CSS / cell.h, bag = assetsOf(manifest), cols = typeof map["cols"] === "number" ? map["cols"] : 0;
   const draw = (id: string, n: number | null | undefined, cls: string): string => {
-    const pic = Object.hasOwn(pics, id) ? pics[id] : undefined, asset = pic === undefined ? null : assetOf(Object.hasOwn(bag, id) ? bag[id] : undefined, id, pic.w, pic.h, cell);
+    const pic = Object.hasOwn(pics, id) ? pics[id] : undefined, asset = pic === undefined ? null : assetOf(Object.hasOwn(bag, id) ? bag[id] : starterMetaIn(files, id), id, pic.w, pic.h, cell);
     return pic === undefined || asset === null || typeof n !== "number" ? "" : frame(pic, asset.sheet, n, kx, ky, cls);
   };
   const tiles = (above: boolean): string => layersOf(map).map((l) => (l.visible && l.aboveUnits === above ? draw(l.tileset ?? "", l.tiles[r * cols + c], "pic") : "")).join("");
   const unit = unitId === null ? undefined : Object.values(files).find((d) => isObj(d) && d["id"] === unitId && typeof d["sprite"] === "string"), sprite = isObj(unit) && typeof unit["sprite"] === "string" ? unit["sprite"] : "";
-  const pic = Object.hasOwn(pics, sprite) ? pics[sprite] : undefined, asset = pic === undefined ? null : assetOf(Object.hasOwn(bag, sprite) ? bag[sprite] : undefined, sprite, pic.w, pic.h, cell), pick = asset === null ? null : pickClip(asset, "idle", "S");
+  const pic = Object.hasOwn(pics, sprite) ? pics[sprite] : undefined, asset = pic === undefined ? null : assetOf(Object.hasOwn(bag, sprite) ? bag[sprite] : starterMetaIn(files, sprite), sprite, pic.w, pic.h, cell), pick = asset === null ? null : pickClip(asset, "idle", "S");
   return `${tiles(false)}${pick === null ? "" : draw(sprite, pick.clip?.frames[0] ?? pick.frame, "tall")}${tiles(true)}`;
 }
 /** A Paint chip's swatch in a tileset game (UX U4): the type's full tile (mask 255, frame 0) at 28 px. "" when the ground layer has no loaded tileset or no cell for the type: the chip keeps its tone fill. */
 export function chipPicture(files: ProjectFiles, map: Obj, type: string): string {
-  const id = layersOf(map).find((layer) => layer.tileset !== null)?.tileset ?? "", bag = assetsOf(files["project.json"]), meta = Object.hasOwn(bag, id) ? bag[id] : undefined;
+  const id = layersOf(map).find((layer) => layer.tileset !== null)?.tileset ?? NO_TILESET, bag = assetsOf(files["project.json"]), meta = Object.hasOwn(bag, id) ? bag[id] : (Object.hasOwn(bag, id) ? undefined : starterMetaIn(files, id));
   const pic = Object.hasOwn(pics, id) ? pics[id] : undefined, asset = pic === undefined ? null : assetOf(meta, id, pic.w, pic.h, cellOf(files["project.json"], map)), n = tileFor(meta, type, 255);
   return asset === null || pic === undefined || n === null ? "" : frame(pic, asset.sheet, n, SWATCH / asset.sheet.fw, SWATCH / asset.sheet.fh, "sw");
 }
 /** An object art chip's swatch: the sprite's frame 0 fitted into 28 px. "" while its picture isn't loaded. */
 export function artPicture(files: ProjectFiles, map: Obj, id: string): string {
-  const bag = assetsOf(files["project.json"]), pic = Object.hasOwn(pics, id) ? pics[id] : undefined, asset = pic === undefined ? null : assetOf(Object.hasOwn(bag, id) ? bag[id] : undefined, id, pic.w, pic.h, cellOf(files["project.json"], map));
+  const bag = assetsOf(files["project.json"]), pic = Object.hasOwn(pics, id) ? pics[id] : undefined, asset = pic === undefined ? null : assetOf(Object.hasOwn(bag, id) ? bag[id] : starterMetaIn(files, id), id, pic.w, pic.h, cellOf(files["project.json"], map));
   const k = asset === null ? 0 : SWATCH / Math.max(asset.sheet.fw, asset.sheet.fh);
   return asset === null || pic === undefined ? "" : frame(pic, asset.sheet, 0, k, k, "sw");
 }
 /** A placed object's picture in its `at` cell (F4b2): frame 0, foot at the bottom-centre of the footprint's bottom row, moved by its nudge (art px, y down). */
 export function objectPicture(files: ProjectFiles, map: Obj, id: string, wide: number, nudge: { readonly x: number; readonly y: number }): string {
   const cell = cellOf(files["project.json"], map), kx = CELL_CSS / cell.w, ky = CELL_CSS / cell.h, bag = assetsOf(files["project.json"]), pic = Object.hasOwn(pics, id) ? pics[id] : undefined;
-  const asset = pic === undefined ? null : assetOf(Object.hasOwn(bag, id) ? bag[id] : undefined, id, pic.w, pic.h, cell);
+  const asset = pic === undefined ? null : assetOf(Object.hasOwn(bag, id) ? bag[id] : starterMetaIn(files, id), id, pic.w, pic.h, cell);
   const art = asset === null || pic === undefined ? "" : frame(pic, asset.sheet, 0, kx, ky, "tall obj");
   return art.replace(' style="', ` style="margin-left:${((wide - 1) * CELL_CSS) / 2 + nudge.x * kx}px;margin-bottom:${-nudge.y * ky}px;`);
 }

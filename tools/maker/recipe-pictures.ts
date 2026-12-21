@@ -3,6 +3,7 @@ import type { PlacedRecipe } from "../../src/editor/stage/objects.ts";
 import { encodePngDataUrl } from "../../src/editor/stage/recipe-art.ts";
 import type { ProjectFiles } from "../../src/project/load/types.ts";
 import { recipePathOf, resolveRecipeTile } from "../../src/project/read/recipe.ts";
+import { starterRecipeDoc } from "./starter.ts";
 import { cellOf } from "../play-stage/art.ts";
 
 type Obj = Record<string, unknown>;
@@ -30,7 +31,7 @@ function urlOf(key: string, baked: BakedRecipe): string {
 function bakeFor(files: ProjectFiles, map: Obj, rec: PlacedRecipe): { readonly baked: BakedRecipe; readonly url: string } | null {
   const path = recipePathOf(rec.ref);
   if (path === null) return null;
-  const doc = files[path];
+  const doc = starterRecipeDoc(files, path);
   if (!isObj(doc)) return null;
   const root = files["project.json"], project = isObj(root) && isObj(root["project"]) ? root["project"] : {};
   const tile = resolveRecipeTile(map, project["settings"]);

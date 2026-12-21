@@ -1,0 +1,7 @@
+M	tests/FLOOR
+A	tests/tools/m1-1e-starter.test.ts
+M	tools/maker/home.ts
+M	tools/maker/map-pictures.ts
+M	tools/maker/recipe-pictures.ts
+M	tools/maker/stage.ts
+A	tools/maker/starter.ts
