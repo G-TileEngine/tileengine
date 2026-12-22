@@ -10,7 +10,7 @@ import { boardBox, fit } from "./board.ts";
 import { picturesFor } from "./art.ts";
 import { centreOn, clamp, createCam, floorS, seatCam, tickCam, type PlayCam } from "./camera-touch.ts";
 import { createHud, XP_H } from "./hud.ts";
-import { litPlan, nightSwap, picturesOf, sourceOf } from "./looks.ts";
+import { litPlan, nightPools, nightSwap, picturesOf, sourceOf } from "./looks.ts";
 import { createMatch, DEFAULT_SPELL_REACH } from "./match.ts";
 import { arriveIn, openBundled, openProject } from "./project.ts";
 import { PROJECT } from "./game.ts";
@@ -31,7 +31,7 @@ clip.style.background = CLEAR;
 Object.assign(pane.style, { position: "absolute", left: "0", top: "0", maxWidth: "none", transformOrigin: "0 0", imageRendering: "pixelated" });
 const match = createMatch(docs);
 /** M1-2b: this stage's time of day, stage.lighting then project.settings.lighting then "day" (r47). */
-const regime = lightingOf(docs.manifest, docs.stage), moon = createMoonlit(), night = regime === "night" ? nightSwap(docs.manifest) : new Map<string, string>();
+const regime = lightingOf(docs.manifest, docs.stage), moon = createMoonlit(), night = regime === "night" ? nightSwap(docs.manifest) : new Map<string, string>(), pools = regime === "night" ? nightPools(docs.map, docs.manifest, match.cell) : [];
 const link = createSceneLink(sourceOf((id) => match.pixels(id))), lighting = createLighting(), pixels = picturesOf((id) => match.pixels(id), link);
 const sheets = new Map<string, OffscreenCanvas>(), alphas = new Map<string, Pixels>(), misses: string[] = [];
 type BackSheet = { readonly sheet: { readonly id: string; readonly columns: number; readonly fw: number; readonly fh: number }; readonly depth: number; readonly repeat: "none" | "x" | "y" | "both" };
@@ -67,8 +67,9 @@ const driver = createDriver({
     const box = band(), shown = fitView(box.devW, box.devH, cam.s, match.cell.w, match.cell.h);
     if (match.followId !== null) { const u = match.world.units.get(match.followId); if (u !== undefined) tickCam(cam, 16, u.at, shown, match.cell); }
     const seen = match.view(), note = misses.length === 0 ? seen.note : seen.note === null ? misses.join("\n") : `${seen.note}\n${misses.join("\n")}`; hud.render({ ...seen, note });
-    const day = link.scene(match.scene(), { tMs: match.world.clock.now(), stepMs: match.world.clock.stepMs }), base = night.size === 0 ? day : moon(day, night), scene = painted === null || painted.length === 0 ? base : held !== null && held.src === base && held.list === painted ? held.scene : (held = { src: base, list: painted, scene: { ...base, backdrop: painted } }).scene;
-    return { scene, lights: litPlan(lighting, match.looks, link.lit, regime), shake: link.shake, x: cam.x, y: cam.y, s: cam.s };
+    const lite = driver.stats.lite;
+    const day = link.scene(match.scene(), { tMs: match.world.clock.now(), stepMs: match.world.clock.stepMs, lite }), base = night.size === 0 ? day : moon(day, night), scene = painted === null || painted.length === 0 ? base : held !== null && held.src === base && held.list === painted ? held.scene : (held = { src: base, list: painted, scene: { ...base, backdrop: painted } }).scene;
+    return { scene, lights: litPlan(lighting, match.looks, link.lit, regime, lite, pools), shake: link.shake, x: cam.x, y: cam.y, s: cam.s };
   },
 });
 const keep = (id: string, file: string, read = false) => (bmp: Bitmap): void => {

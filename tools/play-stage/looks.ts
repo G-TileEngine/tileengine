@@ -1,3 +1,6 @@
+import { standAll } from "../../src/core/grid/index.ts";
+import { seatOf } from "../../src/project/read/placed.ts";
+import { FX_LIGHT_LITE, NIGHT_POOL } from "../../src/runtime/render/fx-light.ts";
 import { LIGHTING_DEFAULT, type Lighting } from "../../src/runtime/render/sun.ts";
 import type { Pixels } from "../../src/runtime/render/bakes.ts";
 import type { FxLit, Light, LightPlan, LightWorld } from "../../src/runtime/render/light.ts";
@@ -11,7 +14,7 @@ export const DEMO_LOOKS: Looks = { canopy: [[4, 1], [5, 1], [5, 2]], braziers: [
 
 export const WATER_RAMP = ["#1b3a5c", "#2a5d8a", "#4f8fc0", "#cfe8f5"] as const;
 export const FLAME_RAMP = ["#b8401c", "#e8762a", "#f6c04a"] as const;
-export const WASH = 0.5, LIGHT_RES = 4;
+export const WASH = 0.5, LIGHT_RES = 4, LIGHT_RES_LITE = FX_LIGHT_LITE.res;
 /** Law 12 (step-f6b): the colour chips' ramps, one table for Test and the maker's effect preview: Test's own water and fire, the CEO-approved btf-ashroad@3 effect ramps (16 Nov) for frost, holy and venom, and the ART2 pack palette for grass, dirt and stone. rock and bloom have none. */
 export const CHIP_RAMPS: Readonly<Record<string, readonly string[]>> = { grass: palette.ramps.grass, dirt: palette.ramps.dirt, stone: palette.ramps.stone, water: [...WATER_RAMP], fire: [...FLAME_RAMP], frost: SWATCH.styles["btf-ashroad@3"].frost, holy: SWATCH.styles["btf-ashroad@3"].holy, venom: SWATCH.styles["btf-ashroad@3"].venom };
 export const animId = (id: string): string => `play:anim:${id}`;
@@ -29,9 +32,29 @@ export function frameOf(px: Pixels, f: number, fw: number, fh: number): Pixels {
 }
 export const sourceOf = (own: (id: string) => Pixels | undefined): FrameSource => (id, f, fw, fh) => { const px = own(id); return px === undefined ? undefined : frameOf(px, f, fw, fh); };
 export const picturesOf = (own: (id: string) => Pixels | undefined, link: { pixels(id: string): Pixels | undefined }): ((id: string) => Pixels | undefined) => (id) => own(id) ?? link.pixels(id);
-/** M1-2b: the night wash strength per regime (the light plan's wash, 0 to 1). Day, morning and evening keep today's WASH; night deepens it. Night light pools and the lite fallback are M1-2c. */
+/** M1-2b/M1-2c: the night wash strength per regime (the light plan's wash, 0 to 1). Day, morning and evening keep today's WASH; night deepens it and adds warm light pools within FX_LIGHT caps and the lite fallback. */
 export const REGIME_WASH: Readonly<Record<Lighting, number>> = { day: WASH, morning: WASH, evening: WASH, night: 0.8 };
-export const litPlan = (lighting: { plan(world: LightWorld, lights: readonly Light[], wash: number, dim: number, res: number, fx?: FxLit): LightPlan }, looks: { readonly light: LightWorld; readonly lights: readonly Light[] }, lit: FxLit, regime: Lighting = LIGHTING_DEFAULT): LightPlan => lighting.plan(looks.light, looks.lights, REGIME_WASH[regime], 0, LIGHT_RES, lit);
+const NO_POOLS: readonly Light[] = [];
+const mergedPools = new WeakMap<readonly Light[], WeakMap<readonly Light[], readonly Light[]>>();
+function combinePools(base: readonly Light[], extra: readonly Light[]): readonly Light[] {
+  if (base.length === 0) return extra;
+  if (extra.length === 0) return base;
+  let byExtra = mergedPools.get(base);
+  if (byExtra === undefined) {
+    byExtra = new WeakMap();
+    mergedPools.set(base, byExtra);
+  }
+  let hit = byExtra.get(extra);
+  if (hit === undefined) {
+    hit = [...base, ...extra];
+    byExtra.set(extra, hit);
+  }
+  return hit;
+}
+export function litPlan(lighting: { plan(world: LightWorld, lights: readonly Light[], wash: number, dim: number, res: number, fx?: FxLit, allDark?: boolean, lite?: boolean): LightPlan }, looks: { readonly light: LightWorld; readonly lights: readonly Light[] }, lit: FxLit, regime: Lighting = LIGHTING_DEFAULT, lite = false, pools: readonly Light[] = NO_POOLS): LightPlan {
+  const worldLights = regime === "night" ? combinePools(looks.lights, pools) : looks.lights;
+  return lighting.plan(looks.light, worldLights, REGIME_WASH[regime], 0, lite ? LIGHT_RES_LITE : LIGHT_RES, lit, false, lite);
+}
 type Size = { readonly w: number; readonly h: number };
 const BASE: Size = { w: TILE, h: TILE };
 export const unitAsset = (id: string, cell: Size = BASE): SceneAsset => ({ sheet: { id: animId(id), columns: 2, fw: cell.w, fh: cell.h }, clips: [{ name: "idle", frames: [0, 1] }] });
@@ -83,5 +106,38 @@ export function nightSwap(manifest: unknown): Map<string, string> {
       out.set(id, to);
     }
   }
+  return out;
+}
+const NIGHT_POOL_MATCH = /\b(house|cottage|barn|inn|tavern|shop|storefront|window|brazier|lantern|torch|lamp|campfire|hearth|beacon|candle)\b/i;
+/** M1-2c: true when a placed object's asset name, recipe ref or id names a warm night light source. */
+export const isNightLightSource = (label: string): boolean => NIGHT_POOL_MATCH.test(label);
+const wholeNum = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v);
+const assetNameOf = (manifest: unknown, id: unknown): string => {
+  const bag = isObj(manifest) && isObj(manifest["project"]) && isObj(manifest["project"]["assets"]) ? manifest["project"]["assets"] : {};
+  const meta = typeof id === "string" && Object.hasOwn(bag, id) ? bag[id] : undefined;
+  return isObj(meta) && typeof meta["name"] === "string" ? meta["name"] : "";
+};
+/** M1-2c: warm night light pools derived from standing map objects (windows, houses, lanterns, braziers, torches) via the same standAll rule as objectsOf. */
+export function nightPools(map: unknown, manifest?: unknown, cell: Size = BASE): readonly Light[] {
+  const doc = isObj(map) ? map : {};
+  const list: unknown[] = Array.isArray(doc["objects"]) ? doc["objects"] : [];
+  const cols = wholeNum(doc["cols"]) ? doc["cols"] : 0;
+  const rows = wholeNum(doc["rows"]) ? doc["rows"] : 0;
+  const seats = list.map(seatOf);
+  const radius = NIGHT_POOL.radiusTiles * Math.min(cell.w, cell.h);
+  const out: Light[] = [];
+  standAll(seats, cols, rows).forEach((stand, i) => {
+    const item = list[i];
+    const seat = seats[i];
+    if (stand.code !== null || !isObj(item) || seat === undefined) return;
+    const assetId = typeof item["assetId"] === "string" ? item["assetId"] : "";
+    const recipeRef = isObj(item["recipe"]) && typeof item["recipe"]["ref"] === "string" ? item["recipe"]["ref"] : "";
+    const id = typeof item["id"] === "string" ? item["id"] : "";
+    const label = [assetNameOf(manifest, assetId), assetId, recipeRef, id].join(" ");
+    if (!isNightLightSource(label)) return;
+    const fw = seat.footprint === undefined ? 1 : seat.footprint.w;
+    const fh = seat.footprint === undefined ? 1 : seat.footprint.h;
+    out.push({ x: (seat.at.c + fw / 2) * cell.w, y: (seat.at.r + fh / 2) * cell.h, radius, colour: NIGHT_POOL.colour });
+  });
   return out;
 }

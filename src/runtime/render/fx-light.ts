@@ -54,3 +54,18 @@ export function brightPixels(img: Pixels, ramps: Ramps | undefined): Pixels {
 }
 export const popIsFlash = (tiles: number, tilePx: number): boolean => (Math.PI * (tiles * tilePx) ** 2) / (FX_LIGHT.screenW * FX_LIGHT.screenH) >= FX_LIGHT.flashShare;
 export const popFlashStarts = (steps: readonly LitStep[], tilePx: number, startMs = 0): number[] => steps.flatMap((step) => (lightMode(step) === "pop" && popIsFlash(lightRadius(step.light_radius).tiles, tilePx) ? [startMs + step.at] : []));
+/** M1-2c (Law 12): lite-tier lighting caps and coarser light grid cell size (4x fewer squares). */
+export const FX_LIGHT_LITE = { perEffect: 1, onScreen: 2, res: 8 } as const;
+/** M1-2c (Law 12): default warm night light pool radius (tiles) and warm amber colour. */
+export const NIGHT_POOL = { radiusTiles: 2.5, colour: FX_LIGHT.colour } as const;
+/** M1-2c: enforces FX_LIGHT.onScreen (4 normal, FX_LIGHT_LITE.onScreen = 2 in lite) across FX and world lights, keeping active FX lights first. */
+export function capLights<T>(world: readonly T[], fx?: readonly T[], lite = false): readonly T[] {
+  const cap = lite ? FX_LIGHT_LITE.onScreen : FX_LIGHT.onScreen;
+  const fxList = fx === undefined ? [] : fx;
+  if (world.length + fxList.length <= cap) {
+    return fxList.length === 0 ? world : [...fxList, ...world];
+  }
+  const keepFx = fxList.slice(0, cap);
+  const room = cap - keepFx.length;
+  return room <= 0 ? keepFx : [...keepFx, ...world.slice(0, room)];
+}

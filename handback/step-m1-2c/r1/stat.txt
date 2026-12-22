@@ -1,0 +1,9 @@
+ src/runtime/render/fx-light.ts           |  15 +++++
+ src/runtime/render/fx-live.ts            |   8 +--
+ src/runtime/render/index.ts              |   2 +-
+ src/runtime/render/light.ts              |  14 +++--
+ tests/FLOOR                              |   2 +-
+ tests/runtime/render/night-pools.test.ts | 101 +++++++++++++++++++++++++++++++
+ tools/play-stage/looks.ts                |  62 ++++++++++++++++++-
+ tools/play-stage/page.ts                 |   9 +--
+ 8 files changed, 194 insertions(+), 19 deletions(-)
