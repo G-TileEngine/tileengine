@@ -116,8 +116,7 @@ test("M1-1a Studio Sheet: Back to Stage gives back the stage selection, open she
 test("M1-1a Stage Switcher: the top-bar stage title opens the switcher in 1 tap, and the Map sheet has a Stages shortcut that closes itself and opens the switcher", async () => {
   const files = demo(), host: Host = { files, rev: 1, readOnly: false, banner: null, dirty: false };
   bindStage(STAGE, "m11a-sw");
-  const top = stageScreen(STAGE, host).split("</header>")[0] ?? "";
-  assert.match(top, /<button type="button" class="switch" data-act="m:switch">/);
+  assert.match(stageScreen(STAGE, host), /^<button type="button" class="stage-pill" data-act="m:switch">/);
   const mapId = /maps\/(map_[0-9A-Z]+)\.json/.exec(Object.keys(files).find((p) => p.startsWith("maps/")) ?? "")?.[1] ?? "";
   const io = { store: (await import("../../tools/maker/store.ts")).memoryStore(), id: "m11a-sw", now: "2026-12-20T00:00:00.000Z", bytes: () => new Uint8Array(16), empty: {} };
   await roomClick(`r:menu:map:${mapId}`, { files, rev: 1, readOnly: false, dirty: false }, io);

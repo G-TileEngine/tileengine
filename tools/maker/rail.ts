@@ -4,7 +4,7 @@ import { studioShell } from "./studio.ts";
 import { lightingOf, LIGHTING_VALUES, type LightingName } from "../../src/project/load/index.ts";
 type Obj = Record<string, unknown>;
 /** M1-1i: the collapsible right-edge side rail ("lenses") drawn from the registry's rail rows, the Lighting lens and Project Settings with the Theme choice. */
-export type RailHost = { readonly files: Obj; readonly stage: Obj; readonly readOnly: boolean; readonly painting: boolean; readonly swatches: string };
+export type RailHost = { readonly files: Obj; readonly stage: Obj; readonly readOnly: boolean; readonly painting: boolean; readonly gridOn: boolean; readonly simple: boolean };
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 const amp = String.fromCharCode(38);
 const ENT: Readonly<Record<string, string>> = { [amp]: `${amp}amp;`, "<": `${amp}lt;`, ">": `${amp}gt;`, '"': `${amp}quot;`, "'": `${amp}#39;` };
@@ -19,7 +19,7 @@ export function railShut(): void {
   open = false;
   lens = "";
 }
-const GLYPH: Readonly<Record<string, IconName>> = { "rail:colours": "paint", "rail:lighting": "levels", "rail:camera": "map", "rail:rules": "rules" };
+const GLYPH: Readonly<Record<string, IconName>> = { "rail:lighting": "levels", "rail:rules": "rules", "rail:view": "grid", "rail:hud": "edit" };
 const pressed = (on: boolean): string => 'aria-pressed="' + (on ? "true" : "false") + '"';
 const NAMES: Readonly<Record<string, string>> = { day: "Day", morning: "Morning", evening: "Evening", night: "Night" };
 const nameOf = (lit: string): string => {
@@ -40,17 +40,14 @@ function lightingLens(host: RailHost): string {
   const project = LIGHTING_VALUES.map((lit) => pick("s:lit:project:" + lit, nameOf(lit), (proj ?? DAY) === lit, host.readOnly));
   return '<p class="sub">This stage · now ' + nameOf(now) + '</p><div class="chips">' + stage.join("") + '</div><p class="sub">Project default</p><div class="chips">' + project.join("") + '</div><div class="rail-slot" data-slot="horizon"></div>';
 }
-function cameraLens(): string {
-  return '<div class="chips">' + pick("s:recentre", "Fit and recentre", false, false) + pick("s:cam:in", "Zoom in", false, false) + pick("s:cam:out", "Zoom out", false, false) + "</div>";
+function viewLens(host: RailHost): string {
+  return '<div class="chips">' + pick("s:grid", "Grid lines", host.gridOn, false) + pick("s:simple", "Simple blocks", host.simple, false) + pick("s:more:art", "Background art", false, false) + "</div>";
 }
 function lensBody(host: RailHost): string {
-  if (lens === "rail:colours") {
-    return '<p class="sub">Ground colours and materials on this stage. Pick one to paint it.</p><div class="chips">' + host.swatches + "</div>";
-  }
   if (lens === "rail:lighting") {
     return lightingLens(host);
   }
-  return lens === "rail:camera" ? cameraLens() : "";
+  return lens === "rail:view" ? viewLens(host) : "";
 }
 /** The rail: an edge tab on the right, the four lens buttons when open; tucked away while painting. */
 export function railHtml(host: RailHost): string {

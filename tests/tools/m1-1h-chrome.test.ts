@@ -48,7 +48,7 @@ test("M1-1h dock and pills: the stage draws the six dock slots from the registry
   assert.deepEqual([...dock.matchAll(/<span>(\w+)<\/span>/g)].map((m) => m[1]), ["Paint", "Walls", "Objects", "Units", "Move", "More"]);
   assert.deepEqual([...dock.matchAll(/data-act="([\w:]+)"/g)].map((m) => m[1]), ["s:tool:paint", "s:dock:walls", "s:tool:objects", "m:units", "s:dock:move", "s:tool:more"]);
   const pills = html.slice(html.indexOf('<div class="pills"'), html.indexOf("</div>", html.indexOf('<div class="pills"')));
-  assert.deepEqual([...pills.matchAll(/data-act="([\w:]+)" aria-label="(\w+)"/g)].map((m) => [m[1], m[2]]), [["s:undo", "Undo"], ["s:map", "Map"], ["s:test", "Play"], ["m:menu", "More"]]);
+  assert.deepEqual([...pills.matchAll(/data-act="([\w:]+)" aria-label="(\w+)"/g)].map((m) => [m[1], m[2]]), [["s:undo", "Undo"], ["s:map", "Map"], ["s:test", "Test"], ["m:menu", "More"]]);
   assert.equal(html.includes('data-act="s:tool:rules"'), false);
   const ro = await open("m11hro", DEMO, STAGE, true);
   const roDock = stageScreen(STAGE, ro.host);

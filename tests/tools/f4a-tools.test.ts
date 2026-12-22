@@ -48,8 +48,9 @@ const step = async (act: string, host: Host, io: { store: ReturnType<typeof memo
 test("F4a bar: the top bar is ☰, the stage switcher and ▶ Test only; the M1-1h six-slot dock Paint, Walls, Objects, Units, Move, More sits at the bottom, none open; read-only disables Paint, Walls, Objects and Move; Rules moved into More and still opens its sheet", async () => {
   const { host, io } = await open("f4abar", DEMO);
   const html = stageScreen(STAGE, host);
-  const top = html.slice(0, html.indexOf("</header>"));
-  assert.deepEqual([...top.matchAll(/data-act="([\w:]+)"/g)].map((m) => m[1]), ["m:menu", "m:switch", "s:test"]);
+  assert.ok(html.startsWith('<button type="button" class="stage-pill" data-act="m:switch">'));
+  const pills = html.slice(html.indexOf('<div class="pills"'), html.indexOf("</div>", html.indexOf('<div class="pills"')));
+  assert.deepEqual([...pills.matchAll(/data-act="([\w:]+)"/g)].map((m) => m[1]), ["s:undo", "s:map", "s:test", "m:menu"]);
   assert.deepEqual(tools(html), [["paint", "false", ""], ["walls", "false", ""], ["objects", "false", ""], ["units", "false", ""], ["move", "false", ""], ["more", "false", ""]]);
   assert.deepEqual([...html.matchAll(/class="tool" [^>]*><svg .*?<\/svg><span>(\w+)<\/span>/g)].map((m) => m[1]), ["Paint", "Walls", "Objects", "Units", "Move", "More"]);
   assert.deepEqual(tools(toolBar(null, true)).map((t) => t[2]), ["off", "off", "", ""]);
@@ -79,7 +80,7 @@ test("F4a Paint: chips from the terrain list with the cell's t-tone swatch; noth
   assert.deepEqual([html.includes('class="dock"'), html.includes("undo-chip"), html.includes("Add here"), out.dirty], [false, false, false, true]);
   out = await step("s:tool:paint", out, io);
   html = stageScreen(STAGE, out);
-  assert.deepEqual([html.includes('class="tool-sheet"'), html.includes("undo-chip"), out.dirty, out.rev > host.rev], [false, true, false, true]);
+  assert.deepEqual([html.includes('class="tool-sheet"'), html.includes('data-act="s:undo" aria-label="Undo">'), out.dirty, out.rev > host.rev], [false, true, false, true]);
   assert.match(out.files[MAP] ?? "", /water/);
   out = await step("s:undo", out, io);
   assert.equal(cellOf(stageScreen(STAGE, out), "floor"), floor);

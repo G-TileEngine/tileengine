@@ -99,13 +99,13 @@ test("M1-1j drawer scroll: each drawer key keeps its item-list and chip-row scro
 test("M1-1j Map Overview: the Map pill opens the overview with the stage size, a minimap cell per tile, Fit and recentre, Stages & maps and Close; a minimap tap, Close or Fit and recentre shut it; the Recentre pill stays", async () => {
   const { host, io } = await open("m11jmap");
   const base = stageScreen(STAGE, host);
-  assert.ok(base.includes('class="pill-btn" data-act="s:map" aria-label="Map"') && base.includes('class="recentre-pill" data-act="s:recentre"'));
+  assert.ok(base.includes('class="pill-btn" data-act="s:map" aria-label="Map"') && !base.includes("recentre-pill"));
   assert.equal(base.includes("map-overview"), false);
   let out = await run(["s:map"], host, io);
   const map = stageScreen(STAGE, out), cols = 6, rows = 9;
   assert.ok(map.includes('class="map-overview" role="dialog" aria-label="Map Overview" data-sheet="map"') && map.includes(`Demo stage · ${cols}×${rows}`));
   assert.equal([...map.matchAll(/data-act="s:map:go:(\d+,\d+)"/g)].length, cols * rows);
-  assert.ok(map.includes('data-act="s:recentre">Fit and recentre<') && map.includes('data-act="m:switch">Stages &amp; maps<') && map.includes('data-act="s:map:close"'));
+  assert.ok(map.includes('data-act="s:recentre">Fit and recentre<') && map.includes('data-act="s:cam:out"') && map.includes('data-act="s:cam:in"') && !map.includes("Stages &amp; maps") && map.includes('data-act="s:map:close"'));
   assert.ok(/mini-cell t-\w+ unit"/.test(map) && /mini-cell t-\w+ obj"/.test(map));
   assert.equal(map.includes("sheet studio"), false);
   assert.equal(stageScreen(STAGE, await run(["s:map:go:4,6"], out, io)).includes("map-overview"), false);

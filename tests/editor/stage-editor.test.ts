@@ -53,6 +53,6 @@ test("stage editor paints, clears, lists rows, undoes and keeps a failed save", 
   const open = await stageClick("s:cell:0,0", STAGE, host, io), pick = await stageClick("s:type:water", STAGE, open, io);
   io.store.failOn(`${prefix(id)}${MAP}.tmp`); const failed = await stageClick("s:done", STAGE, pick, io);
   assert.equal(failed.dirty, true); assert.match(failed.banner ?? "", /Couldn't save/); assert.equal(io.store.files.get(`${prefix(id)}${MAP}`), text[MAP]); assert.equal(io.store.files.get(`${prefix(id)}project.json`), text["project.json"]);
-  const html = stageScreen(STAGE, failed); assert.match(html, /data-error="writeFailed"/); assert.match(html, /data-tile="water"/); assert.match(html, /class="dot"/); assert.match(html, />Undo</);
+  const html = stageScreen(STAGE, failed); assert.match(html, /data-error="writeFailed"/); assert.match(html, /data-tile="water"/); assert.match(html, /class="dot"/); assert.match(html, /data-act="s:undo" aria-label="Undo"/);
   bindStage(STAGE, "other"); assert.doesNotMatch(stageScreen(STAGE, host), /undo-chip/);
 });

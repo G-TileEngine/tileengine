@@ -97,12 +97,10 @@ test("M1-1b camera kept across edits and tool changes, restored by Studio Sheet 
 
 test("M1-1b Recentre pill: Maker pill and Play HUD pill are at least 44 px, named Recentre, and do not clip their label", () => {
   const stage = src("tools/maker/stage.ts"), css = src("tools/maker/app.css"), hud = src("tools/play-stage/hud.ts");
-  assert.match(stage, /<button type="button" class="recentre-pill" data-act="s:recentre" aria-label="Recentre">Recentre<\/button>/);
-  const pill = /\.recentre-pill \{[^}]*\}/.exec(css)?.[0] ?? "";
+  assert.equal(stage.includes("recentre-pill"), false);
+  const pill = /^\.pill-btn \{[^}]*\}/m.exec(css)?.[0] ?? "";
   assert.match(pill, /min-width: 44px/);
   assert.match(pill, /min-height: 44px/);
-  assert.match(pill, /white-space: nowrap/);
-  assert.match(pill, /width: max-content/);
   assert.equal(hud.includes('id="recentre" type="button">Recentre</button>'), true);
   const rule = /#recentre\{[^}]*\}/.exec(hud)?.[0] ?? "";
   assert.match(rule, /white-space:nowrap/);

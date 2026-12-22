@@ -1,0 +1,21 @@
+ tests/FLOOR                              |   2 +-
+ tests/editor/stage-editor.test.ts        |   2 +-
+ tests/tools/f1-look-kit.test.ts          |  10 ++-
+ tests/tools/f2a2-land-on-map.test.ts     |   2 +-
+ tests/tools/f4a-tools.test.ts            |   7 +-
+ tests/tools/m1-1a-shell.test.ts          |   3 +-
+ tests/tools/m1-1b-camera.test.ts         |   6 +-
+ tests/tools/m1-1c-selection-undo.test.ts |  10 +--
+ tests/tools/m1-1h-chrome.test.ts         |   2 +-
+ tests/tools/m1-1i-rail.test.ts           |  12 ++--
+ tests/tools/m1-1j-drawer.test.ts         |   4 +-
+ tests/tools/m1-1l-chrome-cleanup.test.ts | 111 +++++++++++++++++++++++++++++++
+ tools/maker/app.css                      |  32 +++++----
+ tools/maker/chrome.ts                    |  13 +++-
+ tools/maker/drawer.ts                    |   2 +-
+ tools/maker/home.ts                      |   2 +-
+ tools/maker/icons.ts                     |   1 +
+ tools/maker/rail.ts                      |  13 ++--
+ tools/maker/registry.ts                  |   2 +-
+ tools/maker/stage.ts                     |  53 +++++++++------
+ 20 files changed, 208 insertions(+), 81 deletions(-)

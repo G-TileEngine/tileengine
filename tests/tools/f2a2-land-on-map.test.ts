@@ -11,7 +11,7 @@ const maker = readdirSync(join(root, "tools/maker")).filter((name) => name.endsW
 
 test("F2a2 land on the map: the stage bar opens ☰ and the switcher, the project page is gone, Back returns to the stage", () => {
   const stage = read("tools/maker/stage.ts");
-  assert.ok(stage.includes('<button type="button" class="btn icon bare" data-act="m:menu" aria-label="Game menu">${icon("menu")}</button><h1><button type="button" class="switch" data-act="m:switch"><span>${esc(name)}</span>${dot}${icon("down")}</button></h1>'));
+  assert.ok(stage.includes('<button type="button" class="stage-pill" data-act="m:switch"><span>${esc(name)}</span>${dot}${icon("down")}</button>'));
   assert.equal(stage.split('data-act="s:back"').length - 1, 1);
   assert.equal(existsSync(join(root, "tools/maker/project.ts")), false);
   assert.equal(maker.some((text) => text.includes("projectScreen")), false);
