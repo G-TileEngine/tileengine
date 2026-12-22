@@ -1,0 +1,6 @@
+M	tests/FLOOR
+A	tests/tools/m1-1k-radial.test.ts
+M	tools/maker/app.css
+M	tools/maker/home.ts
+A	tools/maker/radial.ts
+M	tools/maker/stage.ts
