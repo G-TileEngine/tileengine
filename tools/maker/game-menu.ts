@@ -28,7 +28,7 @@ export function gameMenu(host: MenuHost): string {
   const reason = "Made with a newer TileEngine. Open only.";
   const save = host.readOnly ? `<button type="button" class="list-row" disabled title="${esc(reason)}">${icon("save")}<span class="grow">Save</span>${icon("chevron")}</button>` : row("save", "save", "Save", host.dirty ? "Unsaved" : "Saved");
   const cont = host.resume ? `<button type="button" class="btn ghost" data-act="continue">Continue</button>` : "";
-  const rows = [row("m:switch", "stages", "Stages & maps", count(host.stages, "stage", "stages")), row("m:units", "units", "Units", String(host.units)), row("m:effects", "effects", "Effects", String(host.effects)), row("m:levels", "levels", "Levels & XP", ""), row("m:settings", "grid", "Project Settings", ""), host.budgets, host.build, save, row("m:games", "games", "My games", "")];
+  const rows = [row("m:switch", "stages", "Stages & maps", count(host.stages, "stage", "stages")), row("m:units", "units", "Units", String(host.units)), row("m:levels", "levels", "Levels & XP", ""), row("m:settings", "grid", "Project Settings", ""), host.budgets, host.build, save, row("m:games", "games", "My games", "")];
   return modal("game-menu", `${head(host.name)}${rows.join("")}${cont}`);
 }
 export function stageSwitcher(rows: readonly { readonly id: string; readonly name: string }[], current: string, readOnly: boolean, tail: string): string {
@@ -38,7 +38,8 @@ export function stageSwitcher(rows: readonly { readonly id: string; readonly nam
     const more = readOnly ? "" : `<button type="button" class="btn icon" data-act="r:menu:stage:${esc(item.id)}" aria-label="Menu ${esc(item.name)}">${icon("more")}</button>`;
     return `<div class="pair">${pick}${more}</div>`;
   });
-  return `<div class="scrim studio-scrim" data-sheet="stage-switcher">${studioShell("stages", "m:close", "Stages & maps", `<p class="eyebrow">Stages</p>${items.join("")}${tail}`)}</div>`;
+  const active = readOnly ? "" : `<p class="eyebrow">This stage</p><div class="map-acts"><button type="button" class="btn ghost" data-act="s:more:rename">${icon("edit")}Rename</button><button type="button" class="btn ghost" data-act="s:more:resize">${icon("resize")}Resize</button><button type="button" class="btn danger" data-act="s:more:fresh">Start new</button></div>`;
+  return `<div class="scrim studio-scrim" data-sheet="stage-switcher">${studioShell("stages", "m:close", "Stages & maps", `<p class="eyebrow">Stages</p>${items.join("")}${active}${tail}`)}</div>`;
 }
 export function sectionSheet(name: MenuView, body: string): string {
   if (name === "units" || name === "effects") {

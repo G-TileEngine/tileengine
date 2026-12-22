@@ -84,9 +84,9 @@ test("F1 pickers: every aria-pressed button is a .pick chip or a framed-pill tog
   const colour = knobWidget({ id: "tint", label: "Tint", type: "colour" }, "--danger");
   assert.match(colour, /class="pick"[^>]*aria-pressed="true"><span class="sw" style="background:var\(--danger\)"><\/span>/);
   const { host, io } = await demo("f1pick");
-  const cell = await stageClick("s:cell:0,0", STAGE, host, io);
-  assert.match(stageScreen(STAGE, cell), /class="pick" data-act="s:type:floor" aria-pressed="true"/);
-  assert.match(stageScreen(STAGE, cell), /class="pick" data-act="s:type:water" aria-pressed="false"/);
+  const paint = await stageClick("s:paint:floor", STAGE, await stageClick("s:tool:paint", STAGE, host, io), io);
+  assert.match(stageScreen(STAGE, paint), /class="pick" data-act="s:paint:floor" aria-pressed="true"/);
+  assert.match(stageScreen(STAGE, paint), /class="pick" data-act="s:paint:water" aria-pressed="false"/);
 });
 
 test("F1 toggles: every on/off toggle (rules and knob toggles, Grid lines, Autosave here, On your team) is a two-option § 5 framed pill: the label as text outside the frame, then Off and On, exactly one pressed; only the option that isn't set carries the act; 40 px frame, 48 px options, 30 px accent pill", async () => {

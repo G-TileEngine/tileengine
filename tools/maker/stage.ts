@@ -5,7 +5,7 @@ import { paintCells, startNew } from "../../src/editor/stage/paint.ts";
 import { retile } from "../../src/editor/stage/retile.ts";
 import { addEnemy, addNeutral, addSpawn, attachTalk, infoText, moveEntry, placeRows, refuse, removeEntry, standHere, type PlaceList } from "../../src/editor/stage/place.ts";
 import { addLink, linkOn, removeLink, setAutosave } from "../../src/editor/stage/links.ts";
-import { closedType, sheetRows, typeLabel, type SheetRow } from "../../src/editor/stage/sheet.ts";
+import { closedType, sheetRows, typeLabel } from "../../src/editor/stage/sheet.ts";
 import { fillTalk, talkKnobs, talkLimit } from "../../src/editor/stage/talk.ts";
 import { canUndo } from "../../src/editor/stage/undo.ts";
 import { canRedo, recordEdit, redoEdit, undoEdit, type Edit } from "./commands.ts";
@@ -183,7 +183,13 @@ const PLACE_BLOCKS = false;
 const NUDGE: Readonly<Record<string, readonly [number, number]>> = { l: [-1, 0], r: [1, 0], u: [0, -1], d: [0, 1] };
 const CANT = "Can't stand here";
 /** Law 12 (QA F4a item 18): More's Resize row shows no size when the map has none. */
-const SIZE_UNKNOWN = "";
+const OBJECT_LABEL = "Object", SLUG_RE = /^[a-z0-9]+(?:[-_][a-z0-9]+)+$/, SIZE_RE = /(?:[-_])(?:16|24|32|48|64)$/i;
+/** M1-1m: humanize slug object names (e.g. house-red-32 -> House Red) while leaving readable labels intact. */
+export function friendlyName(raw: string): string {
+  const text = raw.trim();
+  if (text === "" || !SLUG_RE.test(text)) return text === "" ? OBJECT_LABEL : text;
+  return text.replace(SIZE_RE, "").split(/[-_]+/).filter((part) => part !== "").map((part) => part.slice(0, 1).toUpperCase() + part.slice(1)).join(" ");
+}
 /** Law 12: with no art picked there is no name, and footprintFor gives the 1 x 1 user-art default. */
 const NO_NAME = "";
 function tileOf(got: Got): TileSize {
@@ -225,13 +231,16 @@ function faceRow(got: Got, row: Placed): string {
   const opts = faces.filter(([f]) => f === cur || objectDrawnFacing(clips, f)).map(([f, word]) => `<button type="button" class="seg-opt" aria-pressed="${f === cur}" aria-label="Facing: ${word}"${f === cur ? "" : ` data-act="s:obj-face:${f}"`}><span>${word}</span></button>`).join("");
   return `<div class="seg-row"><span class="seg-label">Facing</span><span class="seg" role="group">${opts}</span></div>`;
 }
+function objectTitle(got: Got, row: Placed, art: readonly Chip[] = objectArt(got)): string {
+  const cid = row.recipe !== null ? `${RECIPE_CHIP_PREFIX}${row.recipe.ref}` : row.assetId ?? NO_NAME;
+  const meta = row.assetId === null ? undefined : assetsOf(got)[row.assetId], named = isObj(meta) && typeof meta["name"] === "string" ? meta["name"] : undefined;
+  const fallback = row.recipe !== null ? row.recipe.ref : named ?? row.assetId ?? NO_NAME;
+  return friendlyName(art.find((chip) => chip.id === cid)?.label ?? fallback);
+}
 function objectsHtml(got: Got, others: boolean): string {
   const row = sess.obj === null ? null : openRow(got), art = objectArt(got);
   if (row !== null) {
-    const cid = row.recipe !== null ? `${RECIPE_CHIP_PREFIX}${row.recipe.ref}` : row.assetId ?? NO_NAME;
-    const meta = row.assetId === null ? undefined : assetsOf(got)[row.assetId], named = isObj(meta) && typeof meta["name"] === "string" ? meta["name"] : undefined;
-    const fallback = row.recipe !== null ? row.recipe.ref : named ?? row.assetId ?? NO_NAME;
-    return placedSheet(art.find((chip) => chip.id === cid)?.label ?? fallback, row.seat.blocks, row.nudge, seg("Blocks the way", row.seat.blocks, "s:obj-blocks"), faceRow(got, row));
+    return placedSheet(objectTitle(got, row, art), row.seat.blocks, row.nudge, seg("Blocks the way", row.seat.blocks, "s:obj-blocks"), faceRow(got, row));
   }
   return objectsSheet(sess.aim, others, art, sess.art, "");
 }
@@ -301,8 +310,7 @@ function toolHtml(got: Got, host: Host, others: boolean): string {
   }
   if (sess.tool === "objects") return objectsHtml(got, others);
   if (sess.tool !== "more") return "";
-  const cols = got.map["cols"], rows = got.map["rows"], size = typeof cols === "number" && typeof rows === "number" ? `${cols}×${rows}` : SIZE_UNKNOWN;
-  return moreSheet({ gridOn: sess.gridOn, simple: sess.simple, size, readOnly: host.readOnly });
+  return moreSheet();
 }
 function tone(id: string): string { return id === "floor" || id === "water" ? id : id === "wall-block" ? "wall" : "other"; }
 /** M1-1c: the selection for a tapped cell: the unit standing there, else the object covering it, else the tile. */
@@ -410,14 +418,12 @@ export function stageScreen(stageId: string, host: Host): string {
   const bar = `<button type="button" class="stage-pill" data-act="m:switch"><span>${esc(name)}</span>${dot}${icon("down")}</button>`;
   const cell = sess.sheet, mark = cell === null ? null : placed.find((item) => same(item, cell)) ?? null;
   const names = stageRows(host.files), linked = mark === null && cell !== null ? linkOn(got.stage, cell.c, cell.r) : null, linkType = linked !== null && (linked["type"] === "stairs" || linked["type"] === "door" || linked["type"] === "gate") ? linked["type"] : null;
-  const rows = sheetRows(got.slice, mark !== null);
-  const group = (title: SheetRow["group"]): string => { const mine = rows.filter((row) => row.group === title); return mine.length === 0 || cell === null ? "" : `<p class="sub">${title}</p>${mine.map((row) => `<button type="button" class="pick" data-act="s:type:${esc(row.id)}" aria-pressed="${tileId(got.map, cell.c, cell.r) === row.id ? "true" : "false"}">${esc(row.label)}</button>`).join("")}`; };
   const stood = linkType !== null ? `${seg("Autosave here", linked?.["autosave"] === true, "s:autosave")}<button type="button" class="btn danger" data-act="s:unlink">Remove link</button>` : mark === null ? "" : `${unitButtons(mark.pill === "NPC", mark.id !== "" && stageFor(got.parsed, mark.id) !== null)}`;
   const place = cell !== null && linkable(got, placed, cell) ? placeButtons(placeRows(got.stage)) : "";
   const linkBtns = place !== "" && names.some((row) => row.id !== stageId) ? `<p class="sub">Link</p>${(["stairs", "door", "gate"] as const).map((type) => `<button type="button" class="btn ghost" data-act="s:link:${type}">${LINK_LABEL[type]}</button>`).join("")}` : "";
   const title = linkType !== null ? `${esc(LINK_LABEL[linkType])} to ${esc(typeof linked?.["to"] === "string" ? names.find((row) => row.id === linked["to"])?.name ?? "Stage" : "")}` : mark === null ? "Add here" : `${esc(mark.name)} · ${esc(teamOf(mark.pill))}`;
   const where = mark === null && cell !== null ? `<p class="sub">Tile ${cell.c},${cell.r}</p>` : "";
-  const sheet = host.readOnly || cell === null || sess.tool !== null ? "" : `<div class="scrim"><div class="sheet" role="dialog"><h2>${title}</h2>${where}${stood}${place}${linkBtns}${group("Ground")}${group("Terrain")}<button type="button" class="btn ghost" data-act="s:close">Close</button></div></div>`;
+  const sheet = host.readOnly || cell === null || sess.tool !== null ? "" : `<div class="scrim"><div class="sheet" role="dialog"><h2>${title}</h2>${where}${stood}${place}${linkBtns}<button type="button" class="btn ghost" data-act="s:close">Close</button></div></div>`;
   const view = sess.view ? `<div class="scrim"><div class="sheet" role="dialog"><h2>View</h2>${seg("Grid lines", sess.gridOn, "s:grid")}${seg("Simple blocks", sess.simple, "s:simple")}<button type="button" class="btn ghost" data-act="s:close">Close</button></div></div>` : "";
   const confirm = !host.readOnly && sess.confirm ? `<div class="scrim"><div class="sheet" role="dialog"><h2>Start new</h2><p>Every tile goes back to Floor, and every NPC and enemy is removed. Your team's start tiles stay. You can Undo this.</p><button type="button" class="btn danger" data-act="s:fresh-go">Start new</button><button type="button" class="btn ghost" data-act="s:close">Cancel</button></div></div>` : "";
   const noted = sess.note === null ? "" : `<p class="sub">${esc(sess.note)}</p>`;
@@ -501,7 +507,7 @@ function moreRow(name: string, stageId: string, host: Host): StageOut {
   const got = bundle(host.files, stageId);
   const mapId = "error" in got || typeof got.stage["mapRef"] !== "string" ? "" : got.stage["mapRef"];
   if (name === "resize" && mapId === "") return { ...kept(host), banner: "Can't open this map" };
-  const rows: Record<string, readonly string[]> = { rules: ["s:tool:rules"], art: ["b:open"], view: ["s:view"], fresh: ["s:fresh"], resize: [`r:menu:map:${mapId}`, "r:resize"], rename: [`r:menu:stage:${stageId}`, "r:rename"] };
+  const rows: Record<string, readonly string[]> = { effects: ["m:effects"], art: ["b:open"], fresh: ["m:close", "s:fresh"], resize: [`r:menu:map:${mapId}`, "r:resize"], rename: [`r:menu:stage:${stageId}`, "r:rename"] };
   const then = rows[name];
   return then === undefined ? kept(host) : { ...kept(host), then };
 }
@@ -561,7 +567,7 @@ function radialActions(got: Got, placed: readonly Mark[], rad: Radial): RadialAc
   return RADIAL_ACTIONS[rad.who].filter((a) => {
     if (["unit"].includes(rad.who) && a.id === "what" && mark !== null && !["npc"].includes(mark.list)) return mark.id !== "";
     if (["unit"].includes(rad.who) && a.id === "what") return mark !== null && ["npc"].includes(mark.list);
-    if (["unit"].includes(rad.who) && (a.id === "edit" || a.id === "try")) return mark !== null && mark.id !== "" && (a.id === "edit" || stageFor(got.parsed, mark.id) !== null);
+    if (["unit"].includes(rad.who) && a.id === "try") return mark !== null && mark.id !== "" && stageFor(got.parsed, mark.id) !== null;
     return !(["object"].includes(rad.who) && a.id === "turn") || (row !== null && nextFacing(got, row) !== null);
   });
 }
@@ -569,7 +575,7 @@ function radialActions(got: Got, placed: readonly Mark[], rad: Radial): RadialAc
 function radialView(got: Got, placed: readonly Mark[], host: Host): string {
   const rad = sess.radial;
   if (rad === null || host.readOnly || !stageRadialTap() || sess.sheet !== null || sess.ask !== null || sess.pick !== null || sess.link !== null || sess.tool !== null) return "";
-  const mark = placed.find((item) => same(item, rad.cell)) ?? null, title = ["unit"].includes(rad.who) && mark !== null ? mark.name : ["object"].includes(rad.who) ? "Object" : "Tile " + String(rad.cell.c) + "," + String(rad.cell.r);
+  const mark = placed.find((item) => same(item, rad.cell)) ?? null, obj = rad.index === null ? null : placedRows(got.map, tileOf(got)).find((item) => item.index === rad.index) ?? null, title = ["unit"].includes(rad.who) && mark !== null ? mark.name : ["object"].includes(rad.who) ? (obj === null ? OBJECT_LABEL : objectTitle(got, obj)) : "Tile " + String(rad.cell.c) + "," + String(rad.cell.r);
   return radialHtml({ who: rad.who, at: String(rad.cell.c) + "," + String(rad.cell.r), title, actions: radialActions(got, placed, rad), first: ["unit"].includes(rad.who) ? "what" : null, page: rad.page });
 }
 function openRadial(got: Got, placed: readonly Mark[], cell: Cell): void {
@@ -626,7 +632,7 @@ async function radialDo(what: string, got: Got, placed: readonly Mark[], stageId
   }
   sess.sheet = rad.cell;
   const mark = placed.find((item) => same(item, rad.cell)) ?? null;
-  const unitAct: Readonly<Record<string, string>> = { what: mark !== null && ["npc"].includes(mark.list) ? "s:ask" : "s:edit", move: "s:move", edit: "s:edit", try: "s:try", remove: "s:delete" }, act = unitAct[what];
+  const unitAct: Readonly<Record<string, string>> = { what: mark !== null && ["npc"].includes(mark.list) ? "s:ask" : "s:edit", move: "s:move", try: "s:try", remove: "s:delete" }, act = unitAct[what];
   if (!["unit"].includes(rad.who) || act === undefined) {
     sess.sheet = null;
     return kept(host);

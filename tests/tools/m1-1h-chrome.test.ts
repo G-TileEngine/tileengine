@@ -45,15 +45,15 @@ test("M1-1h dock and pills: the stage draws the six dock slots from the registry
   const { host } = await open("m11hdock", DEMO, STAGE);
   const html = stageScreen(STAGE, host);
   const dock = html.slice(html.indexOf('<nav class="toolbar dock6"'), html.indexOf("</nav>", html.indexOf('<nav class="toolbar dock6"')));
-  assert.deepEqual([...dock.matchAll(/<span>(\w+)<\/span>/g)].map((m) => m[1]), ["Paint", "Walls", "Objects", "Units", "Move", "More"]);
-  assert.deepEqual([...dock.matchAll(/data-act="([\w:]+)"/g)].map((m) => m[1]), ["s:tool:paint", "s:dock:walls", "s:tool:objects", "m:units", "s:dock:move", "s:tool:more"]);
+  assert.deepEqual([...dock.matchAll(/<span>(\w+)<\/span>/g)].map((m) => m[1]), ["Paint", "More"]);
+  assert.deepEqual([...dock.matchAll(/data-act="([\w:]+)"/g)].map((m) => m[1]), ["s:tool:paint", "s:tool:more"]);
   const pills = html.slice(html.indexOf('<div class="pills"'), html.indexOf("</div>", html.indexOf('<div class="pills"')));
   assert.deepEqual([...pills.matchAll(/data-act="([\w:]+)" aria-label="(\w+)"/g)].map((m) => [m[1], m[2]]), [["s:undo", "Undo"], ["s:map", "Map"], ["s:test", "Test"], ["m:menu", "More"]]);
   assert.equal(html.includes('data-act="s:tool:rules"'), false);
   const ro = await open("m11hro", DEMO, STAGE, true);
   const roDock = stageScreen(STAGE, ro.host);
   const roNav = roDock.slice(roDock.indexOf('<nav class="toolbar dock6"'), roDock.indexOf("</nav>", roDock.indexOf('<nav class="toolbar dock6"')));
-  assert.deepEqual([...roNav.matchAll(/<span>(\w+)<\/span>/g)].map((m) => m[1]), ["Units", "More"]);
+  assert.deepEqual([...roNav.matchAll(/<span>(\w+)<\/span>/g)].map((m) => m[1]), ["More"]);
   const roPills = roDock.slice(roDock.indexOf('<div class="pills"'), roDock.indexOf("</div>", roDock.indexOf('<div class="pills"')));
   assert.equal(roPills.includes('aria-label="Undo"'), false);
 });
@@ -63,17 +63,15 @@ test("M1-1h dock Walls and Move: Walls opens Paint with Wall block picked and cl
   let out = await run(["s:dock:walls"], host, io);
   const html = stageScreen(STAGE, out);
   assert.ok(html.includes('data-sheet="paint"'));
-  assert.ok(/data-act="s:dock:walls" aria-pressed="true"/.test(html));
   assert.ok(/data-act="s:tool:paint" aria-pressed="false"/.test(html));
   assert.ok(/data-act="s:paint:wall-block" aria-pressed="true"/.test(html));
   out = await run(["s:dock:walls"], out, io);
   assert.equal(stageScreen(STAGE, out).includes('data-sheet="paint"'), false);
   out = await run(["s:dock:move"], out, io);
   assert.ok(stageScreen(STAGE, out).includes("Tap a unit or object to move"));
-  assert.ok(/data-act="s:dock:move" aria-pressed="true"/.test(stageScreen(STAGE, out)));
   out = await run(["s:dock:move"], out, io);
   assert.equal(stageScreen(STAGE, out).includes("Tap a unit or object to move"), false);
-  assert.deepEqual((await run(["s:tool:more", "s:more:rules"], host, io)).then, ["s:tool:rules"]);
+  assert.deepEqual((await run(["s:tool:more", "s:more:effects"], host, io)).then, ["m:effects"]);
 });
 
 test("M1-1h CN-035 Empty template: 14x18 with one empty ground layer and 252 floor cells, reader clean; first paint keeps one ground layer", () => {

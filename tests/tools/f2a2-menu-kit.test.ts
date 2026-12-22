@@ -31,9 +31,9 @@ test("F2a2 icons: UX's six drawings, byte for byte, in the icon set (UX ruling 0
 test("F2a2 game menu: h2 is the game's name, 9 flat rows in UX's order plus Project Settings, no eyebrow, a grabber and a 48px close", () => {
   const html = gameMenu(HOST);
   assert.match(html, /^<div class="scrim" data-sheet="game-menu"><div class="sheet" role="dialog"><div class="grabber"><\/div><div class="sheet-head"><h2>Quest<\/h2><button type="button" class="btn icon" data-act="m:close" aria-label="Close">/);
-  assert.deepEqual(acts(html), ["m:close", "m:switch", "m:units", "m:effects", "m:levels", "m:settings", "b:row", "build", "save", "m:games"]);
-  assert.deepEqual([...html.matchAll(/<span class="grow">([^<]*)<\/span>/g)].map((hit) => hit[1]), ["Stages &amp; maps", "Units", "Effects", "Levels &amp; XP", "Project Settings", "Save", "My games"]);
-  assert.equal(html.split(DRAW.chevron ?? "").length - 1, 7);
+  assert.deepEqual(acts(html), ["m:close", "m:switch", "m:units", "m:levels", "m:settings", "b:row", "build", "save", "m:games"]);
+  assert.deepEqual([...html.matchAll(/<span class="grow">([^<]*)<\/span>/g)].map((hit) => hit[1]), ["Stages &amp; maps", "Units", "Levels &amp; XP", "Project Settings", "Save", "My games"]);
+  assert.equal(html.split(DRAW.chevron ?? "").length - 1, 6);
   assert.ok(html.includes(`${DRAW.games}</svg><span class="grow">My games</span>`));
   assert.equal(html.includes("eyebrow"), false);
   assert.equal(html.includes("btn primary"), false);
@@ -43,7 +43,7 @@ test("F2a2 game menu: h2 is the game's name, 9 flat rows in UX's order plus Proj
 test('F2a2 stage switcher: h2 "Stages", one eyebrow "Stages", the picked stage shows the check, the others a blank slot', () => {
   const html = stageSwitcher(ROWS, "stage_b", false, "<p>TAIL</p>");
   assert.ok(html.includes('data-studio="stages"') && html.includes('data-act="m:close">← Back to Stage</button><h1>Stages &amp; maps</h1>'));
-  assert.deepEqual([...html.matchAll(/class="eyebrow">([^<]*)</g)].map((hit) => hit[1]), ["Stages"]);
+  assert.deepEqual([...html.matchAll(/class="eyebrow">([^<]*)</g)].map((hit) => hit[1]), ["Stages", "This stage"]);
   assert.ok(html.includes('data-act="stage:stage_a" aria-current="false"><span class="slot"></span><span class="grow">Cave</span>'));
   assert.ok(html.includes(`data-act="stage:stage_b" aria-current="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${DRAW.check}</svg><span class="grow">Town</span>`));
   assert.ok(html.endsWith("<p>TAIL</p></div></section></div>"));
@@ -54,7 +54,7 @@ test("F2a2 eyebrow: the exact rule, used six times in the maker (the switcher, F
   const css = read("tools/maker/app.css");
   assert.ok(css.includes(".eyebrow { margin: 4px 0 0; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }"));
   assert.ok(css.includes(".grabber { flex: none; width: 40px; height: 4px; border-radius: 999px; background: var(--line); align-self: center; }"));
-  assert.equal(maker.join("").split('class="eyebrow"').length - 1, 6);
+  assert.equal(maker.join("").split('class="eyebrow"').length - 1, 8);
 });
 
 test("F2a2 menu view: only the six named views; anything else throws (Law 12)", () => {

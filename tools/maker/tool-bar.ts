@@ -10,7 +10,21 @@ const esc = (t: string): string => [...t].map((ch) => {
 export type Tool = "paint" | "objects" | "rules" | "more";
 export type LinkKind = keyof typeof LINK_LABEL;
 export type Chip = { readonly id: string; readonly label: string; readonly tone: string; readonly pic: string };
-export type MoreHost = { readonly gridOn: boolean; readonly simple: boolean; readonly size: string; readonly readOnly: boolean };
+export type StudioGroup = "Art & Sprites" | "Effects & Combat" | "Scenes, Story & Game UI" | "Share & Extend";
+export type StudioEntry = { readonly id: string; readonly group: StudioGroup; readonly label: string; readonly glyph: IconName; readonly needs: readonly string[] };
+export const STUDIO_GROUPS: readonly StudioGroup[] = ["Art & Sprites", "Effects & Combat", "Scenes, Story & Game UI", "Share & Extend"];
+export const STUDIO_CAPS: readonly string[] = [];
+export const STUDIOS: readonly StudioEntry[] = [
+  { id: "bakeSketchbook", group: "Art & Sprites", label: "Bake Sketchbook", glyph: "image", needs: ["bakeSketchbook"] },
+  { id: "spriteFitter", group: "Art & Sprites", label: "Sprite Fitter", glyph: "image", needs: ["spriteFitter"] },
+  { id: "animStudio", group: "Art & Sprites", label: "Character & Animation Studio", glyph: "units", needs: ["animStudio"] },
+  { id: "effects", group: "Effects & Combat", label: "Effects", glyph: "effects", needs: [] },
+  { id: "combatRoom", group: "Effects & Combat", label: "Combat Test Realm", glyph: "play", needs: ["combatRoom"] },
+  { id: "sceneDirector", group: "Scenes, Story & Game UI", label: "Scene / Cutscene Director", glyph: "stages", needs: ["sceneDirector"] },
+  { id: "hudKit", group: "Scenes, Story & Game UI", label: "Game UI & HUD Kit", glyph: "grid", needs: ["hudKit"] },
+  { id: "shareCodes", group: "Share & Extend", label: "Share Codes", glyph: "save", needs: ["shareCodes"] },
+  { id: "mods", group: "Share & Extend", label: "Creator / Modding Kit", glyph: "more", needs: ["mods"] },
+];
 const TOOLS: readonly { readonly id: Tool; readonly glyph: IconName; readonly name: string }[] = [
   { id: "paint", glyph: "paint", name: "Paint" },
   { id: "objects", glyph: "objects", name: "Objects" },
@@ -61,20 +75,25 @@ export function ghostLine(fits: boolean, place: boolean): string {
   return `<div class="chip" role="status">${body}${cancel}</div>`;
 }
 const ARROWS: readonly (readonly [string, string, string])[] = [["l", "←", "Nudge left"], ["u", "↑", "Nudge up"], ["d", "↓", "Nudge down"], ["r", "→", "Nudge right"]];
-/** A placed object's sheet (F4b2): blocks, the 4-arrow nudge pad in art px, Move and Delete. */
+/** A placed object's precision sheet (M1-1m): Facing (if directional), Blocks the way, 4-arrow nudge pad, Done. Move and Remove live on the Object radial. */
 export function placedSheet(name: string, blocks: boolean, nudge: { readonly x: number; readonly y: number }, block: string, face = ""): string {
   const pad = ARROWS.map(([dir, glyph, label]) => `<button type="button" class="btn icon" data-act="s:nudge:${dir}" aria-label="${label}">${glyph}</button>`).join("");
-  const body = `${face}${block}<p class="sub">Nudge ${nudge.x}, ${nudge.y} px</p><div class="pad">${pad}</div><button type="button" class="btn ghost" data-act="s:obj-move">Move</button><button type="button" class="btn danger" data-act="s:obj-delete">Delete</button><button type="button" class="btn ghost" data-act="s:obj-done">Done</button>`;
+  const body = `${face}${block}<p class="sub">Nudge ${nudge.x}, ${nudge.y} px</p><div class="pad">${pad}</div><button type="button" class="btn ghost" data-act="s:obj-done">Done</button>`;
   return toolSheet("objects", `${esc(name)}${blocks ? " · Blocks the way" : ""}`, body);
 }
-function row(act: string, glyph: IconName, name: string, meta: string, danger: boolean): string {
-  const tail = meta === "" ? "" : `<span class="meta">${esc(meta)}</span>`;
-  return `<button type="button" class="list-row${danger ? " danger" : ""}" data-act="s:more:${act}">${icon(glyph)}<span class="grow">${name}</span>${tail}${icon("chevron")}</button>`;
+const GROUP_MIN = 4;
+function studioCard(entry: StudioEntry): string {
+  return `<button type="button" class="list-row studio-card" data-act="s:more:${entry.id}">${icon(entry.glyph)}<span class="grow">${esc(entry.label)}</span>${icon("chevron")}</button>`;
 }
-export function moreSheet(host: MoreHost): string {
-  const rows = [row("rules", "rules", "Rules", "", false), row("art", "image", "Background art", "", false), row("view", "grid", "View", `${host.gridOn ? "Grid lines on" : "Grid lines off"} · ${host.simple ? "Simple blocks on" : "Simple blocks off"}`, false)];
-  if (!host.readOnly) {
-    rows.push(row("fresh", "plus", "Start new", "", true), row("resize", "resize", "Resize", host.size, false), row("rename", "edit", "Rename", "", false));
+/** M1-1m progressive Studios launcher: flat cards when 1-3 live, grouped under 4 permanent buckets when 4+ live. */
+export function moreSheet(caps: readonly string[] = STUDIO_CAPS): string {
+  const live = STUDIOS.filter((entry) => entry.needs.every((cap) => caps.includes(cap)));
+  if (live.length < GROUP_MIN) {
+    return toolSheet("more", "More", live.map(studioCard).join(""));
   }
-  return toolSheet("more", "More", rows.join(""));
+  const sections = STUDIO_GROUPS.flatMap((group) => {
+    const mine = live.filter((entry) => entry.group === group);
+    return mine.length === 0 ? [] : [`<p class="eyebrow">${esc(group)}</p>${mine.map(studioCard).join("")}`];
+  });
+  return toolSheet("more", "More", sections.join(""));
 }

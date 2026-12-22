@@ -8,7 +8,7 @@ import { assetOf, assetsOf, cellOf, layersOf } from "../play-stage/art.ts";
 import { readPicture } from "../play-stage/picture.ts";
 import { parseProject } from "./project-files.ts";
 import type { MakerStore } from "./store.ts";
-import { starterIds, starterEmpty, starterKept, starterMetaIn, starterUrl } from "./starter.ts";
+import { starterGroundId, starterIds, starterEmpty, starterKept, starterMetaIn, starterUrl } from "./starter.ts";
 type Obj = Record<string, unknown>;
 /** No ground tileset on the map: chips keep their tone fill. */
 const NO_TILESET = "";
@@ -57,7 +57,7 @@ export function cellPictures(files: ProjectFiles, map: Obj, c: number, r: number
 }
 /** A Paint chip's swatch in a tileset game (UX U4): the type's full tile (mask 255, frame 0) at 28 px. "" when the ground layer has no loaded tileset or no cell for the type: the chip keeps its tone fill. */
 export function chipPicture(files: ProjectFiles, map: Obj, type: string): string {
-  const id = layersOf(map).find((layer) => layer.tileset !== null)?.tileset ?? NO_TILESET, bag = assetsOf(files["project.json"]), meta = Object.hasOwn(bag, id) ? bag[id] : (Object.hasOwn(bag, id) ? undefined : starterMetaIn(files, id));
+  const raw = layersOf(map).find((layer) => layer.tileset !== null)?.tileset, id = raw ?? (starterGroundId(files) || NO_TILESET), bag = assetsOf(files["project.json"]), meta = Object.hasOwn(bag, id) ? bag[id] : starterMetaIn(files, id);
   const pic = Object.hasOwn(pics, id) ? pics[id] : undefined, asset = pic === undefined ? null : assetOf(meta, id, pic.w, pic.h, cellOf(files["project.json"], map)), n = tileFor(meta, type, 255);
   return asset === null || pic === undefined || n === null ? "" : frame(pic, asset.sheet, n, SWATCH / asset.sheet.fw, SWATCH / asset.sheet.fh, "sw");
 }

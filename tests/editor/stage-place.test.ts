@@ -58,7 +58,7 @@ test("place rows, moves, talk and start new", async () => {
   rememberTalk(skeleton()); const id = "project_01JDAP00000000000000000001", io = { store: memoryStore(), id, now: NOW, bytes: () => new Uint8Array(16).fill(1) };
   for (const [path, body] of Object.entries(text)) await io.store.write(`${prefix(id)}${path}`, body);
   bindStage(STAGE, id); const host: Host = { files: text, rev: storedRev(parsed.files), readOnly: false, banner: null, dirty: false };
-  const open = await stageClick("s:cell:2,8", STAGE, host, io); assert.match(stageScreen(STAGE, open), /Your team start/); assert.match(stageScreen(STAGE, open), />Floor</);
+  const open = await stageClick("s:cell:2,8", STAGE, host, io); assert.match(stageScreen(STAGE, open), /Your team start/); assert.doesNotMatch(stageScreen(STAGE, open), /data-act="s:type:floor"/);
   const ask = await stageClick("s:unit:" + CLERIC, STAGE, await stageClick("s:place:npc", STAGE, open, io), io); assert.match(stageScreen(STAGE, ask), /Just stand here/); assert.equal(stageScreen(STAGE, ask).includes("Hostile"), false);
   const limit = talkLimit(parsed.files["catalogue/slice.json"] as Obj); assert.ok(limit !== null); if (limit === null) return;
   const talking = await stageClick("s:talk-open", STAGE, ask, io); assert.equal([...stageLine(`${"x".repeat(limit)}yy`, limit)].length, limit); stageLine("Smoke hello", limit);

@@ -14,9 +14,9 @@ const NO_PAGE: readonly Wedge[] = [];
 export const WEDGE = 58, RADIAL_REACH = 92, EDGE_PAD = 4, DOCK_H = 80;
 /** M1-1k static radial registry: one action list per tap-selected kind. Part 2 and Part 3 add actions here; the wheel itself never changes. */
 export const RADIAL_ACTIONS: Readonly<Record<RadialKind, readonly RadialAction[]>> = {
-  unit: [{ id: "what", label: "What do they do?" }, { id: "move", label: "Move" }, { id: "edit", label: "Edit" }, { id: "details", label: "Details" }, { id: "try", label: "Test" }, { id: "remove", label: "Remove" }],
-  object: [{ id: "turn", label: "Turn / Facing" }, { id: "move", label: "Move" }, { id: "blocks", label: "Blocks" }, { id: "details", label: "Details" }, { id: "remove", label: "Remove" }, { id: "close", label: "Close" }],
-  tile: [{ id: "add", label: "Add" }, { id: "paint", label: "Paint" }, { id: "object", label: "Object" }, { id: "unit", label: "Unit" }, { id: "close", label: "Close" }],
+  unit: [{ id: "what", label: "What do they do?" }, { id: "move", label: "Move" }, { id: "details", label: "Details" }, { id: "try", label: "Test" }, { id: "remove", label: "Remove" }],
+  object: [{ id: "turn", label: "Turn / Facing" }, { id: "move", label: "Move" }, { id: "blocks", label: "Blocks" }, { id: "details", label: "Details" }, { id: "remove", label: "Remove" }],
+  tile: [{ id: "object", label: "Object" }, { id: "unit", label: "Unit" }],
 };
 /** M1-1k: the hard 6x2 radial cap from the M1-1a registry (at most 6 wedges a ring, 2 rings), with plain More / Back page wedges. */
 export function radialPages(items: readonly RadialAction[], first: string | null = null): readonly (readonly Wedge[])[] {

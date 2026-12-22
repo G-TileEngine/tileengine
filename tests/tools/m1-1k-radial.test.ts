@@ -44,7 +44,7 @@ const atOf = (files: unknown, id: string): unknown => objsOf(files).find((o) => 
 test("M1-1k radialPages: at most 6 wedges a ring and 2 rings, More then Back when paging, and a pinned first action stays on page 1", () => {
   const six = radialPages(RADIAL_ACTIONS.unit, "what");
   assert.equal(six.length, 1);
-  assert.deepEqual(six[0]?.map((w) => w.label), ["What do they do?", "Move", "Edit", "Details", "Test", "Remove"]);
+  assert.deepEqual(six[0]?.map((w) => w.label), ["What do they do?", "Move", "Details", "Test", "Remove"]);
   const many = Array.from({ length: 14 }, (_, n) => ({ id: "a" + String(n), label: "A" + String(n) }));
   const pages = radialPages([...many, { id: "what", label: "What do they do?" }], "what");
   assert.equal(pages.length, 2);
@@ -69,29 +69,30 @@ test("M1-1k tap-selected unit, object and tile open their contextual wheel; Deta
   const { host, io } = await open("m11k_a");
   let out = await run(["s:rad:open:3,4"], host, io), html = stageScreen(STAGE, out);
   assert.equal(wheel(html), "unit");
-  assert.deepEqual(wedges(html), ["What do they do?", "Move", "Edit", "Details", "Test", "Remove"]);
+  assert.deepEqual(wedges(html), ["What do they do?", "Move", "Details", "Test", "Remove"]);
   assert.equal(html.includes('class="radial-layer"'), true);
   assert.equal(html.includes("<h2>"), false);
   out = await run(["s:rad:details"], out, io);
   assert.equal(stageScreen(STAGE, out).includes("What do they do?</button>"), true);
   out = await run(["s:close", "s:rad:open:0,8"], out, io);
-  assert.deepEqual(wedges(stageScreen(STAGE, out)), ["What do they do?", "Move", "Edit", "Details", "Test", "Remove"]);
-  out = await run(["s:rad:edit"], out, io);
+  assert.deepEqual(wedges(stageScreen(STAGE, out)), ["What do they do?", "Move", "Details", "Test", "Remove"]);
+  out = await run(["s:rad:what"], out, io);
   assert.equal(typeof out.unitId, "string");
   out = await run(["s:rad:open:4,2"], host, io);
   assert.equal(wheel(stageScreen(STAGE, out)), "object");
-  assert.deepEqual(wedges(stageScreen(STAGE, out)), ["Move", "Blocks", "Details", "Remove", "Close"]);
+  assert.deepEqual(wedges(stageScreen(STAGE, out)), ["Move", "Blocks", "Details", "Remove"]);
   out = await run(["s:rad:details"], out, io);
   html = stageScreen(STAGE, out);
-  assert.equal(html.includes('data-act="s:obj-move"') && html.includes('data-act="s:nudge:l"'), true);
+  assert.equal(html.includes('data-act="s:obj-move"'), false);
+  assert.equal(html.includes('data-act="s:nudge:l"'), true);
   out = await run(["s:obj-done", "s:tool:objects", "s:rad:open:2,7"], host, io);
   assert.equal(wheel(stageScreen(STAGE, out)), "tile");
-  assert.deepEqual(wedges(stageScreen(STAGE, out)), ["Add", "Paint", "Object", "Unit", "Close"]);
-  out = await run(["s:rad:add"], out, io);
+  assert.deepEqual(wedges(stageScreen(STAGE, out)), ["Object", "Unit"]);
+  out = await run(["s:rad:unit"], out, io);
   assert.equal(stageScreen(STAGE, out).includes("<h2>Add here</h2>"), true);
-  out = await run(["s:close", "s:rad:open:2,7", "s:rad:paint"], out, io);
-  assert.equal(stageScreen(STAGE, out).includes('data-sheet="paint"'), true);
-  out = await run(["s:tool:paint", "s:rad:open:2,7", "s:rad:close"], out, io);
+  out = await run(["s:close", "s:rad:open:2,7", "s:rad:object"], out, io);
+  assert.equal(stageScreen(STAGE, out).includes('data-sheet="objects"'), true);
+  out = await run(["s:tool:objects", "s:rad:open:2,7", "s:rad:close"], out, io);
   assert.equal(wheel(stageScreen(STAGE, out)), null);
   out = await run(["s:cell:2,7"], out, io);
   assert.equal(stageScreen(STAGE, out).includes("<h2>Add here</h2>"), true);
@@ -103,7 +104,7 @@ test("M1-1k tap-selected unit, object and tile open their contextual wheel; Deta
 test("M1-1k object Turn / Facing cycles the stored facing as one undoable edit, and Remove can be undone", async () => {
   const { host, io } = await open("m11k_turn", FACED);
   let out = await run(["s:rad:open:3,6"], host, io);
-  assert.deepEqual(wedges(stageScreen(STAGE, out)), ["Turn / Facing", "Move", "Blocks", "Details", "Remove", "Close"]);
+  assert.deepEqual(wedges(stageScreen(STAGE, out)), ["Turn / Facing", "Move", "Blocks", "Details", "Remove"]);
   const seen: unknown[] = [];
   for (let n = 0; n < 4; n += 1) {
     out = await run(["s:rad:turn"], out, io);
