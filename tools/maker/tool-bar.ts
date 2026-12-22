@@ -1,5 +1,6 @@
 import { icon, type IconName } from "./icons.ts";
 import { LINK_LABEL } from "./stage-sheets.ts";
+import { drawerHtml, type DrawerEntry } from "./drawer.ts";
 const amp = String.fromCharCode(38);
 const ENT: Readonly<Record<string, string>> = { [amp]: `${amp}amp;`, "<": `${amp}lt;`, ">": `${amp}gt;`, '"': `${amp}quot;`, "'": `${amp}#39;` };
 const esc = (t: string): string => [...t].map((ch) => {
@@ -37,19 +38,21 @@ function toolSheet(tool: Tool, title: string, inner: string): string {
   const close = `<button type="button" class="btn icon" data-act="s:tool:${tool}" aria-label="Close">${icon("close")}</button>`;
   return `<div class="tool-sheet" role="dialog" data-sheet="${tool}"><div class="sheet-head"><h2>${title}</h2>${close}</div>${inner}</div>`;
 }
+const FANTASY: readonly string[] = ["Fantasy"], MINE: readonly string[] = ["Mine"], NO_PACK: readonly string[] = [];
+/** M1-1j: the Paint drawer (dock Paint and Walls). Built-in grounds are tagged Fantasy until the Part 2 pack tags arrive. */
 export function paintSheet(chips: readonly Chip[], picked: string | null, label: string): string {
-  const items = chips.map((chip) => `<button type="button" class="pick" data-act="s:paint:${esc(chip.id)}" ${pressed(chip.id === picked)}>${chip.pic === "" ? `<span class="sw t-${chip.tone}"></span>` : chip.pic}${esc(chip.label)}</button>`);
+  const items: DrawerEntry[] = chips.map((chip) => ({ id: chip.id, label: chip.label, tags: FANTASY, html: `<button type="button" class="pick" data-act="s:paint:${esc(chip.id)}" ${pressed(chip.id === picked)}>${chip.pic === "" ? `<span class="sw t-${chip.tone}"></span>` : chip.pic}${esc(chip.label)}</button>` }));
   const line = picked === null ? "" : `<p class="sub" role="status">Painting ${esc(label)} · Tap more tiles</p>`;
-  return toolSheet("paint", "Paint", `<p class="sub">Pick a ground, then tap tiles.</p><div class="chips">${items.join("")}</div>${line}`);
+  return drawerHtml("paint", "Paint", "s:tool:paint", `<p class="sub">Pick a ground, then tap tiles.</p>`, items, line);
 }
-/** The Objects tool (F4b2): object art chips over F4a's link chips. */
+/** The Objects drawer (F4b2, M1-1j): object art as drawer items (recipes and art the creator made are tagged Mine, starter art Fantasy) over F4a's link chips. */
 export function objectsSheet(aim: LinkKind | null, others: boolean, art: readonly Chip[], picked: string | null, status: string): string {
   const off = others ? "" : " disabled";
   const items = KINDS.map((id) => `<button type="button" class="pick" data-act="s:aim:${id}" ${pressed(id === aim)}${off}>${LINK_LABEL[id]}</button>`);
   const line = others ? "Pick one, then tap a tile." : "Add a second stage to link to.";
-  const pics = art.map((chip) => `<button type="button" class="pick" data-act="s:art:${esc(chip.id)}" ${pressed(chip.id === picked)}>${chip.pic}${esc(chip.label)}</button>`);
-  const top = art.length === 0 ? "" : `<p class="sub">Pick art, then tap a tile.</p><div class="chips">${pics.join("")}</div>${status}`;
-  return toolSheet("objects", "Objects", `${top}<p class="sub">${line}</p><div class="chips">${items.join("")}</div>`);
+  const pics: DrawerEntry[] = art.map((chip) => ({ id: chip.id, label: chip.label, tags: chip.tone === "fantasy" ? FANTASY : chip.tone === "mine" ? MINE : NO_PACK, html: `<button type="button" class="pick" data-act="s:art:${esc(chip.id)}" ${pressed(chip.id === picked)}>${chip.pic}${esc(chip.label)}</button>` }));
+  const top = art.length === 0 ? "" : `<p class="sub">Pick art, then tap a tile.</p>`;
+  return drawerHtml("objects", "Objects", "s:tool:objects", top, pics, `${status}<p class="sub">${line}</p><div class="chips">${items.join("")}</div>`);
 }
 /** The bar's ghost line (UX Option A, 17 Dec): "Place here" (a .btn, 48 px tall) when the spot fits, else "Can't stand here"; Cancel clears the ghost. */
 export function ghostLine(fits: boolean, place: boolean): string {
