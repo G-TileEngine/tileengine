@@ -25,6 +25,7 @@ import { recipeArtPicture, recipeObjectPicture } from "./recipe-pictures.ts";
 import { seg } from "./widgets.ts";
 import { aimOf, ghostLine, moreSheet, objectsSheet, paintSheet, placedSheet, toolOf, type Chip, type LinkKind, type Tool } from "./tool-bar.ts";
 import { dockBar, pillBar } from "./chrome.ts";
+import { drawerChip, mapOpen, mapOverview, mapShut, mapToggle, type MiniCell } from "./drawer.ts";
 import { litPick, railHtml, railTap, withProjectLit, withStageLit } from "./rail.ts";
 import { lightingOf } from "../../src/project/load/index.ts";
 import { ONE_CELL } from "../../src/core/grid/index.ts";
@@ -47,7 +48,12 @@ const esc = (t: string): string => t.replace(/[&<>"']/g, (ch) => ch === amp ? am
 type Sess = { id: string; project: string; draft: Obj | null; path: string | null; stagePath: string | null; painting: string | null; label: string; stack: unknown[]; redo: Edit[]; gridOn: boolean; simple: boolean; sheet: Cell | null; view: boolean; confirm: boolean; note: string | null; sel: Selection | Cell | null; moving: Spot | null; pick: PlaceList | null; ask: number | null; talking: boolean; line: string; tool: Tool | null; aim: LinkKind | null; link: "stairs" | "door" | "gate" | null; art: string | null; ghost: Cell | null; obj: number | null; objMoving: number | null; walls: boolean; movePick: boolean };
 const blank = (id: string, project: string): Sess => ({ id, project, draft: null, path: null, stagePath: null, painting: null, label: "", stack: [], redo: [], gridOn: true, simple: false, sheet: null, view: false, confirm: false, note: null, sel: null, moving: null, pick: null, ask: null, talking: false, line: "", link: null, tool: null, aim: null, art: null, ghost: null, obj: null, objMoving: null, walls: false, movePick: false });
 let sess: Sess = blank("", ""), skeleton: Obj | null = null;
-export function bindStage(id: string, project: string): void { if (sess.id !== id || sess.project !== project) sess = blank(id, project); }
+export function bindStage(id: string, project: string): void {
+  if (sess.id !== id || sess.project !== project) {
+    sess = blank(id, project);
+    mapShut();
+  }
+}
 export function dropUndo(): void {
   sess.stack = [];
   sess.redo = [];
@@ -181,10 +187,10 @@ function objectArt(got: Got): Chip[] {
       worn.add(doc["sprite"]);
     }
   }
-  const assets = Object.entries(isObj(project["assets"]) ? project["assets"] : {}).flatMap(([id, meta]) => (isObj(meta) && meta["kind"] === "sprite" && (meta["clips"] === undefined || objectDirectional(meta["clips"])) && !worn.has(id) ? [{ id, label: typeof meta["name"] === "string" ? meta["name"] : id, tone: "other", pic: artPicture(got.parsed, got.map, id) }] : []));
-  const recipes = recipeDocsOf(got.parsed).map((r) => ({ id: `${RECIPE_CHIP_PREFIX}${r.ref}`, label: r.name, tone: "other", pic: recipeArtPicture(got.parsed, got.map, r.ref) }));
-  const extra = starterObjects(got.parsed).map((o) => ({ id: o.id, label: o.label, tone: "other", pic: artPicture(got.parsed, got.map, o.id) }));
-  const more = recipeDocsStarter(starterFiles(got.parsed)).filter((r) => !recipes.some((c) => c.id === `${RECIPE_CHIP_PREFIX}${r.ref}`)).map((r) => ({ id: `${RECIPE_CHIP_PREFIX}${r.ref}`, label: r.name, tone: "other", pic: recipeArtPicture(got.parsed, got.map, r.ref) }));
+  const assets = Object.entries(isObj(project["assets"]) ? project["assets"] : {}).flatMap(([id, meta]) => (isObj(meta) && meta["kind"] === "sprite" && (meta["clips"] === undefined || objectDirectional(meta["clips"])) && !worn.has(id) ? [{ id, label: typeof meta["name"] === "string" ? meta["name"] : id, tone: "mine", pic: artPicture(got.parsed, got.map, id) }] : []));
+  const recipes = recipeDocsOf(got.parsed).map((r) => ({ id: `${RECIPE_CHIP_PREFIX}${r.ref}`, label: r.name, tone: "mine", pic: recipeArtPicture(got.parsed, got.map, r.ref) }));
+  const extra = starterObjects(got.parsed).map((o) => ({ id: o.id, label: o.label, tone: "fantasy", pic: artPicture(got.parsed, got.map, o.id) }));
+  const more = recipeDocsStarter(starterFiles(got.parsed)).filter((r) => !recipes.some((c) => c.id === `${RECIPE_CHIP_PREFIX}${r.ref}`)).map((r) => ({ id: `${RECIPE_CHIP_PREFIX}${r.ref}`, label: r.name, tone: "fantasy", pic: recipeArtPicture(got.parsed, got.map, r.ref) }));
   return [...assets, ...extra, ...recipes, ...more];
 }
 /** A blocking object may not stand on a closed tile, a unit or a link (the maker's own check; the grid rule is objectFits). */
@@ -422,7 +428,15 @@ export function stageScreen(stageId: string, host: Host): string {
     return `<button type="button" class="pick" data-act="s:rail:paint:${esc(row.id)}"${host.readOnly ? " disabled" : ""}>${pic === "" ? `<span class="sw t-${tone(row.id)}"></span>` : pic}${esc(row.label)}</button>`;
   }).join("");
   const rail = railHtml({ files: got.parsed, stage: got.stage, readOnly: host.readOnly, painting: sess.painting !== null || sess.tool === "paint", swatches });
-  return `${bar}<div class="body stage">${banner}${info}${note}${cellsHtml(got.map, got.slice, got.stage, placed, liveSel(got, placed), got.parsed, placedRows(got.map, tileOf(got)), ghostCells(got, placed))}</div><button type="button" class="recentre-pill" data-act="s:recentre" aria-label="Recentre">Recentre</button><div class="lit-layer lit-${lightingOf(got.parsed["project.json"], got.stage)}" aria-hidden="true"></div>${rail}${pills}${undo}${dock}${toolHtml(got, host, names.some((row) => row.id !== stageId))}${dockBar({ open: rulesOpen() ? "rules" : sess.tool, readOnly: host.readOnly, walls: sess.walls && sess.tool === "paint", moving: sess.movePick || sess.moving !== null || sess.objMoving !== null })}${over}`;
+  const mapCols = typeof got.map["cols"] === "number" ? got.map["cols"] : 0, mapRows = typeof got.map["rows"] === "number" ? got.map["rows"] : 0, objs = mapOpen() ? placedRows(got.map, tileOf(got)) : [];
+  const mini: MiniCell[] = [];
+  for (let r = 0; mapOpen() && r < mapRows; r += 1) {
+    for (let c = 0; c < mapCols; c += 1) {
+      mini.push({ tone: tone(tileId(got.map, c, r)), unit: placed.some((m) => m.c === c && m.r === r), object: objs.some((row) => row.cells.some((at) => at.c === c && at.r === r)) });
+    }
+  }
+  const overMap = mapOpen() ? mapOverview(name, mapCols, mapRows, mini) : "";
+  return `${bar}<div class="body stage">${banner}${info}${note}${cellsHtml(got.map, got.slice, got.stage, placed, liveSel(got, placed), got.parsed, placedRows(got.map, tileOf(got)), ghostCells(got, placed))}</div><button type="button" class="recentre-pill" data-act="s:recentre" aria-label="Recentre">Recentre</button><div class="lit-layer lit-${lightingOf(got.parsed["project.json"], got.stage)}" aria-hidden="true"></div>${rail}${overMap}${pills}${undo}${dock}${toolHtml(got, host, names.some((row) => row.id !== stageId))}${dockBar({ open: rulesOpen() ? "rules" : sess.tool, readOnly: host.readOnly, walls: sess.walls && sess.tool === "paint", moving: sess.movePick || sess.moving !== null || sess.objMoving !== null })}${over}`;
 }
 /** The docs as they are now, in the old snapshot shapes, so Undo can keep them for Redo. */
 function currentDocs(files: DocText): { readonly map: Obj | null; readonly stage: Obj | null } {
@@ -533,6 +547,15 @@ export async function stageClick(act: string, stageId: string, host: Host, io: I
   if (act === "s:test") return { ...host, leave: false, test: true };
   if (act === "s:close") { sess.sheet = null; sess.view = false; sess.confirm = false; sess.pick = null; sess.ask = null; sess.talking = false; sess.link = null; return kept(host); }
   if (act === "s:recentre") return kept(host);
+  if (act === "s:map") {
+    mapToggle();
+    return kept(host);
+  }
+  if (act === "s:map:close" || act.startsWith("s:map:go:")) {
+    mapShut();
+    return kept(host);
+  }
+  if (drawerChip(act)) return kept(host);
   if (act === "s:view") { sess.view = true; sess.sheet = null; sess.confirm = false; return kept(host); }
   if (act === "s:grid") { sess.gridOn = !sess.gridOn; return kept(host); }
   if (act === "s:simple") {

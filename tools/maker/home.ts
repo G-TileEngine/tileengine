@@ -1,6 +1,7 @@
 const NO_ACT = "";
-const NO_COLS = 0, NO_KEY = "", ZOOM_STEP = 1.25;
-import { cameraCss, cameraFor, clampCamera, dropCamera, heldCamera, isDrag, panBy, setCamera, zoomAt, type Cam } from "./camera.ts";
+const NO_COLS = 0, NO_KEY = "", NO_CHIP = "All", ZOOM_STEP = 1.25;
+import { cameraCss, cameraFor, clampCamera, CELL, dropCamera, heldCamera, isDrag, panBy, setCamera, zoomAt, type Cam } from "./camera.ts";
+import { drawerQuery, drawerScroll, drawerScrollOf, drawerShows, mapShut } from "./drawer.ts";
 import { aimKind } from "../../src/editor/unit/panel.ts";
 import { checkName, duplicate, LIVE, prefix, projectId, renameTo, restorePlan, rowBlocked, rowFrom, sortRows, stampNew, storedRev, subline, TRASH, type DocText, type Row } from "../../src/editor/project/home.ts";
 import { asWrites, planSave } from "../../src/editor/project/save.ts";
@@ -62,7 +63,28 @@ const makeNodes = (html: string): readonly PatchNode[] => {
   t.innerHTML = html;
   return Array.from(t.content.childNodes);
 };
+/** M1-1j: keep each drawer's item-list and chip-row scroll across repaints and open/close. */
+function keepDrawers(root: HTMLElement): void {
+  for (const list of root.querySelectorAll("[data-drawer-list]")) {
+    const chips = list.parentElement?.querySelector("[data-drawer-chips]");
+    if (list instanceof HTMLElement) {
+      drawerScroll(list.getAttribute("data-drawer-list") ?? NO_KEY, list.scrollTop, chips instanceof HTMLElement ? chips.scrollLeft : 0);
+    }
+  }
+}
+function putDrawers(root: HTMLElement): void {
+  for (const list of root.querySelectorAll("[data-drawer-list]")) {
+    const got = drawerScrollOf(list.getAttribute("data-drawer-list") ?? NO_KEY), chips = list.parentElement?.querySelector("[data-drawer-chips]");
+    if (list instanceof HTMLElement) {
+      list.scrollTop = got.top;
+    }
+    if (chips instanceof HTMLElement) {
+      chips.scrollLeft = got.left;
+    }
+  }
+}
 function mount(root: HTMLElement, key: string, html: string, stage: string | null = null): void {
+  keepDrawers(root);
   const body = root.querySelector(":scope > .body"), same = painted === key, top = same && body instanceof HTMLElement ? body.scrollTop : 0, left = same && body instanceof HTMLElement ? body.scrollLeft : 0;
   painted = key;
   if (stage !== null && patchStage(root, stage, html, makeNodes)) {
@@ -79,6 +101,7 @@ function mount(root: HTMLElement, key: string, html: string, stage: string | nul
     next.scrollTop = top;
     next.scrollLeft = left;
   }
+  putDrawers(root);
 }
 /** M1-1b: put the live camera on the mounted stage grid; no DOM rebuild. */
 function applyCamera(root: HTMLElement, stageId: string): void {
@@ -181,6 +204,7 @@ async function menuAct(which: string): Promise<void> {
   if (state.stageId !== null && (which === "switch" || which === "units" || which === "effects" || which === "settings")) {
     studioOpen(state.stageId, stageSess());
   }
+  mapShut();
   menuSet(which);
   paint();
 }
@@ -575,12 +599,45 @@ function aimTap(act: string, ev: MouseEvent): string {
   const hit = stageTapCell(state.files, state.stageId, ev.clientX, ev.clientY, { left: box.left, top: box.top, width: box.width, height: box.height, cols, rows: cols > 0 ? cells / cols : 0 }, sprites);
   return hit === null ? act : "s:cell:" + String(hit.c) + "," + String(hit.r);
 }
+/** M1-1j: the drawer search filters the drawn items in place, so the search box keeps focus while typing. */
+function drawerFind(node: HTMLInputElement): void {
+  const key = node.getAttribute("data-drawer-find") ?? NO_KEY, box = node.closest("[data-drawer]"), chip = box?.querySelector(".drawer-chip[aria-pressed='true']")?.textContent ?? NO_CHIP;
+  drawerQuery(key, node.value);
+  if (box === null) {
+    return;
+  }
+  let shown = 0;
+  for (const item of box.querySelectorAll("[data-drawer-item]")) {
+    const tags = (item.getAttribute("data-tags") ?? NO_KEY).split("|"), on = drawerShows({ id: key, label: item.getAttribute("data-drawer-item") ?? NO_KEY, tags, html: "" }, node.value, chip);
+    if (item instanceof HTMLElement) {
+      item.hidden = !on;
+    }
+    shown += on ? 1 : 0;
+  }
+  const empty = box.querySelector(".drawer-empty");
+  if (empty instanceof HTMLElement) {
+    empty.hidden = shown > 0;
+  }
+}
+document.addEventListener("input", (ev) => {
+  if (ev.target instanceof HTMLInputElement && ev.target.hasAttribute("data-drawer-find")) {
+    drawerFind(ev.target);
+  }
+});
 document.addEventListener("click", (ev) => {
   const node = ev.target instanceof Element ? ev.target.closest("[data-act]") : null, act = node === null ? null : node.getAttribute("data-act");
   if (act === "s:recentre") {
     dropCamera();
+    mapShut();
     paint();
     return;
+  }
+  if (act !== null && act.startsWith("s:map:go:")) {
+    const got = stageView(), [cs, rs] = act.slice(9).split(","), c = Number(cs), r = Number(rs);
+    if (got !== null && Number.isInteger(c) && Number.isInteger(r)) {
+      const cam = cameraFor((state.current ?? NO_KEY) + "/" + (state.stageId ?? NO_KEY), got.view);
+      setCamera(clampCamera({ x: got.view.w / 2 - (c + 0.5) * CELL * cam.s, y: got.view.h / 2 - (r + 0.5) * CELL * cam.s, s: cam.s }, got.view));
+    }
   }
   if (act === "s:cam:in" || act === "s:cam:out") {
     const got = stageView();

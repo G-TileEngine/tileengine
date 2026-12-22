@@ -48,7 +48,7 @@ test("RE1d picker lists recipe chips with PNG swatch and zero recipe-editing UI"
   const html = stageScreen(STAGE, await run(["s:tool:objects"], host, io));
   assert.equal(html.includes('data-act="s:art:recipe:moss-crate@1"') && html.includes("Moss Crate"), true);
   assert.equal(/data-act="s:art:recipe:moss-crate@1"[^>]*><i class="sw"[^>]*data:image\/png;base64,/.test(html), true);
-  assert.equal(/<input|<textarea|<select/.test(html), false);
+  assert.equal(/<input(?![^>]*data-drawer-find)|<textarea|<select/.test(html), false);
 });
 test("RE1d place draws recipe PNG via resolveRecipeTile (tile 32 vs 48) and writes recipe without assetId", async () => {
   const a = await open("re1d_32", 32);
