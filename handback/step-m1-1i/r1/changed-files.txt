@@ -1,0 +1,9 @@
+M	tests/FLOOR
+M	tests/tools/f2a2-menu-kit.test.ts
+A	tests/tools/m1-1i-rail.test.ts
+M	tools/maker/app.css
+M	tools/maker/game-menu.ts
+M	tools/maker/home.ts
+M	tools/maker/index.html
+A	tools/maker/rail.ts
+M	tools/maker/stage.ts

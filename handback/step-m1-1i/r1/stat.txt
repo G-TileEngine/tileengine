@@ -1,0 +1,10 @@
+ tests/FLOOR                       |   2 +-
+ tests/tools/f2a2-menu-kit.test.ts |   8 +-
+ tests/tools/m1-1i-rail.test.ts    | 101 +++++++++++++++++++++++
+ tools/maker/app.css               |  14 ++++
+ tools/maker/game-menu.ts          |   6 +-
+ tools/maker/home.ts               |  21 ++++-
+ tools/maker/index.html            |   3 +-
+ tools/maker/rail.ts               | 163 ++++++++++++++++++++++++++++++++++++++
+ tools/maker/stage.ts              |  31 +++++++-
+ 9 files changed, 337 insertions(+), 12 deletions(-)
