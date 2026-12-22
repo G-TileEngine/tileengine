@@ -29,6 +29,7 @@ import { drawerChip, mapOpen, mapOverview, mapShut, mapToggle, type MiniCell } f
 import { litPick, railHtml, railTap, withProjectLit, withStageLit } from "./rail.ts";
 import { lightingOf } from "../../src/project/load/index.ts";
 import { ONE_CELL } from "../../src/core/grid/index.ts";
+import { RADIAL_ACTIONS, radialHtml, type RadialAction, type RadialKind } from "./radial.ts";
 import { addObject, addRecipeObject, moveObject, nudgeObject, objectFits, placedAt, placedRows, removeObject, setBlocks, setFacing, type Placed } from "../../src/editor/stage/objects.ts";
 import { RECIPE_CHIP_PREFIX, recipeDocsOf, recipeRefOfChip } from "../../src/editor/stage/recipe-art.ts";
 import { nudgeTile, objectDirectional, objectDrawnFacing, readObjectFacing, type ObjFacing, type TileSize } from "../../src/project/read/placed.ts";
@@ -45,8 +46,8 @@ const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !
 const list = (v: unknown): readonly unknown[] => (Array.isArray(v) ? v : []);
 const amp = String.fromCharCode(38);
 const esc = (t: string): string => t.replace(/[&<>"']/g, (ch) => ch === amp ? amp + "amp;" : ch === "<" ? amp + "lt;" : ch === ">" ? amp + "gt;" : ch === '"' ? amp + "quot;" : amp + "#39;");
-type Sess = { id: string; project: string; draft: Obj | null; path: string | null; stagePath: string | null; painting: string | null; label: string; stack: unknown[]; redo: Edit[]; gridOn: boolean; simple: boolean; sheet: Cell | null; view: boolean; confirm: boolean; note: string | null; sel: Selection | Cell | null; moving: Spot | null; pick: PlaceList | null; ask: number | null; talking: boolean; line: string; tool: Tool | null; aim: LinkKind | null; link: "stairs" | "door" | "gate" | null; art: string | null; ghost: Cell | null; obj: number | null; objMoving: number | null; walls: boolean; movePick: boolean };
-const blank = (id: string, project: string): Sess => ({ id, project, draft: null, path: null, stagePath: null, painting: null, label: "", stack: [], redo: [], gridOn: true, simple: false, sheet: null, view: false, confirm: false, note: null, sel: null, moving: null, pick: null, ask: null, talking: false, line: "", link: null, tool: null, aim: null, art: null, ghost: null, obj: null, objMoving: null, walls: false, movePick: false });
+type Sess = { id: string; project: string; draft: Obj | null; path: string | null; stagePath: string | null; painting: string | null; label: string; stack: unknown[]; redo: Edit[]; gridOn: boolean; simple: boolean; sheet: Cell | null; view: boolean; confirm: boolean; note: string | null; sel: Selection | Cell | null; moving: Spot | null; pick: PlaceList | null; ask: number | null; talking: boolean; line: string; tool: Tool | null; aim: LinkKind | null; link: "stairs" | "door" | "gate" | null; art: string | null; ghost: Cell | null; obj: number | null; objMoving: number | null; walls: boolean; movePick: boolean; radial: Radial | null };
+const blank = (id: string, project: string): Sess => ({ id, project, draft: null, path: null, stagePath: null, painting: null, label: "", stack: [], redo: [], gridOn: true, simple: false, sheet: null, view: false, confirm: false, note: null, sel: null, moving: null, pick: null, ask: null, talking: false, line: "", link: null, tool: null, aim: null, art: null, ghost: null, obj: null, objMoving: null, walls: false, movePick: false, radial: null });
 let sess: Sess = blank("", ""), skeleton: Obj | null = null;
 export function bindStage(id: string, project: string): void {
   if (sess.id !== id || sess.project !== project) {
@@ -64,7 +65,11 @@ export const stageSess = (): StageSnap => sess;
 /** M1-1d: a cell no tap can be on, used when the point is off the map. */
 const OFF_MAP: Cell = { c: -1, r: -1 };
 /** M1-1d: true when no tool is open, so a plain tap may be re-aimed at a tall picture. */
+/** M1-1k: the open contextual wheel: which cell, which kind, and which ring page. */
+type Radial = { cell: Cell; who: RadialKind; index: number | null; page: number };
 export const stageIdle = (): boolean => sess.tool === null && sess.moving === null && sess.painting === null;
+/** M1-1k: a plain tap may open the contextual wheel only with no tool, move, paint or Move pick waiting. */
+export const stageRadialTap = (): boolean => stageIdle() && !sess.movePick && sess.objMoving === null;
 type HitGot = { readonly parsed: ProjectFiles; readonly stage: Obj; readonly map: Obj };
 function unitsOn(got: HitGot): Cell[] {
   return marks(got.parsed, got.stage).map((m) => ({ c: m.c, r: m.r }));
@@ -436,7 +441,8 @@ export function stageScreen(stageId: string, host: Host): string {
     }
   }
   const overMap = mapOpen() ? mapOverview(name, mapCols, mapRows, mini) : "";
-  return `${bar}<div class="body stage">${banner}${info}${note}${cellsHtml(got.map, got.slice, got.stage, placed, liveSel(got, placed), got.parsed, placedRows(got.map, tileOf(got)), ghostCells(got, placed))}</div><button type="button" class="recentre-pill" data-act="s:recentre" aria-label="Recentre">Recentre</button><div class="lit-layer lit-${lightingOf(got.parsed["project.json"], got.stage)}" aria-hidden="true"></div>${rail}${overMap}${pills}${undo}${dock}${toolHtml(got, host, names.some((row) => row.id !== stageId))}${dockBar({ open: rulesOpen() ? "rules" : sess.tool, readOnly: host.readOnly, walls: sess.walls && sess.tool === "paint", moving: sess.movePick || sess.moving !== null || sess.objMoving !== null })}${over}`;
+  const wheel = radialView(got, placed, host);
+  return `${bar}<div class="body stage">${banner}${info}${note}${cellsHtml(got.map, got.slice, got.stage, placed, liveSel(got, placed), got.parsed, placedRows(got.map, tileOf(got)), ghostCells(got, placed))}</div><button type="button" class="recentre-pill" data-act="s:recentre" aria-label="Recentre">Recentre</button><div class="lit-layer lit-${lightingOf(got.parsed["project.json"], got.stage)}" aria-hidden="true"></div>${rail}${overMap}${pills}${undo}${dock}${toolHtml(got, host, names.some((row) => row.id !== stageId))}${dockBar({ open: rulesOpen() ? "rules" : sess.tool, readOnly: host.readOnly, walls: sess.walls && sess.tool === "paint", moving: sess.movePick || sess.moving !== null || sess.objMoving !== null })}${over}<div class="radial-layer">${wheel}</div>`;
 }
 /** The docs as they are now, in the old snapshot shapes, so Undo can keep them for Redo. */
 function currentDocs(files: DocText): { readonly map: Obj | null; readonly stage: Obj | null } {
@@ -542,9 +548,114 @@ async function dockPick(walls: boolean, stageId: string, host: Host, io: Io): Pr
   sess.note = was ? null : MOVE_NOTE;
   return kept(host);
 }
+const SOUTH = "S", FACES: readonly ObjFacing[] = ["S", "W", "N", "E"];
+/** M1-1k: the next drawn facing after the stored one (South when none is stored), or null when the object has no facing frames. */
+function nextFacing(got: Got, row: Placed): ObjFacing | null {
+  const meta = row.assetId === null ? undefined : assetsOf(got)[row.assetId], clips = isObj(meta) ? meta["clips"] : undefined;
+  if (row.assetId === null || !objectDirectional(clips)) return null;
+  const cur = readObjectFacing(row.facing).facing ?? SOUTH, drawn = FACES.filter((f) => f === cur || objectDrawnFacing(clips, f));
+  return drawn.length < 2 ? null : drawn[(drawn.indexOf(cur) + 1) % drawn.length] ?? null;
+}
+function radialActions(got: Got, placed: readonly Mark[], rad: Radial): RadialAction[] {
+  const mark = placed.find((item) => same(item, rad.cell)) ?? null, row = ["object"].includes(rad.who) ? placedRows(got.map, tileOf(got)).find((item) => item.index === rad.index) ?? null : null;
+  return RADIAL_ACTIONS[rad.who].filter((a) => {
+    if (["unit"].includes(rad.who) && a.id === "what" && mark !== null && !["npc"].includes(mark.list)) return mark.id !== "";
+    if (["unit"].includes(rad.who) && a.id === "what") return mark !== null && ["npc"].includes(mark.list);
+    if (["unit"].includes(rad.who) && (a.id === "edit" || a.id === "try")) return mark !== null && mark.id !== "" && (a.id === "edit" || stageFor(got.parsed, mark.id) !== null);
+    return !(["object"].includes(rad.who) && a.id === "turn") || (row !== null && nextFacing(got, row) !== null);
+  });
+}
+/** M1-1k: the contextual wheel for the tap-selected unit, object or tile; nothing while a sheet or prompt is open. */
+function radialView(got: Got, placed: readonly Mark[], host: Host): string {
+  const rad = sess.radial;
+  if (rad === null || host.readOnly || !stageRadialTap() || sess.sheet !== null || sess.ask !== null || sess.pick !== null || sess.link !== null || sess.tool !== null) return "";
+  const mark = placed.find((item) => same(item, rad.cell)) ?? null, title = ["unit"].includes(rad.who) && mark !== null ? mark.name : ["object"].includes(rad.who) ? "Object" : "Tile " + String(rad.cell.c) + "," + String(rad.cell.r);
+  return radialHtml({ who: rad.who, at: String(rad.cell.c) + "," + String(rad.cell.r), title, actions: radialActions(got, placed, rad), first: ["unit"].includes(rad.who) ? "what" : null, page: rad.page });
+}
+function openRadial(got: Got, placed: readonly Mark[], cell: Cell): void {
+  const sel = pickSel(got, placed, cell), obj = placedAt(placedRows(got.map, tileOf(got)), cell) ?? null;
+  const who: RadialKind = sel !== null && ["unit"].includes(sel.kind) ? "unit" : sel !== null && ["object"].includes(sel.kind) ? "object" : "tile";
+  sess.sel = sel;
+  sess.sheet = null;
+  sess.view = false;
+  sess.confirm = false;
+  sess.radial = { cell, who, index: ["object"].includes(who) && obj !== null ? obj.index : null, page: 0 };
+  mapShut();
+}
+async function radialDo(what: string, got: Got, placed: readonly Mark[], stageId: string, host: Host, io: Io): Promise<StageOut> {
+  const rad = sess.radial;
+  if (rad === null) return kept(host);
+  if (what === "page:next" || what === "page:back") {
+    rad.page = what === "page:next" ? 1 : 0;
+    return kept(host);
+  }
+  if (what === "close") {
+    sess.radial = null;
+    return kept(host);
+  }
+  const row = rad.index === null ? null : placedRows(got.map, tileOf(got)).find((item) => item.index === rad.index) ?? null;
+  if (["object"].includes(rad.who) && row !== null && what === "turn") {
+    const next = nextFacing(got, row);
+    return next === null ? kept(host) : commitMap(io, host, setFacing(got.map, row.index, next), got.map);
+  }
+  if (["object"].includes(rad.who) && row !== null && what === "blocks") {
+    if (!row.seat.blocks && !objectFits(got.map, row.seat.at, row.seat.footprint ?? ONE_CELL, true, row.index, busyAt(got, placed))) {
+      sess.note = CANT;
+      return kept(host);
+    }
+    return commitMap(io, host, setBlocks(got.map, row.index, !row.seat.blocks), got.map);
+  }
+  sess.radial = null;
+  if (what === "details" || what === "add" || what === "unit") {
+    if (["object"].includes(rad.who) && row !== null) {
+      sess.tool = "objects";
+      sess.obj = row.index;
+      return kept(host);
+    }
+    sess.sheet = rad.cell;
+    return kept(host);
+  }
+  if (what === "paint" || what === "object") return pickTool(what === "paint" ? "paint" : "objects", stageId, host, io);
+  if (["object"].includes(rad.who) && row !== null && (what === "move" || what === "remove")) {
+    sess.tool = "objects";
+    sess.obj = row.index;
+    const out = await stageClick(what === "move" ? "s:obj-move" : "s:obj-delete", stageId, host, io);
+    sess.tool = null;
+    sess.obj = null;
+    return out;
+  }
+  sess.sheet = rad.cell;
+  const mark = placed.find((item) => same(item, rad.cell)) ?? null;
+  const unitAct: Readonly<Record<string, string>> = { what: mark !== null && ["npc"].includes(mark.list) ? "s:ask" : "s:edit", move: "s:move", edit: "s:edit", try: "s:try", remove: "s:delete" }, act = unitAct[what];
+  if (!["unit"].includes(rad.who) || act === undefined) {
+    sess.sheet = null;
+    return kept(host);
+  }
+  const out = await stageClick(act, stageId, host, io);
+  sess.sheet = null;
+  return out;
+}
 export async function stageClick(act: string, stageId: string, host: Host, io: Io): Promise<StageOut> {
   if (act === "s:back") { if (host.readOnly || sess.draft === null) return { ...host, leave: true, test: false }; const saved = await writeMap(io, host.files, host.rev, sess.draft); return saved.ok ? { ...host, files: saved.files, rev: saved.rev, dirty: saved.dirty, banner: host.readOnly ? host.banner : null, leave: true, test: false } : { ...host, dirty: true, banner: saved.message, leave: false, test: false }; }
   if (act === "s:test") return { ...host, leave: false, test: true };
+  if (act.startsWith("s:rad:")) {
+    const what = act.slice(6);
+    if (what === "close") {
+      sess.radial = null;
+      return kept(host);
+    }
+    if (host.readOnly) return kept(host);
+    const at = bundle(host.files, stageId);
+    if ("error" in at) return kept(host);
+    if (what.startsWith("open:")) {
+      const [cs, rs] = what.slice(5).split(","), c = Number(cs), r = Number(rs);
+      if (!Number.isInteger(c) || !Number.isInteger(r) || !stageRadialTap()) return kept(host);
+      openRadial(at, marks(at.parsed, at.stage), { c, r });
+      return kept(host);
+    }
+    return radialDo(what, at, marks(at.parsed, at.stage), stageId, host, io);
+  }
+  sess.radial = null;
   if (act === "s:close") { sess.sheet = null; sess.view = false; sess.confirm = false; sess.pick = null; sess.ask = null; sess.talking = false; sess.link = null; return kept(host); }
   if (act === "s:recentre") return kept(host);
   if (act === "s:map") {
@@ -663,7 +774,7 @@ export async function stageClick(act: string, stageId: string, host: Host, io: I
       sess.draft = stroke.map; sess.note = null; sess.sel = pickSel(got, placed, cell); sess.sheet = null;
       return { ...host, files: stroke.files, dirty: true, leave: false, test: false };
     }
-    if (sess.tool === "objects" && sess.aim === null) return objectTap(got, placed, cell, host, io);
+    if ((sess.tool === "objects" || (sess.tool === null && sess.objMoving !== null)) && sess.aim === null) return objectTap(got, placed, cell, host, io);
     if (sess.tool !== null) return aimTool(got, placed, cell, host);
     sess.sheet = cell; sess.sel = pickSel(got, placed, cell); sess.view = false; sess.confirm = false; return kept(host);
   }

@@ -21,7 +21,8 @@ import { levelsAct, levelsOpen, levelsSection, levelsSheet, rememberLevels } fro
 import { effectCount, effectsAct, effectsSection, effectsSheet, fxOpen } from "./effects.ts";
 import { mountPreview, stopPreview } from "./fx-preview.ts";
 import { browserDriver } from "./fx-strip.ts";
-import { bindStage, dropUndo, rememberTalk, stageClick, stageCommit, stageLine, stageRows, stageScreen, stageSess, stageTapCell } from "./stage.ts";
+import { bindStage, dropUndo, rememberTalk, stageClick, stageCommit, stageLine, stageRows, stageScreen, stageSess, stageTapCell, stageRadialTap } from "./stage.ts";
+import { DOCK_H, EDGE_PAD, RADIAL_REACH, clampRing } from "./radial.ts";
 import type { SpriteBox } from "./hit-test.ts";
 import { forgetMount, mountHtml, noteHtml, studioBack, studioOpen } from "./studio.ts";
 import { applyTheme, railShut, readTheme, setTheme, settingsPage } from "./rail.ts";
@@ -48,7 +49,11 @@ let store: MakerStore | null = null, templates: Record<"demo" | "empty", DocText
 const app = (): HTMLElement => { const node = document.querySelector("#app"); if (!(node instanceof HTMLElement)) throw new Error("maker: #app"); return node; };
 const nowIso = (): string => new Date().toISOString(), bytes = (): Uint8Array => crypto.getRandomValues(new Uint8Array(16)), say = (m: string): void => { state.banner = m; paint(); };
 const fail = (e: unknown): void => say(e instanceof Error ? e.message : "Couldn't save project.json. Your phone may be full. Your last save is safe.");
-const go = (act: string): void => { gate = gate.then(() => run(act)).catch(fail); };
+/** M1-1k: a plain tap on a cell with no tool open selects it and opens the contextual radial wheel instead of the cell sheet. */
+function go(act: string): void {
+  const tap = act.startsWith("s:cell:") && state.screen === "stage" && !state.readOnly && stageRadialTap();
+  gate = gate.then(() => run(tap ? "s:rad:open:" + act.slice(7) : act)).catch(fail);
+}
 const rowHtml = (row: Row): string => { const open = row.error === null, tag = open ? "button" : "div"; return `<article class="card">${thumb("stages")}<${tag} class="grow card-hit"${open ? ` type="button" data-act="open:${row.id}"` : ""}><span class="name">${esc(row.name)}</span><span class="sub">${esc(row.error ?? subline(row, Date.now()))}</span>${row.badge === null ? "" : `<span class="badge">${esc(row.badge)}</span>`}</${tag}><button type="button" class="btn icon" data-act="menu:${row.id}" aria-label="Project menu">${icon("more")}</button>${icon("chevron")}</article>`; };
 function sheet(): string {
   if (state.screen === "pick") return `<div class="scrim"><div class="sheet" role="dialog"><h2>Pick a start</h2><button type="button" class="choice" data-act="tpl:demo" aria-pressed="${state.tpl === "demo" ? "true" : "false"}">Demo</button><button type="button" class="choice" data-act="tpl:empty" aria-pressed="${state.tpl === "empty" ? "true" : "false"}">Empty</button><button type="button" class="btn primary" data-act="toname">Continue</button><button type="button" class="btn ghost" data-act="back">Close</button></div></div>`;
@@ -114,6 +119,18 @@ function applyCamera(root: HTMLElement, stageId: string): void {
   grid.style.transformOrigin = "0 0";
   grid.style.transform = cameraCss(cameraFor((state.current ?? NO_KEY) + "/" + stageId, view));
 }
+/** M1-1k: put the open radial wheel on its tapped cell, clamped so every wedge stays inside the viewport and above the dock. */
+function placeRadial(root: HTMLElement): void {
+  const ring = root.querySelector(".radial");
+  if (!(ring instanceof HTMLElement)) {
+    return;
+  }
+  const cell = root.querySelector('[data-act="s:cell:' + (ring.getAttribute("data-at") ?? NO_KEY) + '"]'), box = (cell ?? ring).getBoundingClientRect();
+  const dock = root.querySelector(".toolbar.dock6"), top = root.querySelector(".topbar"), dockTop = dock === null ? window.innerHeight - DOCK_H : dock.getBoundingClientRect().top;
+  const at = clampRing(box.left + box.width / 2, box.top + box.height / 2, RADIAL_REACH, window.innerWidth, window.innerHeight, { top: top === null ? EDGE_PAD : top.getBoundingClientRect().bottom + EDGE_PAD, right: EDGE_PAD, bottom: window.innerHeight - dockTop + EDGE_PAD, left: EDGE_PAD });
+  ring.style.left = at.x + "px";
+  ring.style.top = at.y + "px";
+}
 function paint(): void {
   stopPreview();
   const root = app(), banner = state.banner === null ? "" : `<p class="banner bad" role="alert">${esc(state.banner)} <button type="button" class="btn ghost" data-act="dismiss">Dismiss</button></p>`, toast = state.toast === null ? "" : `<div class="toast${unitEditing() || rulesOpen() || levelsOpen() || fxOpen() || menuView() !== "none" ? " above" : ""}" role="status"><span>${esc(state.toast)}</span><button type="button" class="btn ghost" data-act="undo">Undo</button></div>`;
@@ -132,6 +149,7 @@ function paint(): void {
     const menu = built === null && edit === "" ? menuSheet(state.stageId) : "";
     mount(root, state.screen, stageScreen(state.stageId, { files: state.files, rev: state.rev, readOnly: state.readOnly, banner: state.banner, dirty: state.dirty }) + menu + child + artSheet(state.files, state.stageId, state.readOnly) + edit + toast, state.stageId);
     applyCamera(root, state.stageId);
+    placeRadial(root);
     mountPreview(root, browserDriver);
     return;
   }
@@ -625,6 +643,10 @@ document.addEventListener("input", (ev) => {
   }
 });
 document.addEventListener("click", (ev) => {
+  if (swallowClick) {
+    swallowClick = false;
+    return;
+  }
   const node = ev.target instanceof Element ? ev.target.closest("[data-act]") : null, act = node === null ? null : node.getAttribute("data-act");
   if (act === "s:recentre") {
     dropCamera();
@@ -659,8 +681,21 @@ document.addEventListener("click", (ev) => {
   }
 });
 let held: { act: string; t: number } | null = null;
-document.addEventListener("pointerdown", (ev) => { const node = ev.target instanceof Element ? ev.target.closest("[data-act]") : null; const act = node?.getAttribute("data-act") ?? ""; held = act.startsWith("s:cell:") ? { act, t: ev.timeStamp } : null; });
-document.addEventListener("pointerup", (ev) => { const node = ev.target instanceof Element ? ev.target.closest("[data-act]") : null; const act = node?.getAttribute("data-act") || ""; if (held !== null && held.act === act && ev.timeStamp - held.t >= 500 && !board.dirty) go(aimTap(act, ev)); held = null; });
+/** M1-1k: a touch hold opens the wheel on pointerup; the click that follows the same hold is swallowed once, so it does not land on the new catch layer and close the wheel. */
+let swallowClick = false;
+document.addEventListener("pointerdown", (ev) => {
+  const node = ev.target instanceof Element ? ev.target.closest("[data-act]") : null, act = node?.getAttribute("data-act") ?? NO_ACT;
+  held = act.startsWith("s:cell:") ? { act, t: ev.timeStamp } : null;
+  swallowClick = false;
+});
+document.addEventListener("pointerup", (ev) => {
+  const node = ev.target instanceof Element ? ev.target.closest("[data-act]") : null, act = node?.getAttribute("data-act") ?? NO_ACT;
+  if (held !== null && held.act === act && ev.timeStamp - held.t >= 500 && !board.dirty) {
+    swallowClick = true;
+    go(aimTap(act, ev));
+  }
+  held = null;
+});
 document.addEventListener("input", (ev) => { const node = ev.target; if (!(node instanceof HTMLInputElement)) return; if (node.hasAttribute("data-lvl")) { go(`l:set:${node.getAttribute("data-lvl") ?? ""}:${node.value}`); return; } if (node.hasAttribute("data-find")) { addFind(node.value); const q = node.value.toLowerCase(); for (const el of document.querySelectorAll("[data-add]")) if (el instanceof HTMLElement) el.hidden = q !== "" && !(el.getAttribute("data-add") ?? "").toLowerCase().includes(q); return; } if (node.hasAttribute("data-name")) state.name = node.value; if (node.hasAttribute("data-room")) roomLine(node.value); if (node.hasAttribute("data-unit")) unitLine(node.value); if (node.hasAttribute("data-knob")) { const key = node.getAttribute("data-knob") ?? ""; go(fxOpen() ? `e:set:${key}:${node.value}` : key === "unit_hp" || key === "unit_atk" ? `u:stat:${key}:${node.value}` : `a:set:${key}:${node.value}`); } if (node.hasAttribute("data-talk")) { const max = Number(node.getAttribute("data-max")), next = stageLine(node.value, max); if (node.value !== next) node.value = next; } });
 document.addEventListener("change", (ev) => { const node = ev.target; if (node instanceof HTMLInputElement && node.hasAttribute("data-fxname")) { go(`e:name:${node.value}`); return; } if (!(node instanceof HTMLInputElement) || !node.hasAttribute("data-art")) return; const file = node.files?.[0]; node.value = ""; if (file === undefined) return; gate = gate.then(async () => { if (store === null || state.current === null || state.stageId === null || state.screen !== "stage" || state.readOnly) return; if (!await saveStage()) { setArtNote(state.banner ?? "Couldn't save."); paint(); return; } let raw: Uint8Array; try { raw = await uploadBytes(file); } catch (e) { setArtNote(`Couldn't add ${file.name}: ${e instanceof Error ? e.message : "read failed"}`); paint(); return; } const got = await addPicture(store, state.current, state.files, state.rev, state.stageId, nowIso(), file.name, raw); if (!got.ok) { setArtNote(got.line); paint(); return; } state.files = got.files; state.rev = got.rev; state.dirty = false; state.banner = null; setArtNote(null); dropUndo(); setArtLines(await artLines(store, state.current, state.files, state.stageId)); paint(); }).catch(fail); });
 // M1-1h: a viewport change (rotation, browser chrome) re-clamps the live stage camera to the new view at once.

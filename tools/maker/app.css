@@ -172,3 +172,10 @@ button:active:not(:disabled) { filter: brightness(0.94); }
 .mini-cell.unit { box-shadow: inset 0 0 0 2px var(--danger); }
 .map-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .map-acts .btn { min-height: 44px; flex: 1 1 auto; }
+/* M1-1k contextual radial wheel: a clear catch layer closes it on a tap outside; wedges are 58 px, at least 44 px. */
+.radial-layer { display: contents; }
+.radial-catch { position: fixed; inset: 0; z-index: 5; }
+.radial { position: fixed; z-index: 6; width: 0; height: 0; }
+.radial .wedge { position: absolute; width: 58px; height: 58px; min-width: 44px; min-height: 44px; margin: -29px 0 0 -29px; padding: 2px; border-radius: 999px; border: 2px solid var(--toy-line); background: var(--surface); color: var(--ink); box-shadow: var(--sheet-shadow); font-size: 0.68rem; line-height: 1.05; overflow-wrap: anywhere; }
+.radial .wedge-page { background: var(--accent-soft); }
+.radial-hub { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); max-width: 64px; font-size: 0.62rem; text-align: center; color: var(--ink); pointer-events: none; }
