@@ -1,0 +1,10 @@
+M	tests/FLOOR
+M	tests/tools/m1-1h-chrome.test.ts
+A	tests/tools/m1-1j-drawer.test.ts
+M	tests/tools/re1d-editor-recipes.test.ts
+M	tools/maker/app.css
+M	tools/maker/chrome.ts
+A	tools/maker/drawer.ts
+M	tools/maker/home.ts
+M	tools/maker/stage.ts
+M	tools/maker/tool-bar.ts

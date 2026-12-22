@@ -1,0 +1,11 @@
+ tests/FLOOR                             |   2 +-
+ tests/tools/m1-1h-chrome.test.ts        |   2 +-
+ tests/tools/m1-1j-drawer.test.ts        | 119 ++++++++++++++++++++++++++++++++
+ tests/tools/re1d-editor-recipes.test.ts |   2 +-
+ tools/maker/app.css                     |  17 +++++
+ tools/maker/chrome.ts                   |   4 +-
+ tools/maker/drawer.ts                   |  71 +++++++++++++++++++
+ tools/maker/home.ts                     |  61 +++++++++++++++-
+ tools/maker/stage.ts                    |  35 ++++++++--
+ tools/maker/tool-bar.ts                 |  15 ++--
+ 10 files changed, 309 insertions(+), 19 deletions(-)
