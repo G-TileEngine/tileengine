@@ -88,16 +88,16 @@ test("M1-1c paint, Undo, Redo: the board goes back and forward, Redo shows after
   assert.notEqual(painted, before);
   out = await step("s:undo", out, io);
   assert.equal(terrain(out), before);
-  assert.match(stageScreen(STAGE, out), /class="redo-chip" data-act="s:redo"/);
-  assert.match(stageScreen(STAGE, out), /data-act="s:undo" disabled/);
+  assert.match(stageScreen(STAGE, out), /class="pill-split".*data-act="s:redo" aria-label="Redo"/);
+  assert.match(stageScreen(STAGE, out), /data-act="s:undo" aria-label="Undo" disabled/);
   out = await step("s:redo", out, io);
   assert.equal(terrain(out), painted);
-  assert.equal(stageScreen(STAGE, out).includes("redo-chip"), false);
+  assert.equal(stageScreen(STAGE, out).includes('data-act="s:redo"'), false);
   out = await step("s:undo", out, io);
   out = await step("s:cell:2,2", out, io);
   out = await step("s:type:water", out, io);
   out = await step("s:done", out, io);
-  assert.equal(stageScreen(STAGE, out).includes("redo-chip"), false);
+  assert.equal(stageScreen(STAGE, out).includes('data-act="s:redo"'), false);
   const saved = await io.store.read(prefix("m1c-undo") + MAP);
   assert.equal(saved, out.files[MAP]);
 });
@@ -120,7 +120,7 @@ test("M1-1c Studio Back to Stage gives back the Undo and Redo stacks with the se
 
 test("M1-1c Undo and Redo chips: at least 44 px targets, no forbidden icons in tools/maker", () => {
   const css = readFileSync(join(root, "tools/maker/app.css"), "utf8");
-  assert.match(css, /\.redo-chip \{[^}]*min-width: 44px; min-height: 48px;/);
+  assert.match(css, /\.pill-split \{[^}]*border-radius: 999px;/);
   for (const f of readdirSync(join(root, "tools/maker")).filter((n) => n.endsWith(".ts"))) {
     assert.equal(/\u22ef|\u25b6/.test(readFileSync(join(root, "tools/maker", f), "utf8")), false, f);
   }

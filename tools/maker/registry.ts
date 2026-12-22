@@ -13,7 +13,7 @@ const row = (id: string, slot: Slot, label: string, needs: readonly string[] = [
 export const REGISTRY: readonly Item[] = [
   row("dock:paint", "dock", "Paint", [], editable), row("dock:walls", "dock", "Walls", [], editable), row("dock:objects", "dock", "Objects", [], editable),
   row("dock:units", "dock", "Units"), row("dock:move", "dock", "Move", [], editable), row("dock:more", "dock", "More"),
-  row("rail:colours", "rail", "Colours / Materials"), row("rail:lighting", "rail", "Lighting / Night", ["lighting"]), row("rail:camera", "rail", "Camera"), row("rail:rules", "rail", "Stage Rules"),
+  row("rail:lighting", "rail", "Lighting / Night", ["lighting"]), row("rail:rules", "rail", "Stage Rules"), row("rail:view", "rail", "View & Art"), row("rail:hud", "rail", "Game UI", ["hudKit"]),
   row("drawer:terrain", "drawer", "Terrain"), row("drawer:props", "drawer", "Props"), row("drawer:recipes", "drawer", "Recipes", ["recipes"]), row("drawer:units", "drawer", "Units"), row("drawer:links", "drawer", "Links"),
   row("pill:undo", "pill", "Undo", [], editable), row("pill:map", "pill", "Map"), row("pill:play", "pill", "Play"), row("pill:more", "pill", "More"),
   row("radial:unit", "radial", "Unit actions", [], on("unit")), row("radial:object", "radial", "Object actions", [], on("object")),

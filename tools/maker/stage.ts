@@ -1,5 +1,5 @@
 import { badge, stageFor } from "../../src/editor/unit/panel.ts";
-import { prefix, ulid, type DocText } from "../../src/editor/project/home.ts";
+import { prefix, storedRev, ulid, type DocText } from "../../src/editor/project/home.ts";
 import { planSave } from "../../src/editor/project/save.ts";
 import { paintCells, startNew } from "../../src/editor/stage/paint.ts";
 import { retile } from "../../src/editor/stage/retile.ts";
@@ -140,7 +140,12 @@ async function writeMap(io: Io, files: DocText, rev: number, map: Obj): Promise<
   const wrote = await commitWrites(io.store, prefix(io.id), await starterSave(io, files, next, rev, plan.writes));
   if (!wrote.ok) return { ok: false, error: "writeFailed", message: wrote.message, files, rev, dirty: true };
   const same = sess.draft === map; if (same) { sess.draft = null; sess.painting = null; sess.label = ""; sess.note = null; }
-  return { ok: true, files: await readTree(io.store, prefix(io.id)), rev: plan.writes.length > 0 ? rev + 1 : rev, dirty: !same };
+  const saved = await readTree(io.store, prefix(io.id));
+  return { ok: true, files: saved, rev: savedRev(saved, plan.writes.length > 0 ? rev + 1 : rev), dirty: !same };
+}
+function savedRev(files: DocText, fallback: number): number {
+  const parsed = parseProject(files);
+  return parsed.ok ? storedRev(parsed.files) : fallback;
 }
 async function writeParts(io: Io, files: DocText, rev: number, parts: Readonly<Record<string, Obj>>): Promise<Saved> {
   const next = { ...files }; for (const [path, doc] of Object.entries(parts)) next[path] = JSON.stringify(doc);
@@ -148,7 +153,8 @@ async function writeParts(io: Io, files: DocText, rev: number, parts: Readonly<R
   if (!plan.ok) return { ok: false, error: plan.error, message: plan.message, files, rev, dirty: true };
   const wrote = await commitWrites(io.store, prefix(io.id), await starterSave(io, files, next, rev, plan.writes));
   if (!wrote.ok) return { ok: false, error: "writeFailed", message: wrote.message, files, rev, dirty: true };
-  return { ok: true, files: await readTree(io.store, prefix(io.id)), rev: plan.writes.length > 0 ? rev + 1 : rev, dirty: false };
+  const saved = await readTree(io.store, prefix(io.id));
+  return { ok: true, files: saved, rev: savedRev(saved, plan.writes.length > 0 ? rev + 1 : rev), dirty: false };
 }
 async function saveDocs(io: Io, host: Host, parts: Readonly<Record<string, Obj>>): Promise<StageOut> {
   const saved = await writeParts(io, host.files, host.rev, parts);
@@ -352,11 +358,13 @@ function cellsHtml(map: Obj, slice: Obj, stage: Obj, placed: readonly Mark[], se
   for (let r = 0; r < rows; r += 1) for (let c = 0; c < cols; c += 1) {
     const id = tileId(map, c, r), label = typeLabel(slice, id), mark = marksBy.get(`${c},${r}`) ?? null;
     const hit = linksBy.get(`${c},${r}`), word = isObj(hit) && hit["type"] === "stairs" ? "Stairs" : isObj(hit) && hit["type"] === "door" ? "Door" : isObj(hit) && hit["type"] === "gate" ? "Gate" : "", glyph = word === "Stairs" ? "S↗" : word === "Door" ? "D↗" : word === "Gate" ? "G↗" : "", text = glyph !== "" && mark === null ? glyph : mark !== null || label.length > 5 ? label.slice(0, 1) : label, on = sel !== null && sel.c === c && sel.r === r ? " on" : "";
-    const who = mark === null ? "" : `<span class="who">${esc(mark.letter)}</span><span class="pill">${esc(mark.pill)}</span>`;
     const star = mark !== null && mark.n >= 1 ? `<span class="star">✦${mark.n}</span>` : "";
     const sit = seatsBy.get(`${c},${r}`), wide = sit === undefined ? 1 : (sit.seat.footprint ?? ONE_CELL).w;
     const art = sit === undefined || sess.simple ? "" : sit.recipe !== null ? recipeObjectPicture(files, map, sit.recipe, wide, sit.nudge) : sit.assetId === null ? "" : objectPicture(files, map, sit.assetId, wide, sit.nudge, sit.facing);
-    const pics = sess.simple ? "" : cellPictures(files, map, c, r, mark === null ? null : mark.id) + art, bare = pics !== "" && glyph === "" ? " pic-on" : "";
+    const unitPics = sess.simple ? "" : cellPictures(files, map, c, r, mark === null ? null : mark.id);
+    const tokenCls = mark === null || unitPics.includes('class="tall"') ? "" : mark.pill === "Enemy" ? " token foe" : mark.pill === "You" ? " token you" : " token npc";
+    const who = mark === null ? "" : `<span class="who${tokenCls}">${esc(mark.letter)}</span><span class="pill">${esc(mark.pill)}</span>`;
+    const pics = unitPics + art, bare = pics !== "" && glyph === "" ? " pic-on" : "";
     const marked = `${coversBy.has(`${c},${r}`) ? " data-obj" : ""}${ghost.cells.has(`${c},${r}`) ? ` data-ghost="${ghost.cls}"` : ""}`;
     html += `<button type="button" class="cell t-${tone(id)}${on}${bare}" data-act="s:cell:${c},${r}" data-tile="${esc(id)}" aria-label="${esc(label)}${mark === null ? "" : `, ${mark.name}, ${mark.pill}`}${word === "" ? "" : `, ${word}`}"${marked}>${pics}<span>${esc(text)}</span>${who}${star}</button>`;
   }
@@ -399,7 +407,7 @@ export function stageScreen(stageId: string, host: Host): string {
   const code = host.banner !== null && host.banner.startsWith("Couldn't save") ? "writeFailed" : host.banner !== null && host.banner.startsWith("This project changed") ? "staleRev" : "";
   const banner = host.banner === null ? "" : `<p class="banner bad" role="alert"${code === "" ? "" : ` data-error="${code}"`}>${esc(host.banner)} <button type="button" class="btn ghost" data-act="dismiss">Dismiss</button></p>`;
   const dot = host.dirty || sess.draft !== null ? `<span class="dot" aria-label="Unsaved"></span>` : "";
-  const bar = `<header class="topbar wrap"><button type="button" class="btn icon bare" data-act="m:menu" aria-label="Game menu">${icon("menu")}</button><h1><button type="button" class="switch" data-act="m:switch"><span>${esc(name)}</span>${dot}${icon("down")}</button></h1><button type="button" class="btn primary" data-act="s:test">${icon("play")}Test</button></header>`;
+  const bar = `<button type="button" class="stage-pill" data-act="m:switch"><span>${esc(name)}</span>${dot}${icon("down")}</button>`;
   const cell = sess.sheet, mark = cell === null ? null : placed.find((item) => same(item, cell)) ?? null;
   const names = stageRows(host.files), linked = mark === null && cell !== null ? linkOn(got.stage, cell.c, cell.r) : null, linkType = linked !== null && (linked["type"] === "stairs" || linked["type"] === "door" || linked["type"] === "gate") ? linked["type"] : null;
   const rows = sheetRows(got.slice, mark !== null);
@@ -423,16 +431,8 @@ export function stageScreen(stageId: string, host: Host): string {
   const pick = sess.pick === null ? "" : unitPicker(unitChoices(got.parsed));
   const goes = sess.link === null ? "" : goesSheet(LINK_LABEL[sess.link], names.filter((row) => row.id !== stageId));
   const over = `${sheet}${goes}${pick}${ask}${view}${confirm}${rulesSheet(host.files, stageId, host.readOnly)}`;
-  const hide = host.readOnly || over !== "" || sess.tool !== null, redoOk = canRedo(sess);
-  const undoBtn = !canUndo(sess.stack) && !redoOk ? "" : `<button type="button" class="undo-chip" data-act="s:undo"` + (canUndo(sess.stack) ? "" : " disabled") + `><span>` + icon("undo") + `Undo</span></button>`;
-  const redoBtn = redoOk ? `<button type="button" class="redo-chip" data-act="s:redo"><span>Redo</span></button>` : "";
-  const undo = hide || undoBtn + redoBtn === "" ? "" : `<div class="float">` + undoBtn + redoBtn + `</div>`;
-  const pills = pillBar({ readOnly: host.readOnly, canUndo: canUndo(sess.stack) });
-  const swatches = sheetRows(got.slice, false).map((row) => {
-    const pic = chipPicture(got.parsed, got.map, row.id);
-    return `<button type="button" class="pick" data-act="s:rail:paint:${esc(row.id)}"${host.readOnly ? " disabled" : ""}>${pic === "" ? `<span class="sw t-${tone(row.id)}"></span>` : pic}${esc(row.label)}</button>`;
-  }).join("");
-  const rail = railHtml({ files: got.parsed, stage: got.stage, readOnly: host.readOnly, painting: sess.painting !== null || sess.tool === "paint", swatches });
+  const pills = pillBar({ readOnly: host.readOnly, canUndo: canUndo(sess.stack), canRedo: canRedo(sess) });
+  const rail = railHtml({ files: got.parsed, stage: got.stage, readOnly: host.readOnly, painting: sess.painting !== null || sess.tool === "paint", gridOn: sess.gridOn, simple: sess.simple });
   const mapCols = typeof got.map["cols"] === "number" ? got.map["cols"] : 0, mapRows = typeof got.map["rows"] === "number" ? got.map["rows"] : 0, objs = mapOpen() ? placedRows(got.map, tileOf(got)) : [];
   const mini: MiniCell[] = [];
   for (let r = 0; mapOpen() && r < mapRows; r += 1) {
@@ -442,7 +442,7 @@ export function stageScreen(stageId: string, host: Host): string {
   }
   const overMap = mapOpen() ? mapOverview(name, mapCols, mapRows, mini) : "";
   const wheel = radialView(got, placed, host);
-  return `${bar}<div class="body stage">${banner}${info}${note}${cellsHtml(got.map, got.slice, got.stage, placed, liveSel(got, placed), got.parsed, placedRows(got.map, tileOf(got)), ghostCells(got, placed))}</div><button type="button" class="recentre-pill" data-act="s:recentre" aria-label="Recentre">Recentre</button><div class="lit-layer lit-${lightingOf(got.parsed["project.json"], got.stage)}" aria-hidden="true"></div>${rail}${overMap}${pills}${undo}${dock}${toolHtml(got, host, names.some((row) => row.id !== stageId))}${dockBar({ open: rulesOpen() ? "rules" : sess.tool, readOnly: host.readOnly, walls: sess.walls && sess.tool === "paint", moving: sess.movePick || sess.moving !== null || sess.objMoving !== null })}${over}<div class="radial-layer">${wheel}</div>`;
+  return `${bar}<div class="body stage">${banner}${info}${note}${cellsHtml(got.map, got.slice, got.stage, placed, liveSel(got, placed), got.parsed, placedRows(got.map, tileOf(got)), ghostCells(got, placed))}</div><div class="lit-layer lit-${lightingOf(got.parsed["project.json"], got.stage)}" aria-hidden="true"></div>${rail}${overMap}${pills}${dock}${toolHtml(got, host, names.some((row) => row.id !== stageId))}${dockBar({ open: rulesOpen() ? "rules" : sess.tool, readOnly: host.readOnly, walls: sess.walls && sess.tool === "paint", moving: sess.movePick || sess.moving !== null || sess.objMoving !== null })}${over}<div class="radial-layer">${wheel}</div>`;
 }
 /** The docs as they are now, in the old snapshot shapes, so Undo can keep them for Redo. */
 function currentDocs(files: DocText): { readonly map: Obj | null; readonly stage: Obj | null } {
@@ -686,9 +686,12 @@ export async function stageClick(act: string, stageId: string, host: Host, io: I
     if (host.readOnly) {
       return kept(host);
     }
-    await pickTool("paint", stageId, host, io);
+    const out = await pickTool("paint", stageId, host, io);
+    if (out.banner !== null) {
+      return out;
+    }
     sess.tool = "paint";
-    return stageClick("s:paint:" + act.slice(13), stageId, host, io);
+    return stageClick("s:paint:" + act.slice(13), stageId, out, io);
   }
   if (host.readOnly) return kept(host);
   const got = bundle(host.files, stageId); if ("error" in got) return { ...host, banner: got.error, leave: false, test: false };
@@ -868,8 +871,16 @@ export async function stageClick(act: string, stageId: string, host: Host, io: I
   if (act.startsWith("s:unit:") && sess.pick !== null && sess.sheet !== null) {
     const id = act.slice(7), at = sess.sheet;
     if (sess.pick === "enemy") { const next = addEnemy(got.stage, id, at); if (next === null) return kept(host); sess.pick = null; sess.sheet = null; return commitStage(io, host, next, got.stage); }
-    const index = list(got.stage["neutrals"]).length; sess.pick = null; sess.sheet = null; sess.ask = index; sess.talking = false; sess.line = "";
-    return commitStage(io, host, addNeutral(got.stage, id, at), got.stage);
+    const index = list(got.stage["neutrals"]).length;
+    sess.pick = null;
+    sess.sheet = null;
+    const out = await commitStage(io, host, addNeutral(got.stage, id, at), got.stage);
+    if (out.banner === null) {
+      sess.ask = index;
+      sess.talking = false;
+      sess.line = "";
+    }
+    return out;
   }
   if (act === "s:stand" && sess.ask !== null) { const index = sess.ask; sess.ask = null; sess.talking = false; return commitStage(io, host, standHere(got.stage, index), got.stage); }
   if (act === "s:talk-open" && sess.ask !== null) { sess.talking = true; sess.line = lineOf(got.parsed, got.stage, sess.ask); return kept(host); }

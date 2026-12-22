@@ -43,7 +43,7 @@ test("M1-1i rail: shut by default with a 44 px edge tab; opening shows the four 
   assert.ok(shut.includes('class="rail shut"') && shut.includes('data-act="s:rail:toggle"'));
   assert.equal(shut.includes("rail-btn"), false);
   const opened = stageScreen(STAGE, await run(["s:rail:toggle"], host, io));
-  assert.deepEqual([...opened.matchAll(/data-rail="(rail:\w+)" aria-label="([^"]+)"/g)].map((m) => [m[1], m[2]]), [["rail:colours", "Colours / Materials"], ["rail:lighting", "Lighting / Night"], ["rail:camera", "Camera"], ["rail:rules", "Stage Rules"]]);
+  assert.deepEqual([...opened.matchAll(/data-rail="(rail:\w+)" aria-label="([^"]+)"/g)].map((m) => [m[1], m[2]]), [["rail:lighting", "Lighting / Night"], ["rail:rules", "Stage Rules"], ["rail:view", "View &amp" + String.fromCharCode(59) + " Art"]]);
   const ro = await open("m11irailro", true);
   assert.ok(stageScreen(STAGE, await run(["s:rail:toggle"], ro.host, ro.io)).includes('data-rail="rail:lighting"'));
   railShut();
@@ -51,14 +51,10 @@ test("M1-1i rail: shut by default with a 44 px edge tab; opening shows the four 
 
 test("M1-1i lenses: Colours lists the Paint ground chips, Camera offers fit, zoom in and zoom out, Stage Rules hands on to r:open, and the rail tucks away while painting", async () => {
   const { host, io } = await open("m11ilens");
-  const colours = stageScreen(STAGE, await run(["s:rail:toggle", "s:rail:lens:colours"], host, io));
-  assert.ok(colours.includes('data-lens="rail:colours"') && colours.includes('data-act="s:rail:paint:floor"'));
-  const painted = await run(["s:rail:paint:floor"], host, io);
-  assert.ok(painted.files !== undefined);
+  const view = stageScreen(STAGE, await run(["s:rail:toggle", "s:rail:lens:view"], host, io));
+  assert.ok(view.includes('data-lens="rail:view"') && view.includes('data-act="s:grid"') && view.includes('data-act="s:simple"') && view.includes('data-act="s:more:art"'));
+  const painted = await run(["s:tool:paint"], host, io);
   assert.equal(stageScreen(STAGE, painted).includes("rail-tab"), false);
-  await run(["s:tool:paint"], painted, io);
-  const camera = stageScreen(STAGE, await run(["s:rail:lens:camera"], painted, io));
-  assert.ok(camera.includes('data-act="s:cam:in"') && camera.includes('data-act="s:cam:out"'));
   const rules = await run(["s:rail:rules"], host, io);
   assert.deepEqual(rules.then, ["r:open"]);
   railShut();

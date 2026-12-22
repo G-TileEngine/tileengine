@@ -62,7 +62,7 @@ test("F1 button roles: every maker button names its role (btn primary, ghost, da
 test("F1 button order: at most one primary per screen and per sheet; Test is the stage's primary, and the game menu and stage switcher have none", async () => {
   const { host, io } = await demo("f1order");
   const stage = stageScreen(STAGE, host);
-  assert.match(stage, /class="btn primary" data-act="s:test"/);
+  assert.match(stage, /class="btn primary pill-btn" data-act="s:test" aria-label="Test"/);
   const cell = await stageClick("s:cell:0,0", STAGE, host, io);
   const view = await stageClick("s:view", STAGE, host, io);
   const project = gameMenu({ name: "My game", stages: 1, units: 1, effects: 0, budgets: "", build: "", dirty: true, readOnly: false, resume: true }) + stageSwitcher([{ id: STAGE, name: "Stage 1" }], STAGE, false, "");
@@ -136,12 +136,10 @@ test("F1 Undo chip: no Nothing to undo bar; after a paint the chip floats with t
   const { host, io } = await demo("f1undo");
   const fresh = stageScreen(STAGE, host);
   assert.equal(fresh.includes("undo-chip") || fresh.includes("Nothing to undo"), false);
+  assert.match(fresh, /class="pill-btn" data-act="s:undo" aria-label="Undo" disabled/);
   const open = await stageClick("s:cell:0,0", STAGE, host, io);
   const pick = await stageClick("s:type:water", STAGE, open, io);
   const done = await stageClick("s:done", STAGE, pick, io);
-  assert.match(stageScreen(STAGE, done), /<div class="float"><button type="button" class="undo-chip" data-act="s:undo"><span><svg class="ico"[^>]*><path d="M9 14L4 9l5-5"\/>.*?<\/svg>Undo<\/span><\/button><\/div>/);
-  const again = await stageClick("s:cell:1,1", STAGE, done, io);
-  assert.equal(stageScreen(STAGE, again).includes("undo-chip"), false);
-  assert.equal(rule(".undo-chip"), ".undo-chip { position: absolute; z-index: 4; left: 12px; bottom: calc(8px + env(safe-area-inset-bottom)); min-height: 48px; padding: 4px; border: 0; background: transparent; }");
-  assert.match(rule(".undo-chip > span"), /min-height: 40px;.*border-radius: 999px; background: var\(--surface\); border: 1px solid var\(--line\); box-shadow: var\(--shadow\);/);
+  assert.match(stageScreen(STAGE, done), /class="pill-btn" data-act="s:undo" aria-label="Undo"><svg class="ico"[^>]*><path d="M9 14L4 9l5-5"\/>/);
+  assert.match(rule(".pill-btn"), /min-width: 44px; min-height: 44px;.*border-radius: 999px;.*background: var\(--surface\);/);
 });

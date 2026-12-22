@@ -43,6 +43,10 @@ input.name-field { width: 100%; box-sizing: border-box; min-height: 48px; border
 .cell { position: relative; box-sizing: border-box; width: 48px; height: 48px; min-width: 48px; min-height: 48px; padding: 2px; border: 1px solid var(--line); color: var(--ink); font-size: 11px; font-weight: 700; line-height: 1.1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 .grid.off .cell { border-color: transparent; } .cell.on { outline: 3px solid var(--accent); outline-offset: -3px; } .t-floor { background: var(--surface); } .t-water { background: var(--accent-soft); } .t-wall { background: var(--line); } .t-other { background: var(--surface-2); }
 .cell .who, .cell .pill { font-size: 10px; font-weight: 800; } .pill { border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); padding: 1px 3px; }
+.cell .who.token { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 999px; border: 2px solid var(--surface); box-shadow: var(--shadow); font-size: 11px; line-height: 1; }
+.cell .who.token.you { background: var(--accent); color: var(--accent-ink); }
+.cell .who.token.foe { background: var(--danger); color: var(--accent-ink); }
+.cell .who.token.npc { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-line); }
 .cell .pic, .cell .tall { position: absolute; bottom: -1px; pointer-events: none; image-rendering: pixelated; } .cell .pic { left: -1px; } .cell .tall { left: 50%; transform: translateX(-50%); } .cell .pic ~ span:not(.star), .cell .tall ~ span:not(.star) { position: relative; }
 .cell .star { position: absolute; top: 0; left: 1px; font-size: 10px; font-weight: 800; line-height: 1.2; color: var(--ink); background: var(--surface); }
 .ability { max-width: 100%; }
@@ -72,9 +76,12 @@ button.card.ability-add .grow { min-width: 0; overflow: hidden; } button.card.ab
 .btn > .ico { margin: -2px 6px 0 -2px; }
 .btn.icon > .ico { margin: 0; }
 .thumb { box-sizing: border-box; width: 48px; height: 48px; border-radius: 8px; flex: none; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); }
-.float { position: relative; height: 0; }
-.undo-chip { position: absolute; z-index: 4; left: 12px; bottom: calc(8px + env(safe-area-inset-bottom)); min-height: 48px; padding: 4px; border: 0; background: transparent; }
-.undo-chip > span { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); font-weight: 700; color: var(--ink); }
+/* M1-1l: floating stage top-left pill; truncates cleanly at 360 px without colliding with .pills. */
+.stage-pill { position: absolute; z-index: 4; left: 10px; top: 10px; max-width: calc(100% - 216px); height: 44px; min-height: 44px; padding: 0 12px; display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: var(--shadow); font-weight: 700; }
+.app:has(.pill-split) .stage-pill { max-width: calc(100% - 262px); }
+.stage-pill > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.body.stage > .banner, .body.stage > .sub { position: relative; z-index: 4; margin: 0 10px; }
+.body.stage > .banner:first-child, .body.stage > .sub:first-child { margin-top: 62px; }
 .seg-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
 .seg { display: inline-flex; align-items: center; flex: none; height: 40px; box-sizing: border-box; border: 1px solid var(--seg-line); border-radius: 12px; background: var(--surface); }
 .seg-opt { min-height: 48px; margin: -5px 0; padding: 0; border: 0; background: transparent; color: var(--ink); font-weight: 700; }
@@ -124,34 +131,35 @@ button:active:not(:disabled) { filter: brightness(0.94); }
 .studio-back { min-height: 44px; min-width: 44px; white-space: nowrap; }
 .body.stage { overflow: hidden; touch-action: none; position: relative; padding: 0; }
 .body.stage > .grid { transform-origin: 0 0; will-change: transform; }
-.recentre-pill { position: absolute; z-index: 4; left: 12px; top: calc(var(--header-h) + 64px); min-width: 44px; min-height: 44px; padding: 0 14px; border-radius: 999px; white-space: nowrap; width: max-content; }
-.redo-chip { position: absolute; z-index: 4; left: 124px; bottom: calc(8px + env(safe-area-inset-bottom)); min-width: 44px; min-height: 48px; padding: 4px; border: 0; background: transparent; }
-.redo-chip > span { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); font-weight: 700; color: var(--ink); }
-.undo-chip:disabled > span { opacity: 0.45; }
+/* M1-1l: split Undo | Redo capsule inside .pills; each half stays a full 44 px touch target. */
+.pill-split { display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); overflow: hidden; }
+.pill-split .pill-btn { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+.pill-split .pill-btn + .pill-btn { border-left: 1px solid var(--line); }
 /* M1-1h live chrome: 6-slot Toy-Box bottom dock and calm top-right pills, 44 px targets, no overflow at 360-390 px. Recentre sits top-left under the pills, clear of the painting Done chip. */
 .toolbar.dock6 { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; padding: 8px 6px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(var(--toy-top), var(--toy-bottom)); border-top: 2px solid var(--toy-line); box-shadow: 0 -2px 0 var(--toy-lip); }
 .dock6 .tool { min-height: 56px; min-width: 44px; padding: 0 2px; color: var(--toy-line); border: 2px solid var(--toy-line); background: var(--toy-face); box-shadow: 0 3px 0 var(--toy-lip); font-size: 0.7rem; }
 .dock6 .tool > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dock6 .tool:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 var(--toy-lip); }
 .dock6 .tool[aria-pressed="true"] { color: var(--toy-line); background: var(--toy-on); border-color: var(--toy-gold); outline: 2px solid var(--toy-gold); }
-.pills { position: absolute; z-index: 4; right: 12px; top: calc(var(--header-h) + 8px); display: flex; gap: 6px; }
+.pills { position: absolute; z-index: 4; right: 10px; top: 10px; display: flex; gap: 6px; }
 .pill-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.pill-btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .pill-btn:disabled { opacity: 0.45; }
 .studio-body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
 .studio-body > .body { flex: 1; }
 /* M1-1h: a studioShell section fills its full-screen scrim. */
 .studio-scrim > .sheet.studio { height: 100dvh; }
 /* M1-1i side rail: right-edge tab and lens column under the pills, lens panel beside it; tucked away while painting. */
-.rail { position: absolute; z-index: 4; right: 0; top: calc(var(--header-h) + 64px); display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.rail { position: absolute; z-index: 4; right: 0; top: 64px; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
 .rail-tab, .rail-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
 .rail-tab { border-radius: 14px 0 0 14px; border-right: 0; }
 .rail-btn { border-radius: 999px; margin-right: 6px; }
 .rail-btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-.rail-panel { position: absolute; z-index: 4; right: 56px; top: calc(var(--header-h) + 112px); width: min(240px, calc(100% - 68px)); max-height: 50vh; overflow: auto; box-sizing: border-box; padding: 12px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 8px; }
+.rail-panel { position: absolute; z-index: 4; right: 56px; top: 64px; width: min(240px, calc(100% - 68px)); max-height: 50vh; overflow: auto; box-sizing: border-box; padding: 12px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 8px; }
 .rail-panel h2 { margin: 0; font-size: 1rem; }
 .rail-panel .pick { min-height: 44px; }
 /* M1-1i: the Maker stage previews the resolved lighting (stage, then project, then day) with a token tint. */
-.lit-layer { position: absolute; z-index: 3; left: 0; right: 0; top: var(--header-h); bottom: calc(80px + env(safe-area-inset-bottom)); pointer-events: none; }
+.lit-layer { position: absolute; z-index: 3; left: 0; right: 0; top: 0; bottom: calc(80px + env(safe-area-inset-bottom)); pointer-events: none; }
 .lit-layer.lit-morning { background: var(--accent-soft); opacity: 0.28; }
 .lit-layer.lit-evening { background: var(--warn-soft); opacity: 0.45; }
 .lit-layer.lit-night { background: var(--stage-bg); opacity: 0.5; }
@@ -165,7 +173,7 @@ button:active:not(:disabled) { filter: brightness(0.94); }
 .drawer-item[hidden], .drawer-empty[hidden] { display: none; }
 .drawer-empty { width: 100%; }
 /* M1-1j Map Overview: a panel over the stage, under the top-right pills. */
-.map-overview { position: absolute; z-index: 4; left: 12px; right: 12px; top: calc(var(--header-h) + 60px); max-height: calc(100dvh - var(--header-h) - 150px); overflow: auto; box-sizing: border-box; padding: 12px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: var(--sheet-shadow); display: flex; flex-direction: column; gap: 8px; }
+.map-overview { position: absolute; z-index: 4; left: 12px; right: 12px; top: 64px; max-height: calc(100dvh - 150px); overflow: auto; box-sizing: border-box; padding: 12px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: var(--sheet-shadow); display: flex; flex-direction: column; gap: 8px; }
 .mini-map { display: grid; gap: 1px; justify-content: center; align-self: center; max-width: 100%; overflow: auto; background: var(--line); border: 1px solid var(--line); }
 .mini-cell { min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 0; }
 .mini-cell.obj { box-shadow: inset 0 0 0 2px var(--accent); }

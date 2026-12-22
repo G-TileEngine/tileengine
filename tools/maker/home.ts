@@ -126,7 +126,7 @@ function placeRadial(root: HTMLElement): void {
     return;
   }
   const cell = root.querySelector('[data-act="s:cell:' + (ring.getAttribute("data-at") ?? NO_KEY) + '"]'), box = (cell ?? ring).getBoundingClientRect();
-  const dock = root.querySelector(".toolbar.dock6"), top = root.querySelector(".topbar"), dockTop = dock === null ? window.innerHeight - DOCK_H : dock.getBoundingClientRect().top;
+  const dock = root.querySelector(".toolbar.dock6"), top = root.querySelector(".pills, .stage-pill"), dockTop = dock === null ? window.innerHeight - DOCK_H : dock.getBoundingClientRect().top;
   const at = clampRing(box.left + box.width / 2, box.top + box.height / 2, RADIAL_REACH, window.innerWidth, window.innerHeight, { top: top === null ? EDGE_PAD : top.getBoundingClientRect().bottom + EDGE_PAD, right: EDGE_PAD, bottom: window.innerHeight - dockTop + EDGE_PAD, left: EDGE_PAD });
   ring.style.left = at.x + "px";
   ring.style.top = at.y + "px";
