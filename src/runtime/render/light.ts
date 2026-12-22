@@ -1,3 +1,4 @@
+import { capLights } from "./fx-light.ts";
 import { createSight, openCell, type Blockers } from "./visibility.ts";
 import type { Cam, Fit, Overlay, RenderScene, Sheet, Standing, TileLayer } from "./types.ts";
 
@@ -13,20 +14,21 @@ export function darkness(wash: number, dim: number): number {
   return Math.floor((1 - (1 - aWash) * (1 - Math.min(d, room))) * STEPS);
 }
 
-export function createLighting(): { plan(world: LightWorld, lights: readonly Light[], wash: number, dim: number, res: number, fx?: FxLit, allDark?: boolean): LightPlan; readonly stats: { plans: number; squares: number; masks: { computed: number } } } { // squares (s34b R-d): squares the light boxes visit, for the bound test
+export function createLighting(): { plan(world: LightWorld, lights: readonly Light[], wash: number, dim: number, res: number, fx?: FxLit, allDark?: boolean, lite?: boolean): LightPlan; readonly stats: { plans: number; squares: number; masks: { computed: number } } } { // squares (s34b R-d): squares the light boxes visit, for the bound test
   const sight = createSight(), stats = { plans: 0, squares: 0, masks: sight.stats };
-  let prev: { world: LightWorld; lights: readonly Light[]; wash: number; dim: number; res: number; fx?: FxLit; allDark: boolean; plan: LightPlan } | undefined;
+  let prev: { world: LightWorld; lights: readonly Light[]; wash: number; dim: number; res: number; fx?: FxLit; allDark: boolean; lite: boolean; plan: LightPlan } | undefined;
   const rgb = (hex: string | undefined): string => { const m = hex === undefined ? null : /^#([0-9a-f]{6})$/i.exec(hex); if (m === null || m[1] === undefined) return ""; const n = Number.parseInt(m[1], 16); return `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`; };
   return {
     stats,
-    plan(world, lights, wash, dim, res, fx, allDark) {
+    plan(world, lights, wash, dim, res, fx, allDark, lite) {
       const darken = allDark === true;
-      if (prev !== undefined && prev.world === world && prev.lights === lights && Object.is(prev.wash, wash) && Object.is(prev.dim, dim) && prev.res === res && prev.fx === fx && prev.allDark === darken) return prev.plan;
+      const isLite = lite === true;
+      if (prev !== undefined && prev.world === world && prev.lights === lights && Object.is(prev.wash, wash) && Object.is(prev.dim, dim) && prev.res === res && prev.fx === fx && prev.allDark === darken && prev.lite === isLite) return prev.plan;
       stats.plans += 1;
       const total = darkness(wash, dim), sw = Math.ceil(world.cols * world.tileW / res), sh = Math.ceil(world.rows * world.tileH / res);
       const level = new Uint8Array(sw * sh), dark = new Uint8Array(sw * sh), span = Math.min(world.tileW, world.tileH), blind = !Number.isFinite(wash) || !Number.isFinite(dim);
       dark.fill(Math.round((total * BANDS_OF_LIGHT) / BANDS_OF_LIGHT));
-      const all = fx === undefined ? lights : [...lights, ...fx.lights], names: string[] = [], tint = all.some((l) => rgb(l.colour) !== "") ? new Uint8Array(sw * sh) : undefined;
+      const all = capLights(lights, fx?.lights, isLite), names: string[] = [], tint = all.some((l) => rgb(l.colour) !== "") ? new Uint8Array(sw * sh) : undefined;
       const tone = (colour: string | undefined): number => { const key = rgb(colour); if (key === "") return 0; let i = names.indexOf(key); if (i < 0) { names.push(key); i = names.length - 1; } return i + 1; };
       for (const light of all) {
         if (blind || (dim > 0 && light.keepInDim !== true && (darken || light.fullyDark === true))) continue;
@@ -47,7 +49,7 @@ export function createLighting(): { plan(world: LightWorld, lights: readonly Lig
         }
       }
       const plan: LightPlan = tint === undefined ? { res, w: sw, h: sh, dark, level } : { res, w: sw, h: sh, dark, level, tint, colours: names };
-      prev = { world, lights, wash, dim, res, ...(fx === undefined ? {} : { fx }), allDark: darken, plan };
+      prev = { world, lights, wash, dim, res, ...(fx === undefined ? {} : { fx }), allDark: darken, lite: isLite, plan };
       return plan;
     },
   };
