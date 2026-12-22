@@ -141,3 +141,17 @@ button:active:not(:disabled) { filter: brightness(0.94); }
 .studio-body > .body { flex: 1; }
 /* M1-1h: a studioShell section fills its full-screen scrim. */
 .studio-scrim > .sheet.studio { height: 100dvh; }
+/* M1-1i side rail: right-edge tab and lens column under the pills, lens panel beside it; tucked away while painting. */
+.rail { position: absolute; z-index: 4; right: 0; top: calc(var(--header-h) + 64px); display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.rail-tab, .rail-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.rail-tab { border-radius: 14px 0 0 14px; border-right: 0; }
+.rail-btn { border-radius: 999px; margin-right: 6px; }
+.rail-btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.rail-panel { position: absolute; z-index: 4; right: 56px; top: calc(var(--header-h) + 112px); width: min(240px, calc(100% - 68px)); max-height: 50vh; overflow: auto; box-sizing: border-box; padding: 12px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 8px; }
+.rail-panel h2 { margin: 0; font-size: 1rem; }
+.rail-panel .pick { min-height: 44px; }
+/* M1-1i: the Maker stage previews the resolved lighting (stage, then project, then day) with a token tint. */
+.lit-layer { position: absolute; z-index: 3; left: 0; right: 0; top: var(--header-h); bottom: calc(80px + env(safe-area-inset-bottom)); pointer-events: none; }
+.lit-layer.lit-morning { background: var(--accent-soft); opacity: 0.28; }
+.lit-layer.lit-evening { background: var(--warn-soft); opacity: 0.45; }
+.lit-layer.lit-night { background: var(--stage-bg); opacity: 0.5; }

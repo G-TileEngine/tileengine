@@ -1,5 +1,5 @@
 const NO_ACT = "";
-const NO_COLS = 0, NO_KEY = "";
+const NO_COLS = 0, NO_KEY = "", ZOOM_STEP = 1.25;
 import { cameraCss, cameraFor, clampCamera, dropCamera, heldCamera, isDrag, panBy, setCamera, zoomAt, type Cam } from "./camera.ts";
 import { aimKind } from "../../src/editor/unit/panel.ts";
 import { checkName, duplicate, LIVE, prefix, projectId, renameTo, restorePlan, rowBlocked, rowFrom, sortRows, stampNew, storedRev, subline, TRASH, type DocText, type Row } from "../../src/editor/project/home.ts";
@@ -23,6 +23,7 @@ import { browserDriver } from "./fx-strip.ts";
 import { bindStage, dropUndo, rememberTalk, stageClick, stageCommit, stageLine, stageRows, stageScreen, stageSess, stageTapCell } from "./stage.ts";
 import type { SpriteBox } from "./hit-test.ts";
 import { forgetMount, mountHtml, noteHtml, studioBack, studioOpen } from "./studio.ts";
+import { applyTheme, railShut, readTheme, setTheme, settingsPage } from "./rail.ts";
 import { dropStage, keptStage, patchStage, type Node as PatchNode } from "./grid-patch.ts";
 import { commitWrites, makerStore, movePrefix, readTree, templatePicture, withPictures, type MakerStore } from "./store.ts";
 import { loadPictures } from "./map-pictures.ts";
@@ -127,6 +128,7 @@ function menuSheet(stageId: string): string {
   if (shown === "units") return sectionSheet(shown, unitTail(state.files, state.readOnly));
   if (shown === "effects") return sectionSheet(shown, effectsSection(state.files, state.readOnly));
   if (shown === "levels") return sectionSheet(shown, levelsSection(state.files, state.readOnly));
+  if (shown === "settings") return settingsPage(parseProject(state.files).ok ? (parseProject(state.files) as { files: Record<string, unknown> }).files : {});
   return "";
 }
 function landOn(id: string, files: DocText, stage: string | null): boolean {
@@ -146,6 +148,7 @@ function landOn(id: string, files: DocText, stage: string | null): boolean {
 }
 async function leaveGame(): Promise<void> {
   rulesShut();
+  railShut();
   hideArt();
   menuSet("none");
   forgetBuild();
@@ -170,7 +173,12 @@ async function menuAct(which: string): Promise<void> {
     return;
   }
   if (which === "games") return leaveGame();
-  if (state.stageId !== null && (which === "switch" || which === "units" || which === "effects")) {
+  if (which.startsWith("theme:")) {
+    setTheme(which.slice(6));
+    paint();
+    return;
+  }
+  if (state.stageId !== null && (which === "switch" || which === "units" || which === "effects" || which === "settings")) {
     studioOpen(state.stageId, stageSess());
   }
   menuSet(which);
@@ -445,6 +453,7 @@ const bytesOf = async (path: string): Promise<Uint8Array> => {
   return new Uint8Array(await got.arrayBuffer());
 };
 async function boot(): Promise<void> {
+  applyTheme(readTheme());
   paint();
   try { if (navigator.storage?.getDirectory === undefined) throw new Error(OPFS); store = makerStore(await navigator.storage.getDirectory()); } catch { state.screen = "fatal"; state.banner = OPFS; paint(); return; }
   try {
@@ -571,6 +580,14 @@ document.addEventListener("click", (ev) => {
   if (act === "s:recentre") {
     dropCamera();
     paint();
+    return;
+  }
+  if (act === "s:cam:in" || act === "s:cam:out") {
+    const got = stageView();
+    if (got !== null) {
+      const cam = cameraFor((state.current ?? NO_KEY) + "/" + (state.stageId ?? NO_KEY), got.view), step = act === "s:cam:in" ? ZOOM_STEP : 1 / ZOOM_STEP;
+      showCam(got.grid, zoomAt(cam, step, got.view.w / 2, got.view.h / 2, got.view));
+    }
     return;
   }
   if (act === null && !board.dirty && ev.target instanceof Element && ev.target.matches(".body.stage")) {

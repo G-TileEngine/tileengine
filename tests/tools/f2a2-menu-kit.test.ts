@@ -28,12 +28,12 @@ test("F2a2 icons: UX's six drawings, byte for byte, in the icon set (UX ruling 0
   }
 });
 
-test("F2a2 game menu: h2 is the game's name, 8 flat rows in UX's order, no eyebrow, a grabber and a 48px close", () => {
+test("F2a2 game menu: h2 is the game's name, 9 flat rows in UX's order plus Project Settings, no eyebrow, a grabber and a 48px close", () => {
   const html = gameMenu(HOST);
   assert.match(html, /^<div class="scrim" data-sheet="game-menu"><div class="sheet" role="dialog"><div class="grabber"><\/div><div class="sheet-head"><h2>Quest<\/h2><button type="button" class="btn icon" data-act="m:close" aria-label="Close">/);
-  assert.deepEqual(acts(html), ["m:close", "m:switch", "m:units", "m:effects", "m:levels", "b:row", "build", "save", "m:games"]);
-  assert.deepEqual([...html.matchAll(/<span class="grow">([^<]*)<\/span>/g)].map((hit) => hit[1]), ["Stages &amp; maps", "Units", "Effects", "Levels &amp; XP", "Save", "My games"]);
-  assert.equal(html.split(DRAW.chevron ?? "").length - 1, 6);
+  assert.deepEqual(acts(html), ["m:close", "m:switch", "m:units", "m:effects", "m:levels", "m:settings", "b:row", "build", "save", "m:games"]);
+  assert.deepEqual([...html.matchAll(/<span class="grow">([^<]*)<\/span>/g)].map((hit) => hit[1]), ["Stages &amp; maps", "Units", "Effects", "Levels &amp; XP", "Project Settings", "Save", "My games"]);
+  assert.equal(html.split(DRAW.chevron ?? "").length - 1, 7);
   assert.ok(html.includes(`${DRAW.games}</svg><span class="grow">My games</span>`));
   assert.equal(html.includes("eyebrow"), false);
   assert.equal(html.includes("btn primary"), false);

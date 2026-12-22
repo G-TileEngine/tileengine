@@ -25,6 +25,8 @@ import { recipeArtPicture, recipeObjectPicture } from "./recipe-pictures.ts";
 import { seg } from "./widgets.ts";
 import { aimOf, ghostLine, moreSheet, objectsSheet, paintSheet, placedSheet, toolOf, type Chip, type LinkKind, type Tool } from "./tool-bar.ts";
 import { dockBar, pillBar } from "./chrome.ts";
+import { litPick, railHtml, railTap, withProjectLit, withStageLit } from "./rail.ts";
+import { lightingOf } from "../../src/project/load/index.ts";
 import { ONE_CELL } from "../../src/core/grid/index.ts";
 import { addObject, addRecipeObject, moveObject, nudgeObject, objectFits, placedAt, placedRows, removeObject, setBlocks, setFacing, type Placed } from "../../src/editor/stage/objects.ts";
 import { RECIPE_CHIP_PREFIX, recipeDocsOf, recipeRefOfChip } from "../../src/editor/stage/recipe-art.ts";
@@ -415,7 +417,12 @@ export function stageScreen(stageId: string, host: Host): string {
   const redoBtn = redoOk ? `<button type="button" class="redo-chip" data-act="s:redo"><span>Redo</span></button>` : "";
   const undo = hide || undoBtn + redoBtn === "" ? "" : `<div class="float">` + undoBtn + redoBtn + `</div>`;
   const pills = pillBar({ readOnly: host.readOnly, canUndo: canUndo(sess.stack) });
-  return `${bar}<div class="body stage">${banner}${info}${note}${cellsHtml(got.map, got.slice, got.stage, placed, liveSel(got, placed), got.parsed, placedRows(got.map, tileOf(got)), ghostCells(got, placed))}</div><button type="button" class="recentre-pill" data-act="s:recentre" aria-label="Recentre">Recentre</button>${pills}${undo}${dock}${toolHtml(got, host, names.some((row) => row.id !== stageId))}${dockBar({ open: rulesOpen() ? "rules" : sess.tool, readOnly: host.readOnly, walls: sess.walls && sess.tool === "paint", moving: sess.movePick || sess.moving !== null || sess.objMoving !== null })}${over}`;
+  const swatches = sheetRows(got.slice, false).map((row) => {
+    const pic = chipPicture(got.parsed, got.map, row.id);
+    return `<button type="button" class="pick" data-act="s:rail:paint:${esc(row.id)}"${host.readOnly ? " disabled" : ""}>${pic === "" ? `<span class="sw t-${tone(row.id)}"></span>` : pic}${esc(row.label)}</button>`;
+  }).join("");
+  const rail = railHtml({ files: got.parsed, stage: got.stage, readOnly: host.readOnly, painting: sess.painting !== null || sess.tool === "paint", swatches });
+  return `${bar}<div class="body stage">${banner}${info}${note}${cellsHtml(got.map, got.slice, got.stage, placed, liveSel(got, placed), got.parsed, placedRows(got.map, tileOf(got)), ghostCells(got, placed))}</div><button type="button" class="recentre-pill" data-act="s:recentre" aria-label="Recentre">Recentre</button><div class="lit-layer lit-${lightingOf(got.parsed["project.json"], got.stage)}" aria-hidden="true"></div>${rail}${pills}${undo}${dock}${toolHtml(got, host, names.some((row) => row.id !== stageId))}${dockBar({ open: rulesOpen() ? "rules" : sess.tool, readOnly: host.readOnly, walls: sess.walls && sess.tool === "paint", moving: sess.movePick || sess.moving !== null || sess.objMoving !== null })}${over}`;
 }
 /** The docs as they are now, in the old snapshot shapes, so Undo can keep them for Redo. */
 function currentDocs(files: DocText): { readonly map: Obj | null; readonly stage: Obj | null } {
@@ -538,9 +545,31 @@ export async function stageClick(act: string, stageId: string, host: Host, io: I
     return dockPick(act === "s:dock:walls", stageId, host, io);
   }
   if (act.startsWith("s:more:")) return moreRow(act.slice(7), stageId, host);
+  if (railTap(act)) {
+    return act === "s:rail:rules" ? { ...kept(host), then: ["r:open"] } : kept(host);
+  }
+  if (act.startsWith("s:rail:paint:")) {
+    if (host.readOnly) {
+      return kept(host);
+    }
+    await pickTool("paint", stageId, host, io);
+    sess.tool = "paint";
+    return stageClick("s:paint:" + act.slice(13), stageId, host, io);
+  }
   if (host.readOnly) return kept(host);
   const got = bundle(host.files, stageId); if ("error" in got) return { ...host, banner: got.error, leave: false, test: false };
   const placed = marks(got.parsed, got.stage);
+  const lit = litPick(act);
+  if (lit !== null) {
+    if (lit.level === "stage") {
+      return commitStage(io, host, withStageLit(got.stage, lit.value), got.stage);
+    }
+    const root = got.parsed["project.json"];
+    if (lit.value === null || !isObj(root)) {
+      return kept(host);
+    }
+    return saveDocs(io, host, { "project.json": withProjectLit(root, lit.value) });
+  }
   if (act === "s:fresh") { sess.confirm = true; sess.sheet = null; sess.view = false; return kept(host); }
   if (act === "s:undo" || act === "s:redo") {
     const now = currentDocs(host.files);

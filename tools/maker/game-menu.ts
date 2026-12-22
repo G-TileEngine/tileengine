@@ -2,8 +2,8 @@ import { icon, type IconName } from "./icons.ts";
 import { studioShell } from "./studio.ts";
 const amp = String.fromCharCode(38);
 const esc = (text: string): string => text.replace(/[&<>"']/g, (ch) => ch === amp ? amp + "amp;" : ch === "<" ? amp + "lt;" : ch === ">" ? amp + "gt;" : ch === '"' ? amp + "quot;" : amp + "#39;");
-export type MenuView = "none" | "menu" | "switch" | "units" | "effects" | "levels";
-const VIEWS: readonly MenuView[] = ["none", "menu", "switch", "units", "effects", "levels"];
+export type MenuView = "none" | "menu" | "switch" | "units" | "effects" | "levels" | "settings";
+const VIEWS: readonly MenuView[] = ["none", "menu", "switch", "units", "effects", "levels", "settings"];
 let view: MenuView = "none";
 export function menuView(): MenuView {
   return view;
@@ -28,7 +28,7 @@ export function gameMenu(host: MenuHost): string {
   const reason = "Made with a newer TileEngine. Open only.";
   const save = host.readOnly ? `<button type="button" class="list-row" disabled title="${esc(reason)}">${icon("save")}<span class="grow">Save</span>${icon("chevron")}</button>` : row("save", "save", "Save", host.dirty ? "Unsaved" : "Saved");
   const cont = host.resume ? `<button type="button" class="btn ghost" data-act="continue">Continue</button>` : "";
-  const rows = [row("m:switch", "stages", "Stages & maps", count(host.stages, "stage", "stages")), row("m:units", "units", "Units", String(host.units)), row("m:effects", "effects", "Effects", String(host.effects)), row("m:levels", "levels", "Levels & XP", ""), host.budgets, host.build, save, row("m:games", "games", "My games", "")];
+  const rows = [row("m:switch", "stages", "Stages & maps", count(host.stages, "stage", "stages")), row("m:units", "units", "Units", String(host.units)), row("m:effects", "effects", "Effects", String(host.effects)), row("m:levels", "levels", "Levels & XP", ""), row("m:settings", "grid", "Project Settings", ""), host.budgets, host.build, save, row("m:games", "games", "My games", "")];
   return modal("game-menu", `${head(host.name)}${rows.join("")}${cont}`);
 }
 export function stageSwitcher(rows: readonly { readonly id: string; readonly name: string }[], current: string, readOnly: boolean, tail: string): string {
