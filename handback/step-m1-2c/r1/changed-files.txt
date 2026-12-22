@@ -1,0 +1,8 @@
+M	src/runtime/render/fx-light.ts
+M	src/runtime/render/fx-live.ts
+M	src/runtime/render/index.ts
+M	src/runtime/render/light.ts
+M	tests/FLOOR
+A	tests/runtime/render/night-pools.test.ts
+M	tools/play-stage/looks.ts
+M	tools/play-stage/page.ts
