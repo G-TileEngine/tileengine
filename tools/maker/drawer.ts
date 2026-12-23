@@ -7,9 +7,9 @@ const esc = (t: string): string => [...t].map((ch) => ENT[ch] ?? ch).join("");
 export type DrawerEntry = { readonly id: string; readonly label: string; readonly tags: readonly string[]; readonly html: string };
 /** The pack chips, in registry order. Part 2 and Part 3 add chips to DRAWER_CHIPS in registry.ts, and the drawer shows them. */
 export const drawerChips = (): readonly string[] => DRAWER_CHIPS;
-const CHIP_ALL = "All", NO_STATE = { query: "", chip: CHIP_ALL }, SCROLL_KEYS_MAX = 16, NO_SCROLL = { top: 0, left: 0 };
+const NO_PIC = "", CHIP_ALL = "All", NO_STATE = { query: "", chip: CHIP_ALL }, SCROLL_KEYS_MAX = 16, NO_SCROLL = { top: 0, left: 0 };
 type DrawerState = { query: string; chip: string };
-const states = new Map<string, DrawerState>(), scrolls = new Map<string, { top: number; left: number }>();
+const states = new Map<string, DrawerState>(), scrolls = new Map<string, { top: number; left: number }>(), mins = new Set<string>();
 const stateOf = (key: string): DrawerState => states.get(key) ?? NO_STATE;
 /** The search text and the picked chip of one drawer, kept while it is closed. */
 export const drawerState = (key: string): DrawerState => ({ ...stateOf(key) });
@@ -36,18 +36,46 @@ export function drawerScroll(key: string, top: number, left: number): void {
   }
   scrolls.set(key, { top, left });
 }
+/** M1-1n collapsed active-tray state per drawer key. Bounded like the scroll map: the oldest key goes when the set is full (Law 13). */
+export function drawerSetMin(key: string, on: boolean): void {
+  mins.delete(key);
+  if (!on) {
+    return;
+  }
+  if (mins.size >= SCROLL_KEYS_MAX) {
+    const oldest = mins.keys().next().value;
+    if (oldest !== undefined) {
+      mins.delete(oldest);
+    }
+  }
+  mins.add(key);
+}
+export const drawerIsMin = (key: string): boolean => mins.has(key);
+/** Minimize (s:drawer:min:<key>) or expand (s:drawer:max:<key>) one drawer. Returns true when the action was a tray toggle. */
+export function drawerFold(act: string): boolean {
+  const min = act.startsWith("s:drawer:min:"), key = min ? act.slice(13) : act.startsWith("s:drawer:max:") ? act.slice(13) : "";
+  if (key === "") {
+    return false;
+  }
+  drawerSetMin(key, min);
+  return true;
+}
 export const drawerScrollOf = (key: string): { readonly top: number; readonly left: number } => scrolls.get(key) ?? NO_SCROLL;
 const pressed = (on: boolean): string => `aria-pressed="${on ? "true" : "false"}"`;
 /** True when the entry passes the drawer's search text and chip (the shared registry filter). */
 export const drawerShows = (entry: DrawerEntry, query: string, chip: string): boolean => drawerList([{ id: entry.id, items: [entry] }], query, chip).length > 0;
 export const DRAWER_EMPTY = "Nothing matches";
 /** One drawer: head with Close, search box, chip row, scrolling items, then any extra lines (status, link chips). */
-export function drawerHtml(key: string, title: string, closeAct: string, lead: string, entries: readonly DrawerEntry[], tail: string): string {
+export function drawerHtml(key: string, title: string, closeAct: string, lead: string, entries: readonly DrawerEntry[], tail: string, active: { readonly label: string; readonly pic: string } | null = null): string {
   const now = stateOf(key), close = `<button type="button" class="btn icon" data-act="${esc(closeAct)}" aria-label="Close">${icon("close")}</button>`;
+  if (drawerIsMin(key)) {
+    const pill = active === null ? { label: title, pic: NO_PIC } : active;
+    return `<div class="tool-sheet drawer tray-min" role="dialog" data-sheet="${esc(key)}" data-drawer="${esc(key)}"><button type="button" class="tray-pill" data-act="s:drawer:max:${esc(key)}" aria-label="Expand palette">${pill.pic}<span>${esc(pill.label)}</span></button><button type="button" class="btn icon" data-act="s:drawer:max:${esc(key)}" aria-label="Expand palette">${icon("down")}</button>${close}</div>`;
+  }
   const chips = drawerChips().map((chip) => `<button type="button" class="drawer-chip" data-act="s:drawer:chip:${esc(key)}:${esc(chip)}" ${pressed(chip === now.chip)}>${esc(chip)}</button>`).join("");
   const items = entries.map((entry) => `<span class="drawer-item" data-drawer-item="${esc(entry.label)}" data-tags="${esc(entry.tags.join("|"))}"${drawerShows(entry, now.query, now.chip) ? "" : " hidden"}>${entry.html}</span>`).join("");
   const none = entries.some((entry) => drawerShows(entry, now.query, now.chip)) ? " hidden" : "";
-  return `<div class="tool-sheet drawer" role="dialog" data-sheet="${esc(key)}" data-drawer="${esc(key)}"><div class="sheet-head"><h2>${esc(title)}</h2>${close}</div><input type="search" class="drawer-find" data-drawer-find="${esc(key)}" value="${esc(now.query)}" placeholder="Search ${esc(title)}" aria-label="Search ${esc(title)}" autocomplete="off">${lead}<div class="drawer-chips" data-drawer-chips="${esc(key)}" role="group" aria-label="Packs">${chips}</div><div class="drawer-list chips" data-drawer-list="${esc(key)}">${items}<p class="sub drawer-empty"${none}>${DRAWER_EMPTY}</p></div>${tail}</div>`;
+  return `<div class="tool-sheet drawer" role="dialog" data-sheet="${esc(key)}" data-drawer="${esc(key)}"><div class="sheet-head"><h2>${esc(title)}</h2><span class="tray-acts"><button type="button" class="btn icon" data-act="s:drawer:min:${esc(key)}" aria-label="Minimize">${icon("down")}</button>${close}</span></div><input type="search" class="drawer-find" data-drawer-find="${esc(key)}" value="${esc(now.query)}" placeholder="Search ${esc(title)}" aria-label="Search ${esc(title)}" autocomplete="off">${lead}<div class="drawer-chips" data-drawer-chips="${esc(key)}" role="group" aria-label="Packs">${chips}</div><div class="drawer-list chips" data-drawer-list="${esc(key)}">${items}<p class="sub drawer-empty"${none}>${DRAWER_EMPTY}</p></div>${tail}</div>`;
 }
 export type MiniCell = { readonly tone: string; readonly unit: boolean; readonly object: boolean };
 let overview = false;

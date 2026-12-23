@@ -23,9 +23,9 @@ import { icon } from "./icons.ts";
 import { artPicture, cellPictures, chipPicture, objectPicture } from "./map-pictures.ts";
 import { recipeArtPicture, recipeObjectPicture } from "./recipe-pictures.ts";
 import { seg } from "./widgets.ts";
-import { aimOf, ghostLine, moreSheet, objectsSheet, paintSheet, placedSheet, toolOf, type Chip, type LinkKind, type Tool } from "./tool-bar.ts";
+import { aimOf, eraseStrip, eventsSheet, ghostLine, moreSheet, objectsSheet, paintSheet, placedSheet, toolOf, type Chip, type LinkKind, type Tool } from "./tool-bar.ts";
 import { dockBar, pillBar } from "./chrome.ts";
-import { drawerChip, mapOpen, mapOverview, mapShut, mapToggle, type MiniCell } from "./drawer.ts";
+import { drawerChip, drawerFold, drawerSetMin, mapOpen, mapOverview, mapShut, mapToggle, type MiniCell } from "./drawer.ts";
 import { litPick, railHtml, railTap, withProjectLit, withStageLit } from "./rail.ts";
 import { lightingOf } from "../../src/project/load/index.ts";
 import { ONE_CELL } from "../../src/core/grid/index.ts";
@@ -191,7 +191,7 @@ export function friendlyName(raw: string): string {
   return text.replace(SIZE_RE, "").split(/[-_]+/).filter((part) => part !== "").map((part) => part.slice(0, 1).toUpperCase() + part.slice(1)).join(" ");
 }
 /** Law 12: with no art picked there is no name, and footprintFor gives the 1 x 1 user-art default. */
-const NO_NAME = "";
+const NO_NAME = "", STAGE_FALLBACK = "Stage";
 function tileOf(got: Got): TileSize {
   const root = got.parsed["project.json"], project = isObj(root) && isObj(root["project"]) ? root["project"] : {};
   return nudgeTile(got.map, project["settings"]);
@@ -236,6 +236,15 @@ function objectTitle(got: Got, row: Placed, art: readonly Chip[] = objectArt(got
   const meta = row.assetId === null ? undefined : assetsOf(got)[row.assetId], named = isObj(meta) && typeof meta["name"] === "string" ? meta["name"] : undefined;
   const fallback = row.recipe !== null ? row.recipe.ref : named ?? row.assetId ?? NO_NAME;
   return friendlyName(art.find((chip) => chip.id === cid)?.label ?? fallback);
+}
+/** M1-1n Events tail: the tapped link's name, Autosave here and Remove link. */
+function eventTail(got: Got, names: readonly { readonly id: string; readonly name: string }[]): string {
+  const at = sess.sheet, linked = at === null ? null : linkOn(got.stage, at.c, at.r);
+  if (at === null || linked === null) {
+    return sess.note === null ? "" : `<p class="sub">${esc(sess.note)}</p>`;
+  }
+  const type = linked["type"], label = type === "stairs" || type === "door" || type === "gate" ? LINK_LABEL[type] : "Link", to = typeof linked["to"] === "string" ? names.find((row) => row.id === linked["to"])?.name ?? STAGE_FALLBACK : "";
+  return `<p class="sub">${esc(label)} to ${esc(to)} · Tile ${at.c},${at.r}</p><div class="tray-acts">${seg("Autosave here", linked["autosave"] === true, "s:autosave")}<button type="button" class="btn danger" data-act="s:unlink">Remove link</button></div>`;
 }
 function objectsHtml(got: Got, others: boolean): string {
   const row = sess.obj === null ? null : openRow(got), art = objectArt(got);
@@ -309,6 +318,8 @@ function toolHtml(got: Got, host: Host, others: boolean): string {
     return paintSheet(chips, sess.painting, sess.label);
   }
   if (sess.tool === "objects") return objectsHtml(got, others);
+  if (sess.tool === "erase") return eraseStrip();
+  if (sess.tool === "events") return eventsSheet(sess.aim, others, eventTail(got, stageRows(host.files)));
   if (sess.tool !== "more") return "";
   return moreSheet();
 }
@@ -373,8 +384,8 @@ function cellsHtml(map: Obj, slice: Obj, stage: Obj, placed: readonly Mark[], se
     const tokenCls = mark === null || unitPics.includes('class="tall"') ? "" : mark.pill === "Enemy" ? " token foe" : mark.pill === "You" ? " token you" : " token npc";
     const who = mark === null ? "" : `<span class="who${tokenCls}">${esc(mark.letter)}</span><span class="pill">${esc(mark.pill)}</span>`;
     const pics = unitPics + art, bare = pics !== "" && glyph === "" ? " pic-on" : "";
-    const marked = `${coversBy.has(`${c},${r}`) ? " data-obj" : ""}${ghost.cells.has(`${c},${r}`) ? ` data-ghost="${ghost.cls}"` : ""}`;
-    html += `<button type="button" class="cell t-${tone(id)}${on}${bare}" data-act="s:cell:${c},${r}" data-tile="${esc(id)}" aria-label="${esc(label)}${mark === null ? "" : `, ${mark.name}, ${mark.pill}`}${word === "" ? "" : `, ${word}`}"${marked}>${pics}<span>${esc(text)}</span>${who}${star}</button>`;
+    const marked = `${coversBy.has(`${c},${r}`) ? " data-obj" : ""}${ghost.cells.has(`${c},${r}`) ? ` data-ghost="${ghost.cls}"` : ""}`, lit = sess.tool === "events" && word !== "" ? " ev" : "";
+    html += `<button type="button" class="cell t-${tone(id)}${on}${bare}${lit}" data-act="s:cell:${c},${r}" data-tile="${esc(id)}" aria-label="${esc(label)}${mark === null ? "" : `, ${mark.name}, ${mark.pill}`}${word === "" ? "" : `, ${word}`}"${marked}>${pics}<span>${esc(text)}</span>${who}${star}</button>`;
   }
   return `${html}</div>`;
 }
@@ -417,13 +428,12 @@ export function stageScreen(stageId: string, host: Host): string {
   const dot = host.dirty || sess.draft !== null ? `<span class="dot" aria-label="Unsaved"></span>` : "";
   const bar = `<button type="button" class="stage-pill" data-act="m:switch"><span>${esc(name)}</span>${dot}${icon("down")}</button>`;
   const cell = sess.sheet, mark = cell === null ? null : placed.find((item) => same(item, cell)) ?? null;
-  const names = stageRows(host.files), linked = mark === null && cell !== null ? linkOn(got.stage, cell.c, cell.r) : null, linkType = linked !== null && (linked["type"] === "stairs" || linked["type"] === "door" || linked["type"] === "gate") ? linked["type"] : null;
-  const stood = linkType !== null ? `${seg("Autosave here", linked?.["autosave"] === true, "s:autosave")}<button type="button" class="btn danger" data-act="s:unlink">Remove link</button>` : mark === null ? "" : `${unitButtons(mark.pill === "NPC", mark.id !== "" && stageFor(got.parsed, mark.id) !== null)}`;
+  const names = stageRows(host.files);
+  const stood = mark === null ? "" : `${unitButtons(mark.pill === "NPC", mark.id !== "" && stageFor(got.parsed, mark.id) !== null)}`;
   const place = cell !== null && linkable(got, placed, cell) ? placeButtons(placeRows(got.stage)) : "";
-  const linkBtns = place !== "" && names.some((row) => row.id !== stageId) ? `<p class="sub">Link</p>${(["stairs", "door", "gate"] as const).map((type) => `<button type="button" class="btn ghost" data-act="s:link:${type}">${LINK_LABEL[type]}</button>`).join("")}` : "";
-  const title = linkType !== null ? `${esc(LINK_LABEL[linkType])} to ${esc(typeof linked?.["to"] === "string" ? names.find((row) => row.id === linked["to"])?.name ?? "Stage" : "")}` : mark === null ? "Add here" : `${esc(mark.name)} · ${esc(teamOf(mark.pill))}`;
+  const title = mark === null ? "Add here" : `${esc(mark.name)} · ${esc(teamOf(mark.pill))}`;
   const where = mark === null && cell !== null ? `<p class="sub">Tile ${cell.c},${cell.r}</p>` : "";
-  const sheet = host.readOnly || cell === null || sess.tool !== null ? "" : `<div class="scrim"><div class="sheet" role="dialog"><h2>${title}</h2>${where}${stood}${place}${linkBtns}<button type="button" class="btn ghost" data-act="s:close">Close</button></div></div>`;
+  const sheet = host.readOnly || cell === null || sess.tool !== null ? "" : `<div class="scrim"><div class="sheet" role="dialog"><h2>${title}</h2>${where}${stood}${place}<button type="button" class="btn ghost" data-act="s:close">Close</button></div></div>`;
   const view = sess.view ? `<div class="scrim"><div class="sheet" role="dialog"><h2>View</h2>${seg("Grid lines", sess.gridOn, "s:grid")}${seg("Simple blocks", sess.simple, "s:simple")}<button type="button" class="btn ghost" data-act="s:close">Close</button></div></div>` : "";
   const confirm = !host.readOnly && sess.confirm ? `<div class="scrim"><div class="sheet" role="dialog"><h2>Start new</h2><p>Every tile goes back to Floor, and every NPC and enemy is removed. Your team's start tiles stay. You can Undo this.</p><button type="button" class="btn danger" data-act="s:fresh-go">Start new</button><button type="button" class="btn ghost" data-act="s:close">Cancel</button></div></div>` : "";
   const noted = sess.note === null ? "" : `<p class="sub">${esc(sess.note)}</p>`;
@@ -438,7 +448,7 @@ export function stageScreen(stageId: string, host: Host): string {
   const goes = sess.link === null ? "" : goesSheet(LINK_LABEL[sess.link], names.filter((row) => row.id !== stageId));
   const over = `${sheet}${goes}${pick}${ask}${view}${confirm}${rulesSheet(host.files, stageId, host.readOnly)}`;
   const pills = pillBar({ readOnly: host.readOnly, canUndo: canUndo(sess.stack), canRedo: canRedo(sess) });
-  const rail = railHtml({ files: got.parsed, stage: got.stage, readOnly: host.readOnly, painting: sess.painting !== null || sess.tool === "paint", gridOn: sess.gridOn, simple: sess.simple });
+  const rail = railHtml({ files: got.parsed, stage: got.stage, readOnly: host.readOnly, painting: sess.painting !== null || sess.tool === "paint" || sess.tool === "erase" || sess.tool === "events", gridOn: sess.gridOn, simple: sess.simple });
   const mapCols = typeof got.map["cols"] === "number" ? got.map["cols"] : 0, mapRows = typeof got.map["rows"] === "number" ? got.map["rows"] : 0, objs = mapOpen() ? placedRows(got.map, tileOf(got)) : [];
   const mini: MiniCell[] = [];
   for (let r = 0; mapOpen() && r < mapRows; r += 1) {
@@ -491,8 +501,9 @@ function dropObject(): void {
 }
 async function pickTool(next: Tool | null, stageId: string, host: Host, io: Io): Promise<StageOut> {
   if (next === null) return kept(host);
-  if (host.readOnly && (next === "paint" || next === "objects")) return kept(host);
+  if (host.readOnly && next !== "more") return kept(host);
   sess.tool = next === sess.tool || next === "rules" ? null : next;
+  for (const key of TRAY_KEYS) drawerSetMin(key, false);
   sess.walls = false;
   sess.movePick = false;
   sess.aim = null;
@@ -511,6 +522,58 @@ function moreRow(name: string, stageId: string, host: Host): StageOut {
   const then = rows[name];
   return then === undefined ? kept(host) : { ...kept(host), then };
 }
+/** M1-1n: the first canvas tap while a picker drawer is expanded tucks it into the collapsed strip. */
+function tuck(key: string): void {
+  drawerSetMin(key, true);
+}
+/** M1-1n Erase tap: terrain back to Floor, the prop covering the cell and any stage link on it go; units stay. One combined { map, stage } Undo. */
+async function eraseTap(got: Got, cell: Cell, host: Host, io: Io): Promise<StageOut> {
+  const hit = placedAt(placedRows(got.map, tileOf(got)), cell), linked = linkOn(got.stage, cell.c, cell.r) !== null, ground = tileId(got.map, cell.c, cell.r) !== FLOOR;
+  sess.note = null;
+  if (hit === null && !linked && !ground) {
+    return kept(host);
+  }
+  if (sess.path === null || sess.stagePath === null) {
+    return { ...host, banner: "Can't open this map", leave: false, test: false };
+  }
+  const bare = hit === null ? got.map : removeObject(got.map, hit.index), stroke = ground ? painted(host, bare, [cell], FLOOR, got.parsed["project.json"]) : { files: host.files, map: bare };
+  const prev = sess.stack, prevRedo = sess.redo;
+  recordEdit(sess, { map: structuredClone(got.map) as Obj, stage: structuredClone(got.stage) as Obj }, "erase");
+  const parts: Record<string, Obj> = { [sess.path]: stroke.map };
+  if (linked) {
+    parts[sess.stagePath] = removeLink(got.stage, cell.c, cell.r);
+  }
+  const out = await saveDocs(io, { ...host, files: stroke.files }, parts);
+  if (out.banner !== null) {
+    sess.stack = prev;
+    sess.redo = prevRedo;
+  }
+  return out;
+}
+/** M1-1n Events tap: an existing link opens its Autosave here / Remove link tail; with a link type picked, a free tile opens Goes-to. */
+function eventTap(got: Got, placed: readonly Mark[], cell: Cell, host: Host): StageOut {
+  sess.sel = pickSel(got, placed, cell);
+  if (linkOn(got.stage, cell.c, cell.r) !== null) {
+    drawerSetMin("events", false);
+    sess.sheet = cell;
+    sess.note = null;
+    return kept(host);
+  }
+  tuck("events");
+  sess.sheet = null;
+  if (sess.aim === null) {
+    return kept(host);
+  }
+  if (!linkable(got, placed, cell)) {
+    sess.note = "Can't link here";
+    return kept(host);
+  }
+  sess.note = null;
+  sess.sheet = cell;
+  sess.link = sess.aim;
+  sess.aim = null;
+  return kept(host);
+}
 function aimTool(got: Got, placed: readonly Mark[], cell: Cell, host: Host): StageOut {
   if (sess.tool !== "objects" || sess.aim === null) return kept(host);
   sess.sel = pickSel(got, placed, cell);
@@ -524,7 +587,7 @@ function aimTool(got: Got, placed: readonly Mark[], cell: Cell, host: Host): Sta
   sess.aim = null;
   return kept(host);
 }
-const WALL = "wall-block", MOVE_NOTE = "Tap a unit or object to move";
+const TRAY_KEYS: readonly string[] = ["paint", "objects", "events"], FLOOR = "floor", WALL = "wall-block", MOVE_NOTE = "Tap a unit or object to move";
 function assetsOf(got: Got): Obj {
   const root = got.parsed["project.json"], project = isObj(root) && isObj(root["project"]) ? root["project"] : {};
   return isObj(project["assets"]) ? project["assets"] : {};
@@ -673,6 +736,7 @@ export async function stageClick(act: string, stageId: string, host: Host, io: I
     return kept(host);
   }
   if (drawerChip(act)) return kept(host);
+  if (drawerFold(act)) return kept(host);
   if (act === "s:view") { sess.view = true; sess.sheet = null; sess.confirm = false; return kept(host); }
   if (act === "s:grid") { sess.gridOn = !sess.gridOn; return kept(host); }
   if (act === "s:simple") {
@@ -780,10 +844,18 @@ export async function stageClick(act: string, stageId: string, host: Host, io: I
         recordEdit(sess, structuredClone(map) as Obj, "paint");
       }
       const stroke = painted(host, map, [cell], sess.painting, got.parsed["project.json"]);
+      tuck("paint");
       sess.draft = stroke.map; sess.note = null; sess.sel = pickSel(got, placed, cell); sess.sheet = null;
       return { ...host, files: stroke.files, dirty: true, leave: false, test: false };
     }
-    if ((sess.tool === "objects" || (sess.tool === null && sess.objMoving !== null)) && sess.aim === null) return objectTap(got, placed, cell, host, io);
+    if (sess.tool === "erase") return eraseTap(got, cell, host, io);
+    if (sess.tool === "events") return eventTap(got, placed, cell, host);
+    if ((sess.tool === "objects" || (sess.tool === null && sess.objMoving !== null)) && sess.aim === null) {
+      if (sess.tool === "objects") {
+        tuck("objects");
+      }
+      return objectTap(got, placed, cell, host, io);
+    }
     if (sess.tool !== null) return aimTool(got, placed, cell, host);
     sess.sheet = cell; sess.sel = pickSel(got, placed, cell); sess.view = false; sess.confirm = false; return kept(host);
   }
@@ -793,12 +865,14 @@ export async function stageClick(act: string, stageId: string, host: Host, io: I
     sess.painting = row.id;
     sess.label = row.label;
     sess.note = null;
+    tuck("paint");
     return kept(host);
   }
-  if (act.startsWith("s:aim:") && sess.tool === "objects" && stageRows(host.files).some((row) => row.id !== stageId)) {
+  if (act.startsWith("s:aim:") && sess.tool === "events" && stageRows(host.files).some((row) => row.id !== stageId)) {
     sess.aim = aimOf(act.slice(6));
     sess.note = null;
-    dropObject();
+    sess.sheet = null;
+    tuck("events");
     return kept(host);
   }
   if (act.startsWith("s:art:") && sess.tool === "objects" && objectArt(got).some((chip) => chip.id === act.slice(6))) {
@@ -806,6 +880,7 @@ export async function stageClick(act: string, stageId: string, host: Host, io: I
     sess.art = act.slice(6);
     sess.aim = null;
     sess.note = null;
+    tuck("objects");
     return kept(host);
   }
   if (act === "s:put" && sess.art !== null && sess.ghost !== null) {

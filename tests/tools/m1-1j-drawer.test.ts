@@ -53,8 +53,9 @@ test("M1-1j drawer: Paint, Walls and Objects open the shared drawer with a searc
   assert.ok(walls.includes('data-drawer="paint"') && /data-act="s:paint:wall-block" aria-pressed="true"/.test(walls));
   const objects = stageScreen(STAGE, await run(["s:tool:objects"], host, io));
   assert.ok(objects.includes('data-sheet="objects" data-drawer="objects"') && objects.includes('data-drawer-find="objects"'));
-  assert.ok(objects.indexOf("s:art:") < objects.indexOf("s:aim:stairs"), "art first, then the link chips");
-  assert.deepEqual([...objects.matchAll(/data-act="s:aim:(\w+)"/g)].map((m) => m[1]), ["stairs", "door", "gate"]);
+  assert.equal(objects.includes("s:aim:"), false, "M1-1n: the link chips moved to the Events drawer");
+  const events = stageScreen(STAGE, await run(["s:tool:events"], host, io));
+  assert.deepEqual([...events.matchAll(/data-act="s:aim:(\w+)"/g)].map((m) => m[1]), ["stairs", "door", "gate"]);
   const ro = await open("m11jro", true);
   assert.equal(stageScreen(STAGE, await run(["s:tool:paint", "s:tool:objects"], ro.host, ro.io)).includes("data-drawer="), false);
 });

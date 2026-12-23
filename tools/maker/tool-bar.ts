@@ -7,7 +7,7 @@ const esc = (t: string): string => [...t].map((ch) => {
   const hit = ENT[ch];
   return hit === undefined ? ch : hit;
 }).join("");
-export type Tool = "paint" | "objects" | "rules" | "more";
+export type Tool = "paint" | "objects" | "rules" | "more" | "erase" | "events";
 export type LinkKind = keyof typeof LINK_LABEL;
 export type Chip = { readonly id: string; readonly label: string; readonly tone: string; readonly pic: string };
 export type StudioGroup = "Art & Sprites" | "Effects & Combat" | "Scenes, Story & Game UI" | "Share & Extend";
@@ -30,6 +30,8 @@ const TOOLS: readonly { readonly id: Tool; readonly glyph: IconName; readonly na
   { id: "objects", glyph: "objects", name: "Objects" },
   { id: "rules", glyph: "rules", name: "Rules" },
   { id: "more", glyph: "more", name: "More" },
+  { id: "erase", glyph: "close", name: "Erase" },
+  { id: "events", glyph: "rules", name: "Events" },
 ];
 const KINDS: readonly LinkKind[] = ["stairs", "door", "gate"];
 const pressed = (on: boolean): string => `aria-pressed="${on ? "true" : "false"}"`;
@@ -56,17 +58,14 @@ const FANTASY: readonly string[] = ["Fantasy"], MINE: readonly string[] = ["Mine
 /** M1-1j: the Paint drawer (dock Paint and Walls). Built-in grounds are tagged Fantasy until the Part 2 pack tags arrive. */
 export function paintSheet(chips: readonly Chip[], picked: string | null, label: string): string {
   const items: DrawerEntry[] = chips.map((chip) => ({ id: chip.id, label: chip.label, tags: FANTASY, html: `<button type="button" class="pick" data-act="s:paint:${esc(chip.id)}" ${pressed(chip.id === picked)}>${chip.pic === "" ? `<span class="sw t-${chip.tone}"></span>` : chip.pic}${esc(chip.label)}</button>` }));
-  const line = picked === null ? "" : `<p class="sub" role="status">Painting ${esc(label)} · Tap more tiles</p>`;
-  return drawerHtml("paint", "Paint", "s:tool:paint", `<p class="sub">Pick a ground, then tap tiles.</p>`, items, line);
+  const line = picked === null ? "" : `<p class="sub" role="status">Painting ${esc(label)} · Tap more tiles</p>`, chip = chips.find((item) => item.id === picked);
+  return drawerHtml("paint", "Paint", "s:tool:paint", `<p class="sub">Pick a ground, then tap tiles.</p>`, items, line, picked === null ? null : { label, pic: chip === undefined ? "" : chip.pic === "" ? `<span class="sw t-${chip.tone}"></span>` : chip.pic });
 }
 /** The Objects drawer (F4b2, M1-1j): object art as drawer items (recipes and art the creator made are tagged Mine, starter art Fantasy) over F4a's link chips. */
-export function objectsSheet(aim: LinkKind | null, others: boolean, art: readonly Chip[], picked: string | null, status: string): string {
-  const off = others ? "" : " disabled";
-  const items = KINDS.map((id) => `<button type="button" class="pick" data-act="s:aim:${id}" ${pressed(id === aim)}${off}>${LINK_LABEL[id]}</button>`);
-  const line = others ? "Pick one, then tap a tile." : "Add a second stage to link to.";
+export function objectsSheet(_aim: LinkKind | null, _others: boolean, art: readonly Chip[], picked: string | null, status: string): string {
   const pics: DrawerEntry[] = art.map((chip) => ({ id: chip.id, label: chip.label, tags: chip.tone === "fantasy" ? FANTASY : chip.tone === "mine" ? MINE : NO_PACK, html: `<button type="button" class="pick" data-act="s:art:${esc(chip.id)}" ${pressed(chip.id === picked)}>${chip.pic}${esc(chip.label)}</button>` }));
-  const top = art.length === 0 ? "" : `<p class="sub">Pick art, then tap a tile.</p>`;
-  return drawerHtml("objects", "Objects", "s:tool:objects", top, pics, `${status}<p class="sub">${line}</p><div class="chips">${items.join("")}</div>`);
+  const top = art.length === 0 ? "" : `<p class="sub">Pick art, then tap a tile.</p>`, chip = art.find((item) => item.id === picked);
+  return drawerHtml("objects", "Objects", "s:tool:objects", top, pics, status, chip === undefined ? null : { label: chip.label, pic: chip.pic });
 }
 /** The bar's ghost line (UX Option A, 17 Dec): "Place here" (a .btn, 48 px tall) when the spot fits, else "Can't stand here"; Cancel clears the ghost. */
 export function ghostLine(fits: boolean, place: boolean): string {
@@ -96,4 +95,16 @@ export function moreSheet(caps: readonly string[] = STUDIO_CAPS): string {
     return mine.length === 0 ? [] : [`<p class="eyebrow">${esc(group)}</p>${mine.map(studioCard).join("")}`];
   });
   return toolSheet("more", "More", sections.join(""));
+}
+const ERASE_DONE = "Done";
+/** M1-1n Erase: no palette drawer, one compact strip above the dock. */
+export function eraseStrip(): string {
+  return `<div class="tool-sheet drawer tray-min" role="dialog" data-sheet="erase"><span class="tray-pill" role="status"><span>Erasing · Tap tiles to clear</span></span><button type="button" class="btn ghost" data-act="s:tool:erase">${ERASE_DONE}</button></div>`;
+}
+/** M1-1n Events: stage links (Stairs, Door, Gate) live here. The tail holds the picked link's Autosave here / Remove link. */
+export function eventsSheet(aim: LinkKind | null, others: boolean, tail: string): string {
+  const off = others ? "" : " disabled";
+  const items: DrawerEntry[] = KINDS.map((id) => ({ id, label: LINK_LABEL[id], tags: FANTASY, html: `<button type="button" class="pick" data-act="s:aim:${id}" ${pressed(id === aim)}${off}>${LINK_LABEL[id]}</button>` }));
+  const line = others ? "Pick one, then tap a tile." : "Add a second stage to link to.";
+  return drawerHtml("events", "Events", "s:tool:events", `<p class="sub">${line}</p>`, items, tail, aim === null ? null : { label: LINK_LABEL[aim], pic: "" });
 }

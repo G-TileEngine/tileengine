@@ -84,7 +84,7 @@ test("F1 pickers: every aria-pressed button is a .pick chip or a framed-pill tog
   const colour = knobWidget({ id: "tint", label: "Tint", type: "colour" }, "--danger");
   assert.match(colour, /class="pick"[^>]*aria-pressed="true"><span class="sw" style="background:var\(--danger\)"><\/span>/);
   const { host, io } = await demo("f1pick");
-  const paint = await stageClick("s:paint:floor", STAGE, await stageClick("s:tool:paint", STAGE, host, io), io);
+  const picked = await stageClick("s:paint:floor", STAGE, await stageClick("s:tool:paint", STAGE, host, io), io), paint = await stageClick("s:drawer:max:paint", STAGE, picked, io);
   assert.match(stageScreen(STAGE, paint), /class="pick" data-act="s:paint:floor" aria-pressed="true"/);
   assert.match(stageScreen(STAGE, paint), /class="pick" data-act="s:paint:water" aria-pressed="false"/);
 });

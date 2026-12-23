@@ -37,7 +37,7 @@ test("F4b2b picker: the Objects sheet lists the project's object art (sprites wi
   const { host, io } = await open("f4b2pick");
   const html = stageScreen(STAGE, await run(["s:tool:objects"], host, io));
   assert.deepEqual([...html.matchAll(/data-act="s:art:([\w-]+)"/g)].map((m) => m[1]), [OAK, HOUSE, "asset_fdf4ea322976111f"]);
-  assert.ok(html.indexOf("s:art:") < html.indexOf("s:aim:stairs"), "art first, then the link chips");
+  assert.equal(html.includes("s:aim:"), false, "M1-1n: the link chips moved to the Events drawer");
 });
 test("F4b2b place: the ghost covers the footprint, red with Can't stand here off the map, green with Place here when it fits; Place writes one row with the manifest's default footprint and Undo takes it back", async () => {
   const { host, io } = await open("f4b2put");
