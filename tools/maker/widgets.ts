@@ -1,5 +1,4 @@
-const amp = String.fromCharCode(38);
-const esc = (t: string): string => t.replace(/[&<>"']/g, (ch) => ch === amp ? amp + "amp;" : ch === "<" ? amp + "lt;" : ch === ">" ? amp + "gt;" : ch === '"' ? amp + "quot;" : amp + "#39;");
+import { esc } from "./html.ts";
 export type KnobOpt = string | { readonly value: string; readonly label: string };
 export type KnobSpec = { readonly id: string; readonly label: string; readonly type: string; readonly min?: number | null; readonly max?: number | null; readonly step?: number | null; readonly max_len?: number | null; readonly options?: readonly KnobOpt[] | null; readonly builtin?: readonly string[] | null; readonly swatches?: Readonly<Record<string, readonly string[]>> };
 const PALETTE = ["--accent", "--ink", "--danger", "--ok", "--warn"] as const;

@@ -6,12 +6,11 @@ import { BUNDLED } from "./catalogue.ts";
 import { parseProject } from "./project-files.ts";
 import { commitWrites, readTree, type MakerStore } from "./store.ts";
 import { icon, thumb } from "./icons.ts";
+import { esc } from "./html.ts";
 type Obj = Record<string, unknown>;
 type Host = { readonly files: DocText; readonly rev: number; readonly readOnly: boolean; readonly dirty: boolean };
 export type LevelsHit = Host & { readonly banner: string | null; readonly toast?: string | null };
 export type LevelsIo = { readonly store: MakerStore; readonly id: string; readonly now: string; readonly bytes: () => Uint8Array };
-const amp = String.fromCharCode(38);
-const esc = (t: string): string => t.replace(/[&<>"']/g, (ch) => ch === amp ? amp + "amp;" : ch === "<" ? amp + "lt;" : ch === ">" ? amp + "gt;" : ch === '"' ? amp + "quot;" : amp + "#39;");
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 let open = false, skel: Obj | null = null, stack: DocText[] = [];
 export function rememberLevels(doc: unknown): void { if (!isObj(doc)) throw new Error("Can't open: templates"); skel = doc; }

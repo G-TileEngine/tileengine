@@ -68,7 +68,7 @@ test("F4b2b sheet: nudge in art px clamped to half a tile, Blocks the way, Move 
   now = await run(["s:cell:4,1"], now, io);
   assert.deepEqual(objects(now)[4]?.["at"], { c: 4, r: 1 });
   now = await run(["s:tool:objects", "s:tool:objects", `s:art:${OAK}`, "s:cell:4,1", "s:put", "s:tool:objects", "s:tool:objects", "s:cell:4,1", "s:obj-blocks"], now, io);
-  assert.deepEqual([objects(now).length, objects(now)[5]?.["blocks"], stageScreen(STAGE, now).includes("t stand here")], [6, false, true]);
+  assert.deepEqual([objects(now).length, objects(now)[5]?.["blocks"], stageScreen(STAGE, now).includes("t block here")], [6, false, true]);
   now = await run(["s:obj-delete"], now, io);
   assert.deepEqual(objects(now).map((o) => o["assetId"]).slice(4), [HOUSE]);
 });

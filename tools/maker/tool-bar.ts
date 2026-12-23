@@ -2,12 +2,7 @@ import { icon, type IconName } from "./icons.ts";
 import { toyBadge, type ToyIconName, type ToyTone } from "./toy-icons.ts";
 import { LINK_LABEL } from "./stage-sheets.ts";
 import { drawerHtml, type DrawerEntry } from "./drawer.ts";
-const amp = String.fromCharCode(38);
-const ENT: Readonly<Record<string, string>> = { [amp]: `${amp}amp;`, "<": `${amp}lt;`, ">": `${amp}gt;`, '"': `${amp}quot;`, "'": `${amp}#39;` };
-const esc = (t: string): string => [...t].map((ch) => {
-  const hit = ENT[ch];
-  return hit === undefined ? ch : hit;
-}).join("");
+import { esc } from "./html.ts";
 export type Tool = "paint" | "objects" | "rules" | "more" | "erase" | "events";
 export type LinkKind = keyof typeof LINK_LABEL;
 export type Chip = { readonly id: string; readonly label: string; readonly tone: string; readonly pic: string };
@@ -76,9 +71,10 @@ export function ghostLine(fits: boolean, place: boolean): string {
 }
 const ARROWS: readonly (readonly [string, string, string])[] = [["l", "←", "Nudge left"], ["u", "↑", "Nudge up"], ["d", "↓", "Nudge down"], ["r", "→", "Nudge right"]];
 /** A placed object's precision sheet (M1-1m): Facing (if directional), Blocks the way, 4-arrow nudge pad, Done. Move and Remove live on the Object radial. */
-export function placedSheet(name: string, blocks: boolean, nudge: { readonly x: number; readonly y: number }, block: string, face = ""): string {
+export function placedSheet(name: string, blocks: boolean, nudge: { readonly x: number; readonly y: number }, block: string, face = "", note = ""): string {
   const pad = ARROWS.map(([dir, glyph, label]) => `<button type="button" class="btn icon" data-act="s:nudge:${dir}" aria-label="${label}">${glyph}</button>`).join("");
-  const body = `${face}${block}<p class="sub">Nudge ${nudge.x}, ${nudge.y} px</p><div class="pad">${pad}</div><button type="button" class="btn ghost" data-act="s:obj-done">Done</button>`;
+  const msg = note === "" ? "" : `<p class="sub" role="status">${esc(note)}</p>`;
+  const body = `${face}${block}${msg}<p class="sub">Nudge ${nudge.x}, ${nudge.y} px</p><div class="pad">${pad}</div><button type="button" class="btn ghost" data-act="s:obj-done">Done</button>`;
   return toolSheet("objects", `${esc(name)}${blocks ? " · Blocks the way" : ""}`, body);
 }
 const GROUP_MIN = 4;

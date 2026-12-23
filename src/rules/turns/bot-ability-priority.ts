@@ -94,7 +94,7 @@ function act(pick: Cand, n: number): Action {
   if (pick.kind === "step" && pick.at !== undefined) return { id, kind: "move", actor: pick.who.id, target: { pipe: "tile", at: { c: pick.at.c, r: pick.at.r } }, durationMs: null, turns: null, effects: [] };
   return { id, kind: "ability", actor: pick.who.id, target: { pipe: "unit", unitId: pick.target.id }, durationMs: null, turns: null, effects: pick.kind === "spell" ? ["line-shot"] : [] };
 }
-function apply(book: Body[], pick: Cand): void {
+function apply(pick: Cand): void {
   if (pick.kind === "step" && pick.at !== undefined) { pick.who.c = pick.at.c; pick.who.r = pick.at.r; return; }
   pick.target.hp -= pick.damage;
   if (pick.target.hp <= 0) pick.target.alive = false;
@@ -111,7 +111,7 @@ export function botAbilityPriority(opts: Opt): (world: HookWorld, side: string) 
       const pick = best(shots(book, side, setup, "spell")) ?? best(shots(book, side, setup, "basic")) ?? best(steps(world.grid, book, side, stepReach));
       if (pick === undefined) break;
       out.push(act(pick, n));
-      apply(book, pick);
+      apply(pick);
     }
     return out;
   };

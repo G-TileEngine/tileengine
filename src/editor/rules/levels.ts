@@ -29,7 +29,6 @@ export function curveOf(files: Bag): Curve | null {
   if (typeof levels["label"] !== "string" || typeof xp["label"] !== "string") return null;
   return { n, total: rows.reduce((sum, v) => sum + v, 0), move: clamp(move, mb.min, mb.max), rows, levelMin: lb.min, levelMax: lb.max, rowMin: rb.min, rowMax: rb.max, moveMin: mb.min, moveMax: mb.max, levelLabel: levels["label"], moveLabel: xp["label"] };
 }
-export const curveTotal = (files: Bag): number | null => { const got = curveOf(files); return got === null ? null : got.total; };
 const blank = (row: Obj): Obj => { const answers: Obj = {}; for (const knob of list(row["knobs"]).filter(isObj)) { if (typeof knob["id"] !== "string" || !Object.hasOwn(knob, "default")) continue; const reason = knob["no_default_reason"]; if (typeof reason === "string" && reason !== "") continue; answers[knob["id"]] = { source: "default" }; } return answers; };
 const write = (files: Bag, answers: Obj): LevelWrite => { const setup = levelsOf(files); if (setup === null || typeof setup["id"] !== "string") return { mode: "missing" }; const bag = copyBag(files); bag[`setups/${setup["id"]}.json`] = { ...setup, answers }; return { mode: "wrote", bag, slice: "" }; };
 const putList = (answers: Obj, knob: Obj, rows: readonly number[]): Obj => { const def = ints(knob["default"]), same = rows.length === def.length && rows.every((n, i) => n === def[i]); return { ...answers, thresholds: same ? { source: "default" } : { source: "user", value: [...rows], rev: 1 } }; };

@@ -1,7 +1,6 @@
 import { icon, type IconName } from "./icons.ts";
 import { studioShell } from "./studio.ts";
-const amp = String.fromCharCode(38);
-const esc = (text: string): string => text.replace(/[&<>"']/g, (ch) => ch === amp ? amp + "amp;" : ch === "<" ? amp + "lt;" : ch === ">" ? amp + "gt;" : ch === '"' ? amp + "quot;" : amp + "#39;");
+import { esc } from "./html.ts";
 export type MenuView = "none" | "menu" | "switch" | "units" | "effects" | "levels" | "settings";
 const VIEWS: readonly MenuView[] = ["none", "menu", "switch", "units", "effects", "levels", "settings"];
 let view: MenuView = "none";

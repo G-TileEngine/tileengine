@@ -65,7 +65,7 @@ test("F4b2a Test: the house's nudge adds to its footprint shift (x right, y down
     const st = createSceneLink(sourceOf(() => undefined)).scene(play.scene(), { tMs: 0, stepMs: 16 }).standing.find((s) => s.kind === "object" && s.sheet.id === HOUSE);
     return st === undefined ? [] : [st.c, st.r, st.ox ?? 0, st.oy ?? 0, play.world.grid.isOpen({ c: 3, r: 6 }) ? 1 : 0];
   };
-  assert.deepEqual([drawn({ x: 3, y: -2 }), drawn({ x: 99, y: 0 })], [[3, 6, 19, -2, 1], [3, 6, 16, 0, 1]]);
+  assert.deepEqual([drawn({ x: 3, y: -2 }), drawn({ x: 99, y: 0 })], [[3, 6, 19, -2, 0], [3, 6, 16, 0, 0]]);
 });
 test("F4b2a manifest column: each pack object row carries its default footprint [w, h] (oaks 1 x 1, the red house 2 x 1); unit rows and the project's assets carry none", () => {
   const manifest = JSON.parse(readFileSync(join(ROOT, "tools/art-bake/pack-manifest.json"), "utf8")) as { assets: Record<string, unknown>[] };

@@ -40,7 +40,7 @@ test("F4b Test: the demo's two oaks and the red house (2 x 1, non-blocking) are 
   const scene = play.scene(), placed = scene.objects.filter((o) => [OAK1, OAK2, HOUSE].includes(o.assetId));
   assert.equal(play.scene().objects, scene.objects, "one objects array between frames, so the scene cache and the cast layer hold");
   assert.deepEqual(placed.map((o) => [o.assetId, o.at.c, o.at.r, "footprint" in o ? o.footprint?.w : 1, "footprint" in o ? o.footprint?.h : 1]), [[OAK1, 4, 2, 1, 1], [OAK2, 5, 5, 1, 1], [HOUSE, 3, 6, 2, 1]]);
-  assert.deepEqual([play.world.grid.isOpen({ c: 4, r: 2 }), play.world.grid.isOpen({ c: 3, r: 6 }), play.world.grid.isOpen({ c: 5, r: 5 }), play.world.grid.notices.filter((n) => n.code.startsWith("footprint")).length], [true, true, true, 0], "non-blocking (EA ruling 2); (4, 6) under the house is the demo's wall block");
+  assert.deepEqual([play.world.grid.isOpen({ c: 4, r: 2 }), play.world.grid.isOpen({ c: 3, r: 6 }), play.world.grid.isOpen({ c: 5, r: 5 }), play.world.grid.notices.filter((n) => n.code.startsWith("footprint")).length], [true, false, true, 0], "house-1 blocks (3, 6) in Demo (S2); (4, 6) is the demo's wall block");
   const sc = createSceneLink(sourceOf(() => undefined)).scene(scene, { tMs: 0, stepMs: 16 }), objs = sc.standing.filter((s) => s.kind === "object" && [OAK1, OAK2, HOUSE].includes(s.sheet.id));
   assert.deepEqual(objs.map((s) => [s.sheet.id, s.c, s.r, s.ox ?? 0]), [[OAK1, 4, 2, 0], [OAK2, 5, 5, 0], [HOUSE, 3, 6, 16]]);
   assert.deepEqual(sc.overlays.filter((o) => o.sheet.id.startsWith(CAST_ID)).map((o) => [o.band, o.op, o.x, o.y]), [["fxGround", "multiply", 0, 0]]);

@@ -12,7 +12,7 @@
 .sub, .hint { margin: 0; color: var(--muted); font-size: 0.82rem; line-height: 1.4; }
 .btn { min-height: 48px; min-width: 48px; border-radius: 14px; border: 2px solid transparent; padding: 0 14px; font-weight: 700; background: var(--accent); color: var(--accent-ink); }
 .btn.ghost { background: var(--surface); border-color: var(--line); color: var(--ink); }
-.btn.soon, .btn:disabled { background: var(--soon); color: var(--soon-ink); border-color: transparent; }
+.btn:disabled { background: var(--soon); color: var(--soon-ink); border-color: transparent; }
 .btn.danger { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-line); }
 .btn.icon { width: 48px; padding: 0; background: var(--surface); border-color: var(--line); color: var(--ink); }
 .badge { display: inline-flex; padding: 3px 9px; border-radius: 999px; border: 1.5px solid var(--warn-line); background: var(--warn-soft); color: var(--warn); font-size: 0.78rem; font-weight: 800; }
@@ -24,8 +24,6 @@
 .sheet { width: min(390px, 100%); max-height: 85vh; overflow: auto; background: var(--surface); color: var(--ink); border-radius: 16px 16px 12px 12px; box-shadow: var(--sheet-shadow); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
 .sheet h2, .project h2 { margin: 0; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
 input.name-field { width: 100%; box-sizing: border-box; min-height: 48px; border: 2px solid var(--line); border-radius: 12px; padding: 0 12px; background: var(--surface); color: var(--ink); }
-.test-wrap { margin-top: auto; padding-top: 24px; }
-.test-wrap .btn { width: 100%; min-height: 56px; }
 .dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 999px; background: var(--accent); }
 .project .sheet { position: static; width: auto; max-height: none; box-shadow: none; padding: 0; border-radius: 0; background: transparent; }
 .project .sheet p { margin: 0; }
@@ -144,6 +142,7 @@ button:active:not(:disabled):not(.cell) { filter: brightness(0.94); }
 .pills { position: absolute; z-index: 4; right: 10px; top: 10px; display: flex; gap: 6px; }
 .pill-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
 .pill-btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.pill-btn.primary .ico { transform: translateX(1.5px); }
 .pill-btn:disabled { opacity: 0.45; }
 .studio-body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
 .studio-body > .body { flex: 1; }
@@ -180,6 +179,7 @@ button:active:not(:disabled):not(.cell) { filter: brightness(0.94); }
 .mini-cell.unit { box-shadow: inset 0 0 0 2px var(--danger); }
 .map-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .map-acts .btn { min-height: 44px; flex: 1 1 auto; }
+.map-acts + .stage-row { margin-top: 10px; }
 /* M1-1k contextual radial wheel: a clear catch layer closes it on a tap outside; wedges are 58 px, at least 44 px. */
 .radial-layer { display: contents; }
 .radial-catch { position: fixed; inset: 0; z-index: 5; }

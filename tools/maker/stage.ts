@@ -34,6 +34,7 @@ import { addObject, addRecipeObject, moveObject, nudgeObject, objectFits, placed
 import { RECIPE_CHIP_PREFIX, recipeDocsOf, recipeRefOfChip } from "../../src/editor/stage/recipe-art.ts";
 import { nudgeTile, objectDirectional, objectDrawnFacing, readObjectFacing, type ObjFacing, type TileSize } from "../../src/project/read/placed.ts";
 import { footprintFor } from "./pack-footprints.ts";
+import { esc } from "./html.ts";
 type Obj = Record<string, unknown>;
 type Cell = { readonly c: number; readonly r: number };
 type Mark = { readonly c: number; readonly r: number; readonly letter: string; readonly pill: string; readonly name: string; readonly list: PlaceList; readonly index: number; readonly id: string; readonly n: number };
@@ -44,8 +45,6 @@ export type Io = { readonly store: MakerStore; readonly id: string; readonly now
 export type Saved = { readonly ok: true; readonly files: DocText; readonly rev: number; readonly dirty: boolean } | { readonly ok: false; readonly error: "writeFailed" | "staleRev" | "readOnly"; readonly message: string; readonly files: DocText; readonly rev: number; readonly dirty: true };
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 const list = (v: unknown): readonly unknown[] => (Array.isArray(v) ? v : []);
-const amp = String.fromCharCode(38);
-const esc = (t: string): string => t.replace(/[&<>"']/g, (ch) => ch === amp ? amp + "amp;" : ch === "<" ? amp + "lt;" : ch === ">" ? amp + "gt;" : ch === '"' ? amp + "quot;" : amp + "#39;");
 type Sess = { id: string; project: string; draft: Obj | null; path: string | null; stagePath: string | null; painting: string | null; label: string; stack: unknown[]; redo: Edit[]; gridOn: boolean; simple: boolean; sheet: Cell | null; view: boolean; confirm: boolean; note: string | null; sel: Selection | Cell | null; moving: Spot | null; pick: PlaceList | null; ask: number | null; talking: boolean; line: string; tool: Tool | null; aim: LinkKind | null; link: "stairs" | "door" | "gate" | null; art: string | null; ghost: Cell | null; obj: number | null; objMoving: number | null; walls: boolean; movePick: boolean; radial: Radial | null };
 const blank = (id: string, project: string): Sess => ({ id, project, draft: null, path: null, stagePath: null, painting: null, label: "", stack: [], redo: [], gridOn: true, simple: false, sheet: null, view: false, confirm: false, note: null, sel: null, moving: null, pick: null, ask: null, talking: false, line: "", link: null, tool: null, aim: null, art: null, ghost: null, obj: null, objMoving: null, walls: false, movePick: false, radial: null });
 let sess: Sess = blank("", ""), skeleton: Obj | null = null;
@@ -181,7 +180,8 @@ function linkable(got: Got, placed: readonly Mark[], cell: Cell): boolean {
 const PLACE_BLOCKS = false;
 /** Law 12: one nudge-pad tap moves one art px (F4b2 card item 4). */
 const NUDGE: Readonly<Record<string, readonly [number, number]>> = { l: [-1, 0], r: [1, 0], u: [0, -1], d: [0, 1] };
-const CANT = "Can't stand here";
+const CANT = "Can't stand here", CANT_BLOCK_UNIT = "Can't block here — a unit is standing on this spot.", CANT_BLOCK_BUSY = "Can't block here — part of it sits on a blocked or occupied tile.";
+const blockReason = (row: Placed, placed: readonly Mark[]): string => row.cells.some((at) => placed.some((item) => same(item, at))) ? CANT_BLOCK_UNIT : CANT_BLOCK_BUSY;
 /** Law 12 (QA F4a item 18): More's Resize row shows no size when the map has none. */
 const OBJECT_LABEL = "Object", SLUG_RE = /^[a-z0-9]+(?:[-_][a-z0-9]+)+$/, SIZE_RE = /(?:[-_])(?:16|24|32|48|64)$/i;
 /** M1-1m: humanize slug object names (e.g. house-red-32 -> House Red) while leaving readable labels intact. */
@@ -204,14 +204,15 @@ function objectArt(got: Got): Chip[] {
       worn.add(doc["sprite"]);
     }
   }
-  const assets = Object.entries(isObj(project["assets"]) ? project["assets"] : {}).flatMap(([id, meta]) => (isObj(meta) && meta["kind"] === "sprite" && (meta["clips"] === undefined || objectDirectional(meta["clips"])) && !worn.has(id) ? [{ id, label: typeof meta["name"] === "string" ? meta["name"] : id, tone: "mine", pic: artPicture(got.parsed, got.map, id) }] : []));
-  const recipes = recipeDocsOf(got.parsed).map((r) => ({ id: `${RECIPE_CHIP_PREFIX}${r.ref}`, label: r.name, tone: "mine", pic: recipeArtPicture(got.parsed, got.map, r.ref) }));
-  const extra = starterObjects(got.parsed).map((o) => ({ id: o.id, label: o.label, tone: "fantasy", pic: artPicture(got.parsed, got.map, o.id) }));
-  const more = recipeDocsStarter(starterFiles(got.parsed)).filter((r) => !recipes.some((c) => c.id === `${RECIPE_CHIP_PREFIX}${r.ref}`)).map((r) => ({ id: `${RECIPE_CHIP_PREFIX}${r.ref}`, label: r.name, tone: "fantasy", pic: recipeArtPicture(got.parsed, got.map, r.ref) }));
+  const assets = Object.entries(isObj(project["assets"]) ? project["assets"] : {}).flatMap(([id, meta]) => (isObj(meta) && meta["kind"] === "sprite" && (meta["clips"] === undefined || objectDirectional(meta["clips"])) && !worn.has(id) ? [{ id, label: friendlyName(typeof meta["name"] === "string" ? meta["name"] : id), tone: "mine", pic: artPicture(got.parsed, got.map, id) }] : []));
+  const recipes = recipeDocsOf(got.parsed).map((r) => ({ id: `${RECIPE_CHIP_PREFIX}${r.ref}`, label: friendlyName(r.name), tone: "mine", pic: recipeArtPicture(got.parsed, got.map, r.ref) }));
+  const extra = starterObjects(got.parsed).map((o) => ({ id: o.id, label: friendlyName(o.label), tone: "fantasy", pic: artPicture(got.parsed, got.map, o.id) }));
+  const more = recipeDocsStarter(starterFiles(got.parsed)).filter((r) => !recipes.some((c) => c.id === `${RECIPE_CHIP_PREFIX}${r.ref}`)).map((r) => ({ id: `${RECIPE_CHIP_PREFIX}${r.ref}`, label: friendlyName(r.name), tone: "fantasy", pic: recipeArtPicture(got.parsed, got.map, r.ref) }));
   return [...assets, ...extra, ...recipes, ...more];
 }
 /** A blocking object may not stand on a closed tile, a unit or a link (the maker's own check; the grid rule is objectFits). */
-const busyAt = (got: Got, placed: readonly Mark[]) => (cell: Cell): boolean => closedType(got.slice, tileId(got.map, cell.c, cell.r)) || placed.some((item) => same(item, cell)) || linkOn(got.stage, cell.c, cell.r) !== null;
+const blockBusyAt = (got: Got, placed: readonly Mark[]) => (cell: Cell): boolean => placed.some((item) => same(item, cell)) || linkOn(got.stage, cell.c, cell.r) !== null;
+const busyAt = (got: Got, placed: readonly Mark[]) => (cell: Cell): boolean => closedType(got.slice, tileId(got.map, cell.c, cell.r)) || blockBusyAt(got, placed)(cell);
 const openRow = (got: Got): Placed | null => placedRows(got.map, tileOf(got)).find((row) => row.index === sess.obj) ?? null;
 function ghostOf(got: Got): { readonly at: Cell; readonly w: number; readonly h: number; readonly blocks: boolean; readonly skip: number | null } | null {
   const moving = sess.objMoving === null ? null : placedRows(got.map, tileOf(got)).find((row) => row.index === sess.objMoving) ?? null, fp = moving === null ? artFootprint(got, sess.art ?? NO_NAME) : moving.seat.footprint ?? ONE_CELL;
@@ -249,7 +250,7 @@ function eventTail(got: Got, names: readonly { readonly id: string; readonly nam
 function objectsHtml(got: Got, others: boolean): string {
   const row = sess.obj === null ? null : openRow(got), art = objectArt(got);
   if (row !== null) {
-    return placedSheet(objectTitle(got, row, art), row.seat.blocks, row.nudge, seg("Blocks the way", row.seat.blocks, "s:obj-blocks"), faceRow(got, row));
+    return placedSheet(objectTitle(got, row, art), row.seat.blocks, row.nudge, seg("Blocks the way", row.seat.blocks, "s:obj-blocks"), faceRow(got, row), sess.note ?? NO_NAME);
   }
   return objectsSheet(sess.aim, others, art, sess.art, "");
 }
@@ -668,10 +669,12 @@ async function radialDo(what: string, got: Got, placed: readonly Mark[], stageId
     return next === null ? kept(host) : commitMap(io, host, setFacing(got.map, row.index, next), got.map);
   }
   if (["object"].includes(rad.who) && row !== null && what === "blocks") {
-    if (!row.seat.blocks && !objectFits(got.map, row.seat.at, row.seat.footprint ?? ONE_CELL, true, row.index, busyAt(got, placed))) {
-      sess.note = CANT;
+    if (!row.seat.blocks && !objectFits(got.map, row.seat.at, row.seat.footprint ?? ONE_CELL, true, row.index, blockBusyAt(got, placed))) {
+      sess.radial = null;
+      sess.note = blockReason(row, placed);
       return kept(host);
     }
+    sess.note = null;
     return commitMap(io, host, setBlocks(got.map, row.index, !row.seat.blocks), got.map);
   }
   sess.radial = null;
@@ -897,10 +900,11 @@ export async function stageClick(act: string, stageId: string, host: Host, io: I
     return f === "N" || f === "E" || f === "S" || f === "W" ? commitMap(io, host, setFacing(got.map, row.index, f), got.map) : kept(host);
   }
   if (act === "s:obj-blocks" && row !== null) {
-    if (!row.seat.blocks && !objectFits(got.map, row.seat.at, row.seat.footprint ?? ONE_CELL, true, row.index, busyAt(got, placed))) {
-      sess.note = CANT;
+    if (!row.seat.blocks && !objectFits(got.map, row.seat.at, row.seat.footprint ?? ONE_CELL, true, row.index, blockBusyAt(got, placed))) {
+      sess.note = blockReason(row, placed);
       return kept(host);
     }
+    sess.note = null;
     return commitMap(io, host, setBlocks(got.map, row.index, !row.seat.blocks), got.map);
   }
   if (act.startsWith("s:nudge:") && row !== null) {

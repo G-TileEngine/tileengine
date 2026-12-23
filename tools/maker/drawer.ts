@@ -1,9 +1,7 @@
 import { icon } from "./icons.ts";
 import { DRAWER_CHIPS, drawerList } from "./registry.ts";
+import { esc } from "./html.ts";
 /** M1-1j: the shared searchable bottom drawer. Paint (and Walls) and Objects draw their pickers through it: a search box, the pack chips and one scrolling item list. Pure strings and small per-drawer state; no DOM. */
-const amp = String.fromCharCode(38);
-const ENT: Readonly<Record<string, string>> = { [amp]: `${amp}amp;`, "<": `${amp}lt;`, ">": `${amp}gt;`, '"': `${amp}quot;`, "'": `${amp}#39;` };
-const esc = (t: string): string => [...t].map((ch) => ENT[ch] ?? ch).join("");
 export type DrawerEntry = { readonly id: string; readonly label: string; readonly tags: readonly string[]; readonly html: string };
 /** The pack chips, in registry order. Part 2 and Part 3 add chips to DRAWER_CHIPS in registry.ts, and the drawer shows them. */
 export const drawerChips = (): readonly string[] => DRAWER_CHIPS;
@@ -12,7 +10,6 @@ type DrawerState = { query: string; chip: string };
 const states = new Map<string, DrawerState>(), scrolls = new Map<string, { top: number; left: number }>(), mins = new Set<string>();
 const stateOf = (key: string): DrawerState => states.get(key) ?? NO_STATE;
 /** The search text and the picked chip of one drawer, kept while it is closed. */
-export const drawerState = (key: string): DrawerState => ({ ...stateOf(key) });
 export function drawerQuery(key: string, query: string): void {
   states.set(key, { ...stateOf(key), query });
 }

@@ -43,7 +43,7 @@ test("M1-1i rail: shut by default with a 44 px edge tab; opening shows the four 
   assert.ok(shut.includes('class="rail shut"') && shut.includes('data-act="s:rail:toggle"'));
   assert.equal(shut.includes("rail-btn"), false);
   const opened = stageScreen(STAGE, await run(["s:rail:toggle"], host, io));
-  assert.deepEqual([...opened.matchAll(/data-rail="(rail:\w+)" aria-label="([^"]+)"/g)].map((m) => [m[1], m[2]]), [["rail:lighting", "Lighting / Night"], ["rail:rules", "Stage Rules"], ["rail:view", "View &amp" + String.fromCharCode(59) + " Art"]]);
+  assert.deepEqual([...opened.matchAll(/data-rail="(rail:\w+)" aria-label="([^"]+)"/g)].map((m) => [m[1], m[2]]), [["rail:lighting", "Lighting / Day"], ["rail:rules", "Stage Rules"], ["rail:view", "View &amp" + String.fromCharCode(59) + " Art"]]);
   const ro = await open("m11irailro", true);
   assert.ok(stageScreen(STAGE, await run(["s:rail:toggle"], ro.host, ro.io)).includes('data-rail="rail:lighting"'));
   railShut();

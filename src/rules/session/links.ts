@@ -1,5 +1,4 @@
 import type { CoreLink, LinkType, Sq } from "../../types/core-types.ts";
-export const LINK_TYPES = ["stairs", "door", "gate"] as const satisfies readonly LinkType[];
 export type LinkEvent = { readonly type: "link"; readonly linkType: LinkType; readonly from: string; readonly to: string; readonly at: Sq; readonly autosave: boolean };
 export function linkAt(links: readonly CoreLink[], at: Sq): CoreLink | null {
   return links.find((link) => link.at.c === at.c && link.at.r === at.r) ?? null;

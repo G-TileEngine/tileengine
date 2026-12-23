@@ -1,6 +1,5 @@
 import { agoOf, type Row } from "../../src/editor/project/home.ts";
-const amp = String.fromCharCode(38);
-const esc = (text: string): string => text.replace(/[&<>"']/g, (ch) => ch === amp ? amp + "amp;" : ch === "<" ? amp + "lt;" : ch === ">" ? amp + "gt;" : ch === '"' ? amp + "quot;" : amp + "#39;");
+import { esc } from "./html.ts";
 export type Hero = { readonly id: string; readonly name: string; readonly line: string };
 export function heroOf(row: Row, stages: readonly { readonly id: string; readonly name: string }[], kept: string | undefined, nowMs: number): Hero | null {
   if (row.error !== null) return null;
