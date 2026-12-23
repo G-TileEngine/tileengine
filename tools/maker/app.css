@@ -187,3 +187,9 @@ button:active:not(:disabled):not(.cell) { filter: brightness(0.94); }
 .radial .wedge { position: absolute; width: 58px; height: 58px; min-width: 44px; min-height: 44px; margin: -29px 0 0 -29px; padding: 2px; border-radius: 999px; border: 2px solid var(--toy-line); background: var(--surface); color: var(--ink); box-shadow: var(--sheet-shadow); font-size: 0.68rem; line-height: 1.05; overflow-wrap: anywhere; }
 .radial .wedge-page { background: var(--accent-soft); }
 .radial-hub { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); max-width: 64px; font-size: 0.62rem; text-align: center; color: var(--ink); pointer-events: none; }
+.tray-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tool-sheet.drawer.tray-min { flex-direction: row; align-items: center; gap: 8px; min-height: 56px; padding: 6px 10px; overflow: hidden; }
+.tray-pill { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 999px; border: 2px solid var(--line); background: var(--accent-soft); color: var(--ink); font: inherit; font-weight: 700; text-align: left; }
+.tray-pill > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tray-min .btn.icon[aria-label="Expand palette"] .ico { transform: rotate(180deg); }
+.cell.ev { outline: 3px dashed var(--accent); outline-offset: -3px; }

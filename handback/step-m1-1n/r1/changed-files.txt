@@ -1,0 +1,12 @@
+M	tests/FLOOR
+M	tests/tools/f1-look-kit.test.ts
+M	tests/tools/f4a-tools.test.ts
+M	tests/tools/f4b2b-objects-tool.test.ts
+M	tests/tools/m1-1h-chrome.test.ts
+M	tests/tools/m1-1j-drawer.test.ts
+A	tests/tools/m1-1n-tray-erase-events.test.ts
+M	tools/maker/app.css
+M	tools/maker/chrome.ts
+M	tools/maker/drawer.ts
+M	tools/maker/stage.ts
+M	tools/maker/tool-bar.ts

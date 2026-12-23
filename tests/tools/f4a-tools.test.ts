@@ -51,13 +51,13 @@ test("F4a bar: the top bar is ☰, the stage switcher and ▶ Test only; the M1-
   assert.ok(html.startsWith('<button type="button" class="stage-pill" data-act="m:switch">'));
   const pills = html.slice(html.indexOf('<div class="pills"'), html.indexOf("</div>", html.indexOf('<div class="pills"')));
   assert.deepEqual([...pills.matchAll(/data-act="([\w:]+)"/g)].map((m) => m[1]), ["s:undo", "s:map", "s:test", "m:menu"]);
-  assert.deepEqual(tools(html), [["paint", "false", ""], ["more", "false", ""]]);
-  assert.deepEqual([...html.matchAll(/class="tool" [^>]*><svg .*?<\/svg><span>(\w+)<\/span>/g)].map((m) => m[1]), ["Paint", "More"]);
-  assert.deepEqual(tools(toolBar(null, true)).map((t) => t[2]), ["off", "off", "", ""]);
+  assert.deepEqual(tools(html), [["paint", "false", ""], ["erase", "false", ""], ["events", "false", ""], ["more", "false", ""]]);
+  assert.deepEqual([...html.matchAll(/class="tool" [^>]*><svg .*?<\/svg><span>(\w+)<\/span>/g)].map((m) => m[1]), ["Paint", "Erase", "Events", "More"]);
+  assert.deepEqual(tools(toolBar(null, true)).map((t) => t[2]), ["off", "off", "", "", "", ""]);
   const rules = await step("s:tool:rules", host, io);
   assert.deepEqual(rules.then, ["r:open"]);
   await rulesAct("r:open", STAGE, host, { ...io, bytes: () => new Uint8Array(16) });
-  assert.deepEqual(tools(stageScreen(STAGE, host)).map((t) => t[1]), ["false", "false"]);
+  assert.deepEqual(tools(stageScreen(STAGE, host)).map((t) => t[1]), ["false", "false", "false", "false"]);
   rulesShut();
 });
 
@@ -73,6 +73,7 @@ test("F4a Paint: chips from the terrain list with the cell's t-tone swatch; noth
   assert.deepEqual([html.includes("Add here"), html.includes('class="cell t-floor on"'), out.dirty], [false, false, false]);
   out = await step("s:paint:water", out, io);
   out = await step(`s:cell:${floor}`, out, io);
+  out = await step("s:drawer:max:paint", out, io);
   html = stageScreen(STAGE, out);
   assert.equal(cellOf(html, "water"), floor);
   assert.deepEqual(picks(html).map((p) => p[1]), ["false", "true", "false"]);
@@ -86,14 +87,15 @@ test("F4a Paint: chips from the terrain list with the cell's t-tone swatch; noth
   assert.equal(cellOf(stageScreen(STAGE, out), "floor"), floor);
 });
 
-test("F4a Objects: Stairs, Door, Gate with no swatch, disabled with one line when there's no other stage; a picked type on a tile that can't take a link notes Can't link here; on a free tile Goes-to opens with no Add-here, and after saving Objects stays open with the pick cleared", async () => {
+test("F4a Events (M1-1n: stage links moved from Objects): Stairs, Door, Gate with no swatch, disabled with one line when there's no other stage; a picked type on a tile that can't take a link notes Can't link here; on a free tile Goes-to opens with no Add-here, and after saving Objects stays open with the pick cleared", async () => {
   const one = await open("f4aone", DEMO);
-  let html = stageScreen(STAGE, await step("s:tool:objects", one.host, one.io));
+  let html = stageScreen(STAGE, await step("s:tool:events", one.host, one.io));
   assert.deepEqual(picks(html), [["Stairs", "false", "", "off"], ["Door", "false", "", "off"], ["Gate", "false", "", "off"]]);
   assert.match(html, /<p class="sub">Add a second stage to link to\.<\/p>/);
   const { host, io } = await open("f4aobj", twoStages());
-  let out = await step("s:tool:objects", host, io);
+  let out = await step("s:tool:events", host, io);
   out = await step("s:aim:door", out, io);
+  out = await step("s:drawer:max:events", out, io);
   html = stageScreen(STAGE, out);
   assert.deepEqual(picks(html).map((p) => `${p[1]}${p[3]}`), ["false", "true", "false"]);
   out = await step(`s:cell:${unitCell(html)}`, out, io);
@@ -104,7 +106,9 @@ test("F4a Objects: Stairs, Door, Gate with no swatch, disabled with one line whe
   assert.deepEqual([html.includes("<h2>Door goes to</h2>"), html.includes("Add here"), picks(html).map((p) => p[1]).includes("true")], [true, false, false]);
   out = await step(`s:to:${OTHER}`, out, io);
   html = stageScreen(STAGE, out);
-  assert.deepEqual([html.includes('data-sheet="objects"'), html.includes("goes to"), picks(html).map((p) => p[1]).includes("true")], [true, false, false]);
+  out = await step("s:drawer:max:events", out, io);
+  html = stageScreen(STAGE, out);
+  assert.deepEqual([html.includes('data-sheet="events"'), html.includes("goes to"), picks(html).map((p) => p[1]).includes("true")], [true, false, false]);
   assert.match(out.files[`stages/${STAGE}.json`] ?? "", /"type":"door"/);
 });
 
