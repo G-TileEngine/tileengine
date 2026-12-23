@@ -81,8 +81,8 @@ test("F3b maker map (UX U2–U5): picture cells drop words and fill, Simple bloc
   out = await stageClick("s:simple", STAGE, out, io);
   html = stageScreen(STAGE, out);
   assert.deepEqual([html.includes("pic-on"), html.includes('class="pic"'), html.match(/class="cell t-floor"/g)?.length], [false, false, 47]);
-  out = await stageClick("s:tool:more", STAGE, out, io);
-  assert.match(stageScreen(STAGE, out), /<span class="meta">Grid lines on · Simple blocks on<\/span>/);
+  out = await stageClick("s:view", STAGE, out, io);
+  assert.match(stageScreen(STAGE, out), /aria-pressed="true" aria-label="Simple blocks: On">/);
   out = await stageClick("s:tool:paint", STAGE, await stageClick("s:simple", STAGE, out, io), io);
   html = stageScreen(STAGE, out);
   assert.deepEqual([...html.matchAll(/data-act="s:paint:([\w-]+)"[^>]*><i class="sw" style="width:28px;height:28px;background:url\(blob:\d+\) (-\d+px -\d+px) \/ 448px 924px no-repeat"><\/i>/g)].map((m) => [m[1], m[2]]), [["floor", "-0px -0px"], ["water", "-28px -728px"], ["wall-block", "-168px -896px"]]);

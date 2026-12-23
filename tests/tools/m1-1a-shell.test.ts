@@ -34,15 +34,15 @@ test("M1-1a registry: six static slots dock | rail | drawer | pill | radial | sh
   assert.equal(REGISTRY.every((item) => SLOTS.includes(item.slot)), true);
   assert.equal(new Set(REGISTRY.map((item) => item.id)).size, REGISTRY.length);
   for (const slot of SLOTS) assert.equal(REGISTRY.some((item) => item.slot === slot), true, slot);
-  assert.deepEqual(REGISTRY.filter((item) => item.slot === "dock").map((item) => item.label), ["Paint", "Walls", "Objects", "Units", "Move", "More"]);
+  assert.deepEqual(REGISTRY.filter((item) => item.slot === "dock").map((item) => item.label), ["Paint", "Erase", "Events", "Walls", "More"]);
   assert.equal(TOUCH_MIN >= 44, true);
 });
 test("M1-1a caps: the bottom dock shows at most 6 slots, top-right pills at most 4 plus one overflow, and extras are reported", () => {
   const dock = dockLayout(ctx());
   assert.equal(dock.shown.length <= 6 && dock.overflow.length === 0, true);
-  const extra: Item = { id: "dock:extra", slot: "dock", label: "Extra", needs: [], when: () => true };
-  const over = dockLayout(ctx(), [...REGISTRY, extra]);
-  assert.deepEqual([over.shown.length, over.overflow.map((i) => i.id)], [6, ["dock:extra"]]);
+  const extras: Item[] = [1, 2].map((n) => ({ id: `dock:extra${n}`, slot: "dock", label: `Extra ${n}`, needs: [], when: () => true }));
+  const over = dockLayout(ctx({ caps: ["recipes", "eraseTool", "eventsTool", "wallsTool"] }), [...REGISTRY, ...extras]);
+  assert.deepEqual([over.shown.length, over.overflow.map((i) => i.id)], [6, ["dock:extra2"]]);
   const pills = pillLayout(ctx());
   assert.equal(pills.shown.length <= 4, true);
   const more: Item[] = [1, 2].map((n) => ({ id: `pill:x${n}`, slot: "pill", label: `X${n}`, needs: [], when: () => true }));
@@ -58,7 +58,7 @@ test("M1-1a when(ctx): rows hide when their when(ctx) is false, when a needed ca
   assert.equal(slotItems("drawer", ctx()).some((i) => i.id === "drawer:recipes"), true);
   assert.equal(slotItems("rail", ctx()).some((i) => i.id === "rail:lighting"), false);
   const ro = dockLayout(ctx({ readOnly: true })).shown.map((i) => i.label);
-  assert.deepEqual(ro, ["Units", "More"]);
+  assert.deepEqual(ro, ["More"]);
 });
 test("M1-1a paged radial: at most 6 wedges per ring and 2 pages, a next/back page wedge when paging, and Unit What do they do? stays on page 1", () => {
   const unit = ["Move", "Edit", "Ability", "What do they do?", "Test", "Delete"].map((label) => ({ id: label, label }));

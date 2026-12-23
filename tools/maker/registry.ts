@@ -11,8 +11,8 @@ const on = (kind: SelKind) => (ctx: ShellCtx): boolean => ctx.selection === kind
 const row = (id: string, slot: Slot, label: string, needs: readonly string[] = [], when: (ctx: ShellCtx) => boolean = always): Item => ({ id, slot, label, needs, when });
 /** Every Maker control has exactly one home. Rows for later slices (Walls, Move, lenses, radial wedges) are declared here and shown by the slice that mounts them. */
 export const REGISTRY: readonly Item[] = [
-  row("dock:paint", "dock", "Paint", [], editable), row("dock:walls", "dock", "Walls", [], editable), row("dock:objects", "dock", "Objects", [], editable),
-  row("dock:units", "dock", "Units"), row("dock:move", "dock", "Move", [], editable), row("dock:more", "dock", "More"),
+  row("dock:paint", "dock", "Paint", [], editable), row("dock:erase", "dock", "Erase", ["eraseTool"], editable), row("dock:events", "dock", "Events", ["eventsTool"], editable),
+  row("dock:walls", "dock", "Walls", ["wallsTool"], editable), row("dock:more", "dock", "More"),
   row("rail:lighting", "rail", "Lighting / Night", ["lighting"]), row("rail:rules", "rail", "Stage Rules"), row("rail:view", "rail", "View & Art"), row("rail:hud", "rail", "Game UI", ["hudKit"]),
   row("drawer:terrain", "drawer", "Terrain"), row("drawer:props", "drawer", "Props"), row("drawer:recipes", "drawer", "Recipes", ["recipes"]), row("drawer:units", "drawer", "Units"), row("drawer:links", "drawer", "Links"),
   row("pill:undo", "pill", "Undo", [], editable), row("pill:map", "pill", "Map"), row("pill:play", "pill", "Play"), row("pill:more", "pill", "More"),

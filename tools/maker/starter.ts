@@ -92,6 +92,13 @@ export async function starterBytes(store: MakerStore, folder: string, files: Doc
   }
   return out;
 }
+/** Starter ground tileset id for Empty projects before the first paint stroke (read-only preview). */
+export function starterGroundId(files: Readonly<Record<string, unknown>>): string {
+  if (!starterEmpty(files)) return NO_TEXT;
+  const demoMap = Object.keys(docs).filter((p) => p.startsWith("maps/")).map((p) => parse(docs[p])).find((m) => m !== null);
+  const ground = demoMap === undefined || demoMap === null || !Array.isArray(demoMap["layers"]) ? null : demoMap["layers"].find((l) => isObj(l) && typeof l["tileset"] === "string");
+  return isObj(ground) && typeof ground["tileset"] === "string" ? ground["tileset"] : NO_TEXT;
+}
 /** First paint in an Empty project with no ground tileset: copy the starter tileset meta and give the map its ground layer. */
 export function starterGround(files: DocText, map: Obj): { readonly files: DocText; readonly map: Obj } {
   const demoMap = Object.keys(docs).filter((p) => p.startsWith("maps/")).map((p) => parse(docs[p])).find((m) => m !== null);

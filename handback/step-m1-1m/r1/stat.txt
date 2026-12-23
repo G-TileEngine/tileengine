@@ -1,0 +1,22 @@
+ tests/FLOOR                                 |  2 +-
+ tests/editor/stage-place.test.ts            |  2 +-
+ tests/tools/f1-look-kit.test.ts             |  6 +--
+ tests/tools/f2a2-menu-kit.test.ts           | 10 ++--
+ tests/tools/f2b-my-games.test.ts            |  2 +-
+ tests/tools/f3b-pack.test.ts                |  4 +-
+ tests/tools/f4a-tools.test.ts               | 21 ++++----
+ tests/tools/m1-1a-shell.test.ts             | 10 ++--
+ tests/tools/m1-1h-chrome.test.ts            | 10 ++--
+ tests/tools/m1-1k-radial.test.ts            | 25 ++++-----
+ tests/tools/m1-1m-dock-studios-bugs.test.ts | 84 +++++++++++++++++++++++++++++
+ tools/maker/app.css                         | 14 ++---
+ tools/maker/chrome.ts                       |  9 ++--
+ tools/maker/game-menu.ts                    |  5 +-
+ tools/maker/home.ts                         | 26 ++++++++-
+ tools/maker/map-pictures.ts                 |  4 +-
+ tools/maker/radial.ts                       |  6 +--
+ tools/maker/registry.ts                     |  4 +-
+ tools/maker/stage.ts                        | 36 +++++++------
+ tools/maker/starter.ts                      |  7 +++
+ tools/maker/tool-bar.ts                     | 41 ++++++++++----
+ 21 files changed, 233 insertions(+), 95 deletions(-)

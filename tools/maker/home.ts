@@ -583,7 +583,29 @@ document.querySelector("#app")?.addEventListener("wheel", (ev) => {
   const box = got.body.getBoundingClientRect(), cam = cameraFor((state.current ?? NO_KEY) + "/" + (state.stageId ?? NO_KEY), got.view);
   showCam(got.grid, zoomAt(cam, Math.exp(-w.deltaY / 400), w.clientX - box.left, w.clientY - box.top, got.view));
 }, { passive: false });
-const CLEAN_TAP_PX = 12;
+const CLEAN_TAP_PX = 12, TOAST_SWIPE_PX = 28;
+let toastDrag: { id: number; x: number; y: number } | null = null;
+function toastPointer(ev: PointerEvent): void {
+  if (ev.type === "pointerdown") {
+    if (state.toast === null || !(ev.target instanceof Element) || ev.target.closest(".toast") === null || ev.target.closest("[data-act='undo']") !== null) return;
+    toastDrag = { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
+    return;
+  }
+  if (toastDrag === null || ev.pointerId !== toastDrag.id) return;
+  if (ev.type === "pointermove" && Math.hypot(ev.clientX - toastDrag.x, ev.clientY - toastDrag.y) >= TOAST_SWIPE_PX) {
+    toastDrag = null;
+    window.clearTimeout(timer);
+    state.toast = null;
+    state.undo = null;
+    swallowClick = true;
+    paint();
+    return;
+  }
+  if (ev.type !== "pointermove") {
+    toastDrag = null;
+  }
+}
+for (const kind of ["pointerdown", "pointermove", "pointerup", "pointercancel"]) document.addEventListener(kind, (ev) => toastPointer(ev as PointerEvent), true);
 const board = { ids: new Set<number>(), x: 0, y: 0, dirty: false };
 const track = (ev: Event): void => {
   const p = ev as PointerEvent;
@@ -647,7 +669,9 @@ document.addEventListener("click", (ev) => {
     swallowClick = false;
     return;
   }
+  const inToast = ev.target instanceof Element && ev.target.closest(".toast") !== null;
   const node = ev.target instanceof Element ? ev.target.closest("[data-act]") : null, act = node === null ? null : node.getAttribute("data-act");
+  if (inToast && act !== "undo") return;
   if (act === "s:recentre") {
     dropCamera();
     mapShut();
