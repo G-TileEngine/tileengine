@@ -35,6 +35,14 @@
   --toy-face: #fffaf0;
   --toy-on: #fff3c4;
   --toy-gold: #d4a017;
+  --toy-rim: #ffffff;
+  --toy-shadow: 0 4px 10px rgba(18,20,26,.16);
+  --toy-paint-a: #e8f4ff; --toy-paint-b: #bfe0ff; --toy-paint-ink: #134a9e;
+  --toy-erase-a: #fff0f1; --toy-erase-b: #ffc9cf; --toy-erase-ink: #a61d31;
+  --toy-events-a: #fff7df; --toy-events-b: #ffdf8e; --toy-events-ink: #8a4b00;
+  --toy-more-a: #f3ecff; --toy-more-b: #dac7ff; --toy-more-ink: #5725a8;
+  --toy-ok-a: #e7fbf0; --toy-ok-b: #b8efc9; --toy-ok-ink: #156236;
+  --toy-indigo-a: #edf0ff; --toy-indigo-b: #cbd4ff; --toy-indigo-ink: #2a3c9e;
   --radius: 16px;
   --stage-bg: #1a2233;
 }
@@ -65,6 +73,14 @@ html[data-theme="dark"] {
   --toy-face: #343844;
   --toy-on: #4a4122;
   --toy-gold: #e0b23a;
+  --toy-rim: #3e4656;
+  --toy-shadow: 0 4px 12px rgba(0,0,0,.45);
+  --toy-paint-a: #1e3554; --toy-paint-b: #14253d; --toy-paint-ink: #9ed0ff;
+  --toy-erase-a: #472129; --toy-erase-b: #32161c; --toy-erase-ink: #ffb3bc;
+  --toy-events-a: #473618; --toy-events-b: #33250f; --toy-events-ink: #ffd875;
+  --toy-more-a: #342452; --toy-more-b: #24183b; --toy-more-ink: #d4b8ff;
+  --toy-ok-a: #183d29; --toy-ok-b: #102a1c; --toy-ok-ink: #8be6aa;
+  --toy-indigo-a: #242d57; --toy-indigo-b: #192040; --toy-indigo-ink: #b8c4ff;
   --shadow: 0 8px 24px rgba(0,0,0,.45);
 }
 @media (prefers-color-scheme: dark) {
@@ -95,6 +111,14 @@ html[data-theme="dark"] {
   --toy-face: #343844;
   --toy-on: #4a4122;
   --toy-gold: #e0b23a;
+  --toy-rim: #3e4656;
+  --toy-shadow: 0 4px 12px rgba(0,0,0,.45);
+  --toy-paint-a: #1e3554; --toy-paint-b: #14253d; --toy-paint-ink: #9ed0ff;
+  --toy-erase-a: #472129; --toy-erase-b: #32161c; --toy-erase-ink: #ffb3bc;
+  --toy-events-a: #473618; --toy-events-b: #33250f; --toy-events-ink: #ffd875;
+  --toy-more-a: #342452; --toy-more-b: #24183b; --toy-more-ink: #d4b8ff;
+  --toy-ok-a: #183d29; --toy-ok-b: #102a1c; --toy-ok-ink: #8be6aa;
+  --toy-indigo-a: #242d57; --toy-indigo-b: #192040; --toy-indigo-ink: #b8c4ff;
     --shadow: 0 8px 24px rgba(0,0,0,.45);
   }
 }

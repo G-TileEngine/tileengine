@@ -193,3 +193,21 @@ button:active:not(:disabled):not(.cell) { filter: brightness(0.94); }
 .tray-pill > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tray-min .btn.icon[aria-label="Expand palette"] .ico { transform: rotate(180deg); }
 .cell.ev { outline: 3px dashed var(--accent); outline-offset: -3px; }
+
+/* M1-1o: Toy-Box tactile skin, per-tone gradients, multi-tone picture icons, and 36 px studio/unit badges. */
+.toy-ico { width: 22px; height: 22px; flex: none; display: block; }
+.toy-badge { width: 36px; height: 36px; flex: none; border-radius: 10px; display: inline-grid; place-items: center; border: 2px solid var(--toy-rim); box-shadow: 0 2px 0 var(--toy-lip), var(--toy-shadow); }
+.place-row { justify-content: flex-start; gap: 10px; text-align: left; }
+.stage-pill, .pill-btn, .pill-split { box-shadow: inset 0 0 0 2px var(--toy-rim), var(--toy-shadow); }
+.dock6 .tool { box-shadow: inset 0 0 0 2px var(--toy-rim), 0 3px 0 var(--toy-lip), var(--toy-shadow); }
+.dock6 .tool:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 0 0 2px var(--toy-rim), 0 1px 0 var(--toy-lip); }
+.dock6 .tool[data-tone="paint"], .radial .wedge[data-tone="paint"], .toy-badge[data-tone="paint"] { background: linear-gradient(180deg, var(--toy-paint-a), var(--toy-paint-b)); color: var(--toy-paint-ink); }
+.dock6 .tool[data-tone="erase"], .radial .wedge[data-tone="erase"], .toy-badge[data-tone="erase"] { background: linear-gradient(180deg, var(--toy-erase-a), var(--toy-erase-b)); color: var(--toy-erase-ink); }
+.dock6 .tool[data-tone="events"], .radial .wedge[data-tone="events"], .toy-badge[data-tone="events"] { background: linear-gradient(180deg, var(--toy-events-a), var(--toy-events-b)); color: var(--toy-events-ink); }
+.dock6 .tool[data-tone="more"], .radial .wedge[data-tone="more"], .toy-badge[data-tone="more"] { background: linear-gradient(180deg, var(--toy-more-a), var(--toy-more-b)); color: var(--toy-more-ink); }
+.dock6 .tool[data-tone="ok"], .radial .wedge[data-tone="ok"], .toy-badge[data-tone="ok"] { background: linear-gradient(180deg, var(--toy-ok-a), var(--toy-ok-b)); color: var(--toy-ok-ink); }
+.dock6 .tool[data-tone="indigo"], .radial .wedge[data-tone="indigo"], .toy-badge[data-tone="indigo"] { background: linear-gradient(180deg, var(--toy-indigo-a), var(--toy-indigo-b)); color: var(--toy-indigo-ink); }
+.radial .wedge { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; box-shadow: inset 0 0 0 2px var(--toy-rim), 0 3px 0 var(--toy-lip), var(--toy-shadow); font-weight: 700; }
+.radial .wedge:active { transform: translateY(1px); box-shadow: inset 0 0 0 2px var(--toy-rim), 0 1px 0 var(--toy-lip); }
+.radial .wedge .toy-ico { width: 16px; height: 16px; }
+.radial-hub { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 2px 6px; box-shadow: var(--toy-shadow); }

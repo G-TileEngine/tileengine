@@ -1,4 +1,5 @@
 import { icon, type IconName } from "./icons.ts";
+import { toyBadge, type ToyIconName, type ToyTone } from "./toy-icons.ts";
 import { LINK_LABEL } from "./stage-sheets.ts";
 import { drawerHtml, type DrawerEntry } from "./drawer.ts";
 const amp = String.fromCharCode(38);
@@ -81,8 +82,11 @@ export function placedSheet(name: string, blocks: boolean, nudge: { readonly x: 
   return toolSheet("objects", `${esc(name)}${blocks ? " · Blocks the way" : ""}`, body);
 }
 const GROUP_MIN = 4;
+const STUDIO_ART: Readonly<Record<string, { readonly icon: ToyIconName; readonly tone: ToyTone }>> = { bakeSketchbook: { icon: "art", tone: "paint" }, spriteFitter: { icon: "art", tone: "indigo" }, animStudio: { icon: "unit", tone: "events" }, effects: { icon: "effects", tone: "more" }, combatRoom: { icon: "try", tone: "erase" }, sceneDirector: { icon: "scene", tone: "indigo" }, hudKit: { icon: "details", tone: "paint" }, shareCodes: { icon: "share", tone: "ok" }, mods: { icon: "more", tone: "more" } };
+const DEFAULT_STUDIO_ART = { icon: "more", tone: "more" } as const;
 function studioCard(entry: StudioEntry): string {
-  return `<button type="button" class="list-row studio-card" data-act="s:more:${entry.id}">${icon(entry.glyph)}<span class="grow">${esc(entry.label)}</span>${icon("chevron")}</button>`;
+  const art = STUDIO_ART[entry.id] ?? DEFAULT_STUDIO_ART;
+  return `<button type="button" class="list-row studio-card" data-act="s:more:${entry.id}">${toyBadge(art.icon, art.tone)}<span class="grow">${esc(entry.label)}</span>${icon("chevron")}</button>`;
 }
 /** M1-1m progressive Studios launcher: flat cards when 1-3 live, grouped under 4 permanent buckets when 4+ live. */
 export function moreSheet(caps: readonly string[] = STUDIO_CAPS): string {

@@ -8,7 +8,7 @@ import type { SessionParty } from "../../src/types/core-types.ts";
 import { loadLayer, type Bitmap } from "./backdrop.ts";
 import { boardBox, fit } from "./board.ts";
 import { picturesFor } from "./art.ts";
-import { centreOn, clamp, createCam, floorS, seatCam, tickCam, type PlayCam } from "./camera-touch.ts";
+import { backingOf, centreOn, centreTarget, clamp, createCam, floorS, seatCam, tickCam, type PlayCam } from "./camera-touch.ts";
 import { createHud, XP_H } from "./hud.ts";
 import { litPlan, nightPools, nightSwap, picturesOf, sourceOf } from "./looks.ts";
 import { createMatch, DEFAULT_SPELL_REACH } from "./match.ts";
@@ -38,12 +38,26 @@ type BackSheet = { readonly sheet: { readonly id: string; readonly columns: numb
 let painted: BackSheet[] | null = null, held: { src: object; list: BackSheet[] | null; scene: ReturnType<typeof link.scene> } | null = null;
 const cam: PlayCam = createCam(1);
 let seated = false;
+let seatKey = "";
 const dpr = (): number => devicePixelRatio || 1;
-const band = (): { s: number; padX: number; padY: number; devW: number; devH: number } => {
-  const ratio = dpr(), devW = canvas.clientWidth * ratio, devH = canvas.clientHeight * ratio;
-  return { ...fit(devW, devH, match.world.grid.cols, match.world.grid.rows, ratio, match.cell), devW, devH };
+const band = (): { s: number; padX: number; padY: number; devW: number; devH: number; ratio: number } => {
+  const b = backingOf(canvas.width, canvas.height, canvas.clientWidth, canvas.clientHeight, dpr());
+  return { ...fit(b.devW, b.devH, match.world.grid.cols, match.world.grid.rows, b.ratio, match.cell), ...b };
 };
-const seat = (): void => { const box = band(); if (canvas.clientWidth > 0) { seatCam(cam, box.s, dpr(), match.cell); seated = true; } };
+const centreAt = (b: { readonly devW: number; readonly devH: number }): void => {
+  const at = centreTarget(match.recentreTarget(), match.world.grid.cols, match.world.grid.rows);
+  const f = fitView(b.devW, b.devH, cam.s, match.cell.w, match.cell.h);
+  centreOn(cam, at, f, 0, match.cell.w, 0, match.cell.h);
+  clamp(cam, f, match.world.grid.cols, match.world.grid.rows, match.cell);
+};
+const seat = (): void => {
+  if (canvas.clientWidth <= 0) return;
+  const box = band();
+  seatCam(cam, box.s, box.ratio, match.cell);
+  centreAt(box);
+  seatKey = `${box.devW}x${box.devH}`;
+  seated = true;
+};
 const env = { requestAnimationFrame: (cb: (ts: number) => void) => requestAnimationFrame(cb), cancelAnimationFrame: (id: number) => cancelAnimationFrame(id), document, OffscreenCanvas, ResizeObserver, warn: (message: string) => console.warn(message), get devicePixelRatio() { return devicePixelRatio; } } as HostEnv;
 const load = (id: string): Promise<OffscreenCanvas> => {
   const ready = sheets.get(id); if (ready !== undefined) return Promise.resolve(ready);
@@ -58,13 +72,29 @@ const load = (id: string): Promise<OffscreenCanvas> => {
 const end = { go(): void { location.reload(); } };
 const hud = createHud({
   choose: (kind) => match.choose(kind), wait: () => match.wait(), endTurn: () => match.endTurn(), menu: () => undefined,
-  restart: () => { if (back !== undefined) end.go(); else location.reload(); }, closeTalk: () => match.closeTalk(), recentre: () => { const at = match.recentreTarget(); if (at === null) return; const b = band(), f = fitView(b.devW, b.devH, cam.s, match.cell.w, match.cell.h); centreOn(cam, at, f, 0, match.cell.w, 0, match.cell.h); clamp(cam, f, match.world.grid.cols, match.world.grid.rows, match.cell); },
+  restart: () => {
+    if (back !== undefined) {
+      end.go();
+    } else {
+      location.reload();
+    }
+  },
+  closeTalk: () => match.closeTalk(),
+  recentre: () => {
+    const b = band();
+    seatCam(cam, b.s, b.ratio, match.cell);
+    centreAt(b);
+  },
 });
 const driver = createDriver({
   env, canvas: canvas as HostCanvas, clock: match.world.clock, clear: CLEAR, load, pixels, alpha: (id) => alphas.get(id), sun: true, sunPane: pane, lighting: regime, sunFloorS: () => floorS(canvas.width / (canvas.getBoundingClientRect().width || canvas.width), match.cell),
   view: () => {
-    if (!seated) seat();
-    const box = band(), shown = fitView(box.devW, box.devH, cam.s, match.cell.w, match.cell.h);
+    const probe = band();
+    if (!seated || `${probe.devW}x${probe.devH}` !== seatKey) {
+      seat();
+    }
+    const box = band();
+    const shown = fitView(box.devW, box.devH, cam.s, match.cell.w, match.cell.h);
     if (match.followId !== null) { const u = match.world.units.get(match.followId); if (u !== undefined) tickCam(cam, 16, u.at, shown, match.cell); }
     const seen = match.view(), note = misses.length === 0 ? seen.note : seen.note === null ? misses.join("\n") : `${seen.note}\n${misses.join("\n")}`; hud.render({ ...seen, note });
     const lite = driver.stats.lite;
