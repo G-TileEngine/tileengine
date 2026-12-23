@@ -33,7 +33,7 @@ const run = async (acts: readonly string[], host: Host, io: { store: ReturnType<
   for (const act of acts) out = await stageClick(act, STAGE, out, io);
   return out;
 };
-const wedges = (html: string): string[] => [...html.matchAll(/class="wedge[^"]*" data-act="s:rad:([^"]+)"[^>]*>([^<]*)</g)].map((m) => m[2] ?? "");
+const wedges = (html: string): string[] => [...html.matchAll(/class="wedge[^"]*" data-act="s:rad:([^"]+)"[^>]*>(?:<svg[^>]*>.*?<\/svg>)?<span>([^<]*)<\/span>/g)].map((m) => m[2] ?? "");
 const wheel = (html: string): string | null => /data-radial="(\w+)"/.exec(html)?.[1] ?? null;
 const objsOf = (files: unknown): Obj[] => {
   const p = parseProject(files as Record<string, string>);

@@ -1,7 +1,13 @@
 import { icon } from "./icons.ts";
+import { toyBadge, type ToyIconName, type ToyTone } from "./toy-icons.ts";
 const amp = String.fromCharCode(38);
 const esc = (t: string): string => t.replace(/[&<>"']/g, (ch) => ch === amp ? amp + "amp;" : ch === "<" ? amp + "lt;" : ch === ">" ? amp + "gt;" : ch === '"' ? amp + "quot;" : amp + "#39;");
-export const placeButtons = (rows: readonly { readonly id: string; readonly label: string }[]): string => rows.map((row) => `<button type="button" class="btn ghost" data-act="s:place:${esc(row.id)}">${esc(row.label)}</button>`).join("");
+const PLACE_ART: Readonly<Record<string, { readonly icon: ToyIconName; readonly tone: ToyTone }>> = { spawn: { icon: "spawn", tone: "ok" }, npc: { icon: "unit", tone: "events" }, enemy: { icon: "enemy", tone: "erase" } };
+export const placeButtons = (rows: readonly { readonly id: string; readonly label: string }[]): string => rows.map((row) => {
+  const art = PLACE_ART[row.id];
+  const badge = art === undefined ? "" : toyBadge(art.icon, art.tone);
+  return `<button type="button" class="btn ghost place-row" data-act="s:place:${esc(row.id)}">${badge}<span>${esc(row.label)}</span></button>`;
+}).join("");
 export const LINK_LABEL = { stairs: "Stairs", door: "Door", gate: "Gate" } as const;
 export const linkRows = (rows: readonly { readonly id: string; readonly name: string }[]): string => rows.map((row) => `<button type="button" class="btn ghost" data-act="s:to:${esc(row.id)}">${esc(row.name)}</button>`).join("");
 export const goesSheet = (label: string, rows: readonly { readonly id: string; readonly name: string }[]): string => `<div class="scrim"><div class="sheet" role="dialog"><h2>${esc(label)} goes to</h2>${linkRows(rows)}<button type="button" class="btn ghost" data-act="s:close">Close</button></div></div>`;

@@ -1,4 +1,5 @@
 import { radialPages as pageRing, type Wedge } from "./registry.ts";
+import { toyIcon, type ToyIconName, type ToyTone } from "./toy-icons.ts";
 const amp = String.fromCharCode(38);
 const ENT: Readonly<Record<string, string>> = {
   [amp]: amp + "amp;",
@@ -12,6 +13,7 @@ export type RadialKind = "unit" | "object" | "tile";
 export type RadialAction = { readonly id: string; readonly label: string };
 const NO_PAGE: readonly Wedge[] = [];
 export const WEDGE = 58, RADIAL_REACH = 92, EDGE_PAD = 4, DOCK_H = 80;
+const WEDGE_ART: Readonly<Record<string, { readonly icon: ToyIconName; readonly tone: ToyTone }>> = { object: { icon: "object", tone: "ok" }, unit: { icon: "unit", tone: "events" }, what: { icon: "unit", tone: "events" }, move: { icon: "move", tone: "paint" }, blocks: { icon: "blocks", tone: "indigo" }, turn: { icon: "turn", tone: "indigo" }, details: { icon: "details", tone: "more" }, try: { icon: "try", tone: "ok" }, remove: { icon: "remove", tone: "erase" } };
 /** M1-1k static radial registry: one action list per tap-selected kind. Part 2 and Part 3 add actions here; the wheel itself never changes. */
 export const RADIAL_ACTIONS: Readonly<Record<RadialKind, readonly RadialAction[]>> = {
   unit: [{ id: "what", label: "What do they do?" }, { id: "move", label: "Move" }, { id: "details", label: "Details" }, { id: "try", label: "Test" }, { id: "remove", label: "Remove" }],
@@ -34,7 +36,10 @@ export function radialHtml(view: RadialView): string {
   const pages = radialPages(view.actions, view.first), page = pages[Math.min(view.page, pages.length - 1)] ?? NO_PAGE, n = Math.max(1, page.length);
   const wedges = page.map((w, i) => {
     const a = (i / n) * 2 * Math.PI - Math.PI / 2, dx = Math.round(Math.cos(a) * (RADIAL_REACH - WEDGE / 2) * 10) / 10, dy = Math.round(Math.sin(a) * (RADIAL_REACH - WEDGE / 2) * 10) / 10;
-    return '<button type="button" class="wedge' + (w.page ? " wedge-page" : "") + '" data-act="s:rad:' + esc(w.id) + '" style="left:' + dx + "px;top:" + dy + 'px">' + esc(w.label) + "</button>";
+        const art = WEDGE_ART[w.id];
+    const tone = art === undefined ? "" : ' data-tone="' + art.tone + '"';
+    const pic = art === undefined ? "" : toyIcon(art.icon);
+    return '<button type="button" class="wedge' + (w.page ? " wedge-page" : "") + '" data-act="s:rad:' + esc(w.id) + '"' + tone + ' style="left:' + dx + "px;top:" + dy + 'px">' + pic + "<span>" + esc(w.label) + "</span></button>";
   }).join("");
   return '<div class="radial-catch" data-act="s:rad:close" aria-hidden="true"></div><div class="radial" role="menu" aria-label="' + esc(view.title) + '" data-radial="' + view.who + '" data-at="' + esc(view.at) + '"><span class="radial-hub">' + esc(view.title) + "</span>" + wedges + "</div>";
 }
