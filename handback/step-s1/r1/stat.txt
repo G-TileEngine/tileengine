@@ -1,0 +1,7 @@
+ tests/FLOOR                              |  2 +-
+ tests/tools/m1-1b-camera.test.ts         | 14 ++++---
+ tests/tools/s1-sweep-touch-blank.test.ts | 70 ++++++++++++++++++++++++++++++++
+ tools/maker/app.css                      |  6 +++
+ tools/maker/camera.ts                    |  6 +--
+ tools/play-stage/looks.ts                | 12 +++++-
+ 6 files changed, 99 insertions(+), 11 deletions(-)

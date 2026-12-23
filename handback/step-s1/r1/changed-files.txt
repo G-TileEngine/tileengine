@@ -1,0 +1,6 @@
+M	tests/FLOOR
+M	tests/tools/m1-1b-camera.test.ts
+A	tests/tools/s1-sweep-touch-blank.test.ts
+M	tools/maker/app.css
+M	tools/maker/camera.ts
+M	tools/play-stage/looks.ts
