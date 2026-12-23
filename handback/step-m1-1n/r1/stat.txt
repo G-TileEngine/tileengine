@@ -1,0 +1,13 @@
+ tests/FLOOR                                 |   2 +-
+ tests/tools/f1-look-kit.test.ts             |   2 +-
+ tests/tools/f4a-tools.test.ts               |  20 +++--
+ tests/tools/f4b2b-objects-tool.test.ts      |   2 +-
+ tests/tools/m1-1h-chrome.test.ts            |   4 +-
+ tests/tools/m1-1j-drawer.test.ts            |   5 +-
+ tests/tools/m1-1n-tray-erase-events.test.ts | 134 ++++++++++++++++++++++++++++
+ tools/maker/app.css                         |   6 ++
+ tools/maker/chrome.ts                       |   2 +-
+ tools/maker/drawer.ts                       |  36 +++++++-
+ tools/maker/stage.ts                        | 107 ++++++++++++++++++----
+ tools/maker/tool-bar.ts                     |  29 ++++--
+ 12 files changed, 304 insertions(+), 45 deletions(-)
