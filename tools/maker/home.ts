@@ -37,9 +37,8 @@ import { addPicture, artLines, artSheet, dropLayer, hideArt, setArtLines, setArt
 import type { SessionParty, SessionSave } from "../../src/types/core-types.ts";
 import type { LinkEvent } from "../../src/rules/session/links.ts";
 import { keptLine, readAutosave, writeAutosave } from "./session.ts";
+import { esc } from "./html.ts";
 const OPFS = "This browser can't save projects here. Open the app from its web address.";
-const amp = String.fromCharCode(38);
-const esc = (t: string): string => t.replace(/[&<>"']/g, (ch) => ch === amp ? amp + "amp;" : ch === "<" ? amp + "lt;" : ch === ">" ? amp + "gt;" : ch === '"' ? amp + "quot;" : amp + "#39;");
 type State = { screen: "load" | "home" | "pick" | "name" | "rename" | "menu" | "stage" | "trash" | "fatal" | "missing"; rows: readonly Row[]; trash: readonly Row[]; banner: string | null; toast: string | null; undo: "room" | "unit" | "rule" | "level" | "effect" | null; tpl: "demo" | "empty"; name: string; menu: string | null; current: string | null; stageId: string | null; files: DocText; rev: number; dirty: boolean; readOnly: boolean; problems: readonly string[] };
 const state: State = { screen: "load", rows: [], trash: [], banner: null, toast: null, undo: null, tpl: "demo", name: "My game", menu: null, current: null, stageId: null, files: {}, rev: 0, dirty: false, readOnly: false, problems: [] };
 let kept = new Map<string, string>();
@@ -131,9 +130,31 @@ function placeRadial(root: HTMLElement): void {
   ring.style.left = at.x + "px";
   ring.style.top = at.y + "px";
 }
+const toastHtml = (): string => state.toast === null ? "" : `<div class="toast${unitEditing() || rulesOpen() || levelsOpen() || fxOpen() || menuView() !== "none" ? " above" : ""}" role="status"><span>${esc(state.toast)}</span><button type="button" class="btn ghost" data-act="undo">Undo</button></div>`;
+function syncToast(): void {
+  const host = app(), old = host.querySelector(".toast"), html = toastHtml();
+  if (html === "") {
+    if (old !== null) {
+      old.remove();
+      forgetMount();
+    }
+    return;
+  }
+  const box = document.createElement("div");
+  box.innerHTML = html;
+  const next = box.firstElementChild;
+  if (next !== null) {
+    if (old !== null) {
+      old.replaceWith(next);
+    } else {
+      host.insertAdjacentElement("beforeend", next);
+    }
+    forgetMount();
+  }
+}
 function paint(): void {
   stopPreview();
-  const root = app(), banner = state.banner === null ? "" : `<p class="banner bad" role="alert">${esc(state.banner)} <button type="button" class="btn ghost" data-act="dismiss">Dismiss</button></p>`, toast = state.toast === null ? "" : `<div class="toast${unitEditing() || rulesOpen() || levelsOpen() || fxOpen() || menuView() !== "none" ? " above" : ""}" role="status"><span>${esc(state.toast)}</span><button type="button" class="btn ghost" data-act="undo">Undo</button></div>`;
+  const root = app(), banner = state.banner === null ? "" : `<p class="banner bad" role="alert">${esc(state.banner)} <button type="button" class="btn ghost" data-act="dismiss">Dismiss</button></p>`, toast = toastHtml();
   if (state.screen === "fatal") { mount(root, state.screen, `<div class="body"><p class="banner bad" role="alert">${esc(OPFS)}</p></div>`); return; }
   if (state.screen === "missing") {
     dropStage();
@@ -360,6 +381,7 @@ async function run(act: string): Promise<void> {
       if (span !== null) span.textContent = hit.shown;
       const sib = span?.nextElementSibling;
       if (sib instanceof HTMLElement && sib.tagName === "P" && sib.textContent === "Same as army") { const btn = document.createElement("button"); btn.type = "button"; btn.className = "btn ghost"; btn.setAttribute("data-act", `u:reset:${key}`); btn.textContent = "Reset"; sib.replaceWith(btn); }
+      syncToast();
       return;
     }
     paint(); return;
@@ -573,7 +595,6 @@ function cameraPointer(ev: PointerEvent): void {
     drag = null;
   }
 }
-for (const kind of ["pointerdown", "pointermove", "pointerup", "pointercancel"]) document.addEventListener(kind, (ev) => cameraPointer(ev as PointerEvent));
 document.querySelector("#app")?.addEventListener("wheel", (ev) => {
   const w = ev as WheelEvent, got = stageView();
   if (got === null || !(w.target instanceof Element) || w.target.closest(".body.stage") === null) {
@@ -605,7 +626,6 @@ function toastPointer(ev: PointerEvent): void {
     toastDrag = null;
   }
 }
-for (const kind of ["pointerdown", "pointermove", "pointerup", "pointercancel"]) document.addEventListener(kind, (ev) => toastPointer(ev as PointerEvent), true);
 const board = { ids: new Set<number>(), x: 0, y: 0, dirty: false };
 const track = (ev: Event): void => {
   const p = ev as PointerEvent;
@@ -619,7 +639,6 @@ const track = (ev: Event): void => {
   }
   board.dirty = board.dirty || board.ids.size > 1 || ev.type === "pointercancel" || Math.hypot(p.clientX - board.x, p.clientY - board.y) >= CLEAN_TAP_PX;
 };
-for (const kind of ["pointerdown", "pointermove", "pointerup", "pointercancel"]) document.addEventListener(kind, track, true);
 
 /** M1-1d: a plain tap on a cell is re-aimed at the unit or tall object picture under the finger, through the camera-transformed grid box. */
 function aimTap(act: string, ev: MouseEvent): string {
@@ -707,19 +726,35 @@ document.addEventListener("click", (ev) => {
 let held: { act: string; t: number } | null = null;
 /** M1-1k: a touch hold opens the wheel on pointerup; the click that follows the same hold is swallowed once, so it does not land on the new catch layer and close the wheel. */
 let swallowClick = false;
-document.addEventListener("pointerdown", (ev) => {
+function holdPointer(ev: PointerEvent): void {
+  if (ev.type !== "pointerdown" && ev.type !== "pointerup") {
+    return;
+  }
   const node = ev.target instanceof Element ? ev.target.closest("[data-act]") : null, act = node?.getAttribute("data-act") ?? NO_ACT;
-  held = act.startsWith("s:cell:") ? { act, t: ev.timeStamp } : null;
-  swallowClick = false;
-});
-document.addEventListener("pointerup", (ev) => {
-  const node = ev.target instanceof Element ? ev.target.closest("[data-act]") : null, act = node?.getAttribute("data-act") ?? NO_ACT;
+  if (ev.type === "pointerdown") {
+    held = act.startsWith("s:cell:") ? { act, t: ev.timeStamp } : null;
+    swallowClick = false;
+    return;
+  }
   if (held !== null && held.act === act && ev.timeStamp - held.t >= 500 && !board.dirty) {
     swallowClick = true;
     go(aimTap(act, ev));
   }
   held = null;
-});
+}
+const POINTER_EVENTS = ["pointerdown", "pointermove", "pointerup", "pointercancel"] as const;
+for (const kind of POINTER_EVENTS) {
+  document.addEventListener(kind, (ev) => {
+    const p = ev as PointerEvent;
+    toastPointer(p);
+    track(p);
+  }, true);
+  document.addEventListener(kind, (ev) => {
+    const p = ev as PointerEvent;
+    cameraPointer(p);
+    holdPointer(p);
+  });
+}
 document.addEventListener("input", (ev) => { const node = ev.target; if (!(node instanceof HTMLInputElement)) return; if (node.hasAttribute("data-lvl")) { go(`l:set:${node.getAttribute("data-lvl") ?? ""}:${node.value}`); return; } if (node.hasAttribute("data-find")) { addFind(node.value); const q = node.value.toLowerCase(); for (const el of document.querySelectorAll("[data-add]")) if (el instanceof HTMLElement) el.hidden = q !== "" && !(el.getAttribute("data-add") ?? "").toLowerCase().includes(q); return; } if (node.hasAttribute("data-name")) state.name = node.value; if (node.hasAttribute("data-room")) roomLine(node.value); if (node.hasAttribute("data-unit")) unitLine(node.value); if (node.hasAttribute("data-knob")) { const key = node.getAttribute("data-knob") ?? ""; go(fxOpen() ? `e:set:${key}:${node.value}` : key === "unit_hp" || key === "unit_atk" ? `u:stat:${key}:${node.value}` : `a:set:${key}:${node.value}`); } if (node.hasAttribute("data-talk")) { const max = Number(node.getAttribute("data-max")), next = stageLine(node.value, max); if (node.value !== next) node.value = next; } });
 document.addEventListener("change", (ev) => { const node = ev.target; if (node instanceof HTMLInputElement && node.hasAttribute("data-fxname")) { go(`e:name:${node.value}`); return; } if (!(node instanceof HTMLInputElement) || !node.hasAttribute("data-art")) return; const file = node.files?.[0]; node.value = ""; if (file === undefined) return; gate = gate.then(async () => { if (store === null || state.current === null || state.stageId === null || state.screen !== "stage" || state.readOnly) return; if (!await saveStage()) { setArtNote(state.banner ?? "Couldn't save."); paint(); return; } let raw: Uint8Array; try { raw = await uploadBytes(file); } catch (e) { setArtNote(`Couldn't add ${file.name}: ${e instanceof Error ? e.message : "read failed"}`); paint(); return; } const got = await addPicture(store, state.current, state.files, state.rev, state.stageId, nowIso(), file.name, raw); if (!got.ok) { setArtNote(got.line); paint(); return; } state.files = got.files; state.rev = got.rev; state.dirty = false; state.banner = null; setArtNote(null); dropUndo(); setArtLines(await artLines(store, state.current, state.files, state.stageId)); paint(); }).catch(fail); });
 // M1-1h: a viewport change (rotation, browser chrome) re-clamps the live stage camera to the new view at once.

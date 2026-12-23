@@ -1,7 +1,6 @@
 import { icon } from "./icons.ts";
 import { toyBadge, type ToyIconName, type ToyTone } from "./toy-icons.ts";
-const amp = String.fromCharCode(38);
-const esc = (t: string): string => t.replace(/[&<>"']/g, (ch) => ch === amp ? amp + "amp;" : ch === "<" ? amp + "lt;" : ch === ">" ? amp + "gt;" : ch === '"' ? amp + "quot;" : amp + "#39;");
+import { esc } from "./html.ts";
 const PLACE_ART: Readonly<Record<string, { readonly icon: ToyIconName; readonly tone: ToyTone }>> = { spawn: { icon: "spawn", tone: "ok" }, npc: { icon: "unit", tone: "events" }, enemy: { icon: "enemy", tone: "erase" } };
 export const placeButtons = (rows: readonly { readonly id: string; readonly label: string }[]): string => rows.map((row) => {
   const art = PLACE_ART[row.id];

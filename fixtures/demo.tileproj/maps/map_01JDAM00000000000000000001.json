@@ -141,7 +141,8 @@
   "objects": [
     {"id": "oak-1", "assetId": "asset_07aac8f778572536", "at": {"c": 4, "r": 2}, "footprint": {"w": 1, "h": 1}},
     {"id": "oak-2", "assetId": "asset_fdf4ea322976111f", "at": {"c": 5, "r": 5}, "footprint": {"w": 1, "h": 1}},
-    {"id": "house-1", "assetId": "asset_4e35d3f410735c07", "at": {"c": 3, "r": 6}, "footprint": {"w": 2, "h": 1}}
+    {"id": "house-1", "assetId": "asset_4e35d3f410735c07", "at": {"c": 3, "r": 6}, "footprint": {"w": 2, "h": 1},
+      "blocks": true}
   ],
   "createdAt": "2026-11-18T00:00:00Z",
   "updatedAt": "2026-11-18T00:00:00Z"

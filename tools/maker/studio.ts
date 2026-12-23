@@ -1,10 +1,5 @@
 import { heldCamera, setCamera, type Cam } from "./camera.ts";
-const amp = String.fromCharCode(38);
-const ENT: Readonly<Record<string, string>> = { [amp]: `${amp}amp;`, "<": `${amp}lt;`, ">": `${amp}gt;`, '"': `${amp}quot;`, "'": `${amp}#39;` };
-const esc = (t: string): string => [...t].map((ch) => {
-  const hit = ENT[ch];
-  return hit === undefined ? ch : hit;
-}).join("");
+import { esc } from "./html.ts";
 /** Shell-owned stage state a full-screen Studio Sheet must give back unchanged: selection, open sheet, tool and the Undo stack. Camera (x, y, zoom) joins this snapshot in M1-1b. */
 export type StageSnap = { sel: unknown; sheet: unknown; tool: unknown; stack: readonly unknown[]; redo?: unknown; cam?: Cam | undefined };
 let held: { readonly stage: string; readonly snap: StageSnap } | null = null;

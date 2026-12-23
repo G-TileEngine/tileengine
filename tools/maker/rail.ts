@@ -2,16 +2,11 @@ import { icon, type IconName } from "./icons.ts";
 import { slotItems, type ShellCtx } from "./registry.ts";
 import { studioShell } from "./studio.ts";
 import { lightingOf, LIGHTING_VALUES, type LightingName } from "../../src/project/load/index.ts";
+import { esc } from "./html.ts";
 type Obj = Record<string, unknown>;
 /** M1-1i: the collapsible right-edge side rail ("lenses") drawn from the registry's rail rows, the Lighting lens and Project Settings with the Theme choice. */
 export type RailHost = { readonly files: Obj; readonly stage: Obj; readonly readOnly: boolean; readonly painting: boolean; readonly gridOn: boolean; readonly simple: boolean };
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
-const amp = String.fromCharCode(38);
-const ENT: Readonly<Record<string, string>> = { [amp]: `${amp}amp;`, "<": `${amp}lt;`, ">": `${amp}gt;`, '"': `${amp}quot;`, "'": `${amp}#39;` };
-const esc = (t: string): string => [...t].map((ch) => {
-  const hit = ENT[ch];
-  return hit === undefined ? ch : hit;
-}).join("");
 const NO_CAPS: readonly string[] = [], DAY = "day", LIGHT: Theme = "light", NO_LENS = "Lens", NO_VALUE = "";
 const LIT_CAPS: readonly string[] = ["lighting"];
 let open = false, lens = "";
@@ -59,11 +54,15 @@ export function railHtml(host: RailHost): string {
   if (!open) {
     return '<div class="rail shut">' + tab + "</div>";
   }
-  const items = slotItems("rail", ctx).map((item) => {
+  const lit = "Lighting / " + nameOf(lightingOf(manifestOf(host.files), host.stage));
+  const labelOf = (item: { readonly id: string; readonly label: string }): string => item.id === "rail:lighting" ? lit : item.label;
+  const rows = slotItems("rail", ctx);
+  const items = rows.map((item) => {
     const glyph = GLYPH[item.id], act = item.id === "rail:rules" ? "s:rail:rules" : "s:rail:lens:" + item.id.slice(5);
-    return '<button type="button" class="rail-btn" data-act="' + act + '" data-rail="' + item.id + '" aria-label="' + esc(item.label) + '" ' + pressed(lens === item.id) + ">" + (glyph === undefined ? "" : icon(glyph)) + "</button>";
+    return '<button type="button" class="rail-btn" data-act="' + act + '" data-rail="' + item.id + '" aria-label="' + esc(labelOf(item)) + '" ' + pressed(lens === item.id) + ">" + (glyph === undefined ? "" : icon(glyph)) + "</button>";
   });
-  const body = lensBody(host), panel = body === "" ? "" : '<div class="rail-panel" data-lens="' + lens + '" role="group"><h2>' + esc(slotItems("rail", ctx).find((item) => item.id === lens)?.label ?? NO_LENS) + "</h2>" + body + "</div>";
+  const cur = rows.find((item) => item.id === lens);
+  const body = lensBody(host), panel = body === "" ? "" : '<div class="rail-panel" data-lens="' + lens + '" role="group"><h2>' + esc(cur === undefined ? NO_LENS : labelOf(cur)) + "</h2>" + body + "</div>";
   return panel + '<div class="rail">' + tab + items.join("") + "</div>";
 }
 /** Rail actions that only change the rail. Returns true when the action was one of them. */

@@ -174,7 +174,8 @@
       "footprint": {
         "w": 2,
         "h": 1
-      }
+      },
+      "blocks": true
     },
     {
       "id": "moss-crate-1",

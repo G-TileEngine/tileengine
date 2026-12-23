@@ -1,14 +1,6 @@
 import { radialPages as pageRing, type Wedge } from "./registry.ts";
 import { toyIcon, type ToyIconName, type ToyTone } from "./toy-icons.ts";
-const amp = String.fromCharCode(38);
-const ENT: Readonly<Record<string, string>> = {
-  [amp]: amp + "amp;",
-  "<": amp + "lt;",
-  ">": amp + "gt;",
-  [String.fromCharCode(34)]: amp + "quot;",
-  "'": amp + "#39;",
-};
-const esc = (t: string): string => [...t].map((ch) => ENT[ch] ?? ch).join("");
+import { esc } from "./html.ts";
 export type RadialKind = "unit" | "object" | "tile";
 export type RadialAction = { readonly id: string; readonly label: string };
 const NO_PAGE: readonly Wedge[] = [];
