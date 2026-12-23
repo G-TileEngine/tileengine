@@ -1,7 +1,8 @@
 import { createDriver, type HostCanvas, type HostEnv } from "../../src/runtime/host/raf-driver.ts";
 import { createLighting, createMoonlit, fitView, type Pixels } from "../../src/runtime/render/index.ts";
 import { lightingOf } from "../../src/project/load/index.ts";
-import { createSceneLink } from "../../src/runtime/scene/world-scene.ts";
+import { createCombatCues, type CueUnitInfo } from "../../src/runtime/scene/combat-cues.ts";
+import { createSceneLink, type SceneWorld } from "../../src/runtime/scene/world-scene.ts";
 import { inOrthogonalReach } from "../../src/rules/battle/range.ts";
 import type { LinkEvent } from "../../src/rules/session/links.ts";
 import type { SessionParty } from "../../src/types/core-types.ts";
@@ -17,6 +18,7 @@ import { PROJECT } from "./game.ts";
 import { createTouch } from "./touch.ts";
 import { DEV } from "./dev.ts"; // dev-only
 
+const NO_RULE_UNITS: readonly { readonly id: string; readonly hp: number }[] = [];
 export type StartAim = { readonly unitId?: string; readonly abilityId?: string; readonly aim?: "basic" | "spell" };
 export function startMatch(docs: NonNullable<ReturnType<typeof openBundled>["docs"]>, back?: () => void, aim?: StartAim, travel?: (link: LinkEvent, party: SessionParty) => void): void {
 const canvas = document.querySelector("#board");
@@ -29,13 +31,13 @@ canvas.before(clip);
 const CLEAR = "#0d1220";
 clip.style.background = CLEAR;
 Object.assign(pane.style, { position: "absolute", left: "0", top: "0", maxWidth: "none", transformOrigin: "0 0", imageRendering: "pixelated" });
-const match = createMatch(docs);
+const match = createMatch(docs), cues = createCombatCues(), reduceMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches, shakeSetting = reduceMotion ? "off" : "full";
 /** M1-2b: this stage's time of day, stage.lighting then project.settings.lighting then "day" (r47). */
 const regime = lightingOf(docs.manifest, docs.stage), moon = createMoonlit(), night = regime === "night" ? nightSwap(docs.manifest) : new Map<string, string>(), pools = regime === "night" ? nightPools(docs.map, docs.manifest, match.cell) : [];
-const link = createSceneLink(sourceOf((id) => match.pixels(id))), lighting = createLighting(), pixels = picturesOf((id) => match.pixels(id), link);
+const link = createSceneLink(sourceOf((id) => match.pixels(id))), lighting = createLighting(), pixels = picturesOf((id) => cues.pixels(id) ?? match.pixels(id), link);
 const sheets = new Map<string, OffscreenCanvas>(), alphas = new Map<string, Pixels>(), misses: string[] = [];
 type BackSheet = { readonly sheet: { readonly id: string; readonly columns: number; readonly fw: number; readonly fh: number }; readonly depth: number; readonly repeat: "none" | "x" | "y" | "both" };
-let painted: BackSheet[] | null = null, held: { src: object; list: BackSheet[] | null; scene: ReturnType<typeof link.scene> } | null = null;
+let painted: BackSheet[] | null = null, held: { src: object; list: BackSheet[] | null; scene: ReturnType<typeof link.scene> } | null = null, cueMemo: { key: string; rawOv: unknown; world: SceneWorld } | null = null;
 const cam: PlayCam = createCam(1);
 let seated = false;
 let seatKey = "";
@@ -97,9 +99,23 @@ const driver = createDriver({
     const shown = fitView(box.devW, box.devH, cam.s, match.cell.w, match.cell.h);
     if (match.followId !== null) { const u = match.world.units.get(match.followId); if (u !== undefined) tickCam(cam, 16, u.at, shown, match.cell); }
     const seen = match.view(), note = misses.length === 0 ? seen.note : seen.note === null ? misses.join("\n") : `${seen.note}\n${misses.join("\n")}`; hud.render({ ...seen, note });
-    const lite = driver.stats.lite;
-    const day = link.scene(match.scene(), { tMs: match.world.clock.now(), stepMs: match.world.clock.stepMs, lite }), base = night.size === 0 ? day : moon(day, night), scene = painted === null || painted.length === 0 ? base : held !== null && held.src === base && held.list === painted ? held.scene : (held = { src: base, list: painted, scene: { ...base, backdrop: painted } }).scene;
-    return { scene, lights: litPlan(lighting, match.looks, link.lit, regime, lite, pools), shake: link.shake, x: cam.x, y: cam.y, s: cam.s };
+    const lite = driver.stats.lite, now = match.world.clock.now(), raw = match.scene(), hpMap = new Map((match.world.rules?.state().units ?? NO_RULE_UNITS).map((row) => [row.id, row.hp]));
+    const infoList: CueUnitInfo[] = match.world.units.all().map((u, i) => ({ id: u.id, side: u.side, val: u.alive ? hpMap.get(u.id) ?? docs.rules.base.hp : 0, maxVal: (Object.hasOwn(docs.rules.stats, u.unitId) ? docs.rules.stats[u.unitId]?.hp : docs.rules.base.hp) ?? docs.rules.base.hp, at: { c: u.at.c, r: u.at.r }, sprite: raw.units[i]?.sprite ?? u.unitId, facing: u.facing, alive: u.alive }));
+    cues.ingestLog(match.world.log.entries(), infoList, match.world.clock.stepMs, now, reduceMotion, shakeSetting);
+    const live = cues.active(now), mKey = live ? `live:${now}` : infoList.map((u) => `${u.id}:${u.at.c},${u.at.r}:${u.val}:${u.alive}`).join("|");
+    const world = !live && cueMemo !== null && cueMemo.key === mKey && cueMemo.rawOv === raw.overlays ? cueMemo.world : ((): SceneWorld => {
+      const cuUnits = cues.applyUnits(raw.units, now, raw.tileW, raw.tileH, reduceMotion), cuOverlays = cues.overlays(cuUnits, new Map(infoList.map((row) => [row.id, row])), match.sides.me, raw.tileW, raw.tileH, now);
+      const next = { ...raw, units: cuUnits, overlays: [...raw.overlays, ...cuOverlays] };
+      cueMemo = { key: mKey, rawOv: raw.overlays, world: next };
+      return next;
+    })();
+    const day = link.scene(world, { tMs: now, stepMs: match.world.clock.stepMs, lite, reduce: reduceMotion, shake: shakeSetting }), base = night.size === 0 ? day : moon(day, night), scene = painted === null || painted.length === 0 ? base : held !== null && held.src === base && held.list === painted ? held.scene : (held = { src: base, list: painted, scene: { ...base, backdrop: painted } }).scene;
+    cues.flushByEvent(link.fired, now, reduceMotion, shakeSetting);
+    const cueShake = cues.shake(now, reduceMotion, shakeSetting);
+    if (live) {
+      driver.touch();
+    }
+    return { scene, lights: litPlan(lighting, match.looks, link.lit, regime, lite, pools), shake: { x: link.shake.x + cueShake.x, y: link.shake.y + cueShake.y }, x: cam.x, y: cam.y, s: cam.s };
   },
 });
 const keep = (id: string, file: string, read = false) => (bmp: Bitmap): void => {
@@ -122,6 +138,7 @@ void Promise.all(pics.map((pic) => loadLayer({ assetId: pic.assetId, file: pic.f
   const shown = rows.flatMap((row, i) => (row.row === null ? [] : [{ assetId: pics[i]?.assetId ?? "", w: row.row.sheet.fw, h: row.row.sheet.fh }])), lines = [...rows.flatMap((row) => (row.miss === null ? [] : [row.miss])), ...match.pictures(shown).map((id) => `Picture ${id} can't be drawn: check its tile, frame and grid`)];
   misses.push(...lines);
   driver.stats.failed += lines.length;
+  driver.start();
 });
 void Promise.all((docs.backdrop ?? []).map((layer) => loadLayer(layer, docs.art, (blob) => createImageBitmap(blob), keep(layer.assetId, layer.file)))).then((rows) => { for (const row of rows) if (row.miss !== null) { misses.push(row.miss); driver.stats.failed += 1; } const list = rows.flatMap((row) => row.row === null ? [] : [row.row]); painted = list; held = null; if (list.length > 0) match.bare(); });
 const touch = createTouch({ match, cam, box: () => { const ratio = dpr(), rect = canvas.getBoundingClientRect(), raw = canvas.width === 300 && canvas.height === 150, devW = !raw && canvas.width > 0 ? canvas.width : canvas.clientWidth * ratio, devH = !raw && canvas.height > 0 ? canvas.height : canvas.clientHeight * ratio; return { devW, devH, kx: rect.width > 0 && !raw && canvas.width > 0 ? canvas.width / rect.width : ratio, ky: rect.height > 0 && !raw && canvas.height > 0 ? canvas.height / rect.height : ratio, cols: match.world.grid.cols, rows: match.world.grid.rows }; } });
@@ -159,7 +176,6 @@ if (aim?.unitId !== undefined) {
 if (DEV) Object.assign(window, { __play: match, __driver: driver, __cam: cam, __hud: hud, __fx: match.fx, __link: link, __docs: docs, __load: load }); // dev-only
 if (travel !== undefined) match.onLink((link) => { const party = match.party(); stop(); travel(link, party); });
 if (back !== undefined) { const btn = document.createElement("button"); btn.id = "back-maker"; btn.type = "button"; btn.textContent = "Back to maker"; btn.addEventListener("click", () => { stop(); back(); }); const top = document.querySelector("#top"); if (top !== null) top.prepend(btn); }
-driver.start();
 }
 const bootCanvas = document.querySelector("#board");
 if (bootCanvas instanceof HTMLCanvasElement) {
