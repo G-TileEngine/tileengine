@@ -1,0 +1,9 @@
+ src/runtime/render/index.ts             |   1 +
+ src/runtime/render/pixel-ui.ts          |  88 ++++++++++++++++++
+ src/runtime/scene/combat-cues.ts        | 156 ++++++++++++++++++++++++++++++++
+ tests/FLOOR                             |   2 +-
+ tests/runtime/c1-combat-cues.test.ts    |  61 +++++++++++++
+ tests/runtime/scene/scene-fence.test.ts |   5 +-
+ tools/play-stage/art.ts                 |   4 +-
+ tools/play-stage/page.ts                |  32 +++++--
+ 8 files changed, 336 insertions(+), 13 deletions(-)
