@@ -211,3 +211,9 @@ button:active:not(:disabled):not(.cell) { filter: brightness(0.94); }
 .radial .wedge:active { transform: translateY(1px); box-shadow: inset 0 0 0 2px var(--toy-rim), 0 1px 0 var(--toy-lip); }
 .radial .wedge .toy-ico { width: 16px; height: 16px; }
 .radial-hub { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 2px 6px; box-shadow: var(--toy-shadow); }
+
+/* S1: keep stage banner clear of the side-rail toggle, and keep toasts clear of studio controls, modal sheets, and trays. */
+.body.stage > .banner { margin-right: 56px; }
+.app:has(.toast.above) .studio-scrim > .sheet.studio { padding-bottom: calc(96px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+.app:has(.tool-sheet.tray-min) .toast:not(.above) { bottom: calc(154px + env(safe-area-inset-bottom)); }
+.app:has(.scrim:not(.studio-scrim)) .toast:not(.above), .app:has(.tool-sheet:not(.tray-min)) .toast:not(.above) { top: calc(12px + env(safe-area-inset-top)); bottom: auto; }
