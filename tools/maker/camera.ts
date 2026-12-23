@@ -1,11 +1,11 @@
 /** M1-1b shell camera: pure pan/zoom state { x, y, s } for the mounted stage grid. Cell size is the maker's 48 px cell. */
 export type Cam = { x: number; y: number; s: number };
 export type View = { readonly w: number; readonly h: number; readonly cols: number; readonly rows: number };
-export const CELL = 48, TAP_PX = 12, ACROSS = 14, S_MIN = 0.25, S_MAX = 2;
+export const CELL = 48, MIN_CELL = 44, TAP_PX = 12, ACROSS = 14, S_MIN = 0.25, S_MAX = 2;
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
-/** Wider default: about ACROSS (14) tiles across, never zoomed past the 48 px cell; a map narrower than that is fitted and centred. */
+/** Default framing: fits and centres narrow maps, and keeps wide-map cells at least MIN_CELL (44 px) so every tile stays tappable on phones. */
 export function defaultCamera(v: View): Cam {
-  const fitW = v.w / (Math.max(1, v.cols) * CELL), wide = v.w / (ACROSS * CELL);
+  const fitW = v.w / (Math.max(1, v.cols) * CELL), wide = Math.max(MIN_CELL / CELL, v.w / (ACROSS * CELL));
   const s = clamp(v.cols * CELL <= v.w ? Math.min(1, fitW) : wide, S_MIN, S_MAX);
   return clampCamera({ x: 0, y: 0, s }, v);
 }

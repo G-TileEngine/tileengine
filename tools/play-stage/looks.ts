@@ -64,7 +64,17 @@ const animPx = (rgb: number): Pixels => {
   return { w: TILE * 2, h: TILE, data };
 };
 export function dressPx(id: string): Pixels | undefined {
-  if (id === "play:ground") return strip([0x243044, hex(WATER_RAMP[0]), 0x6b6256]);
+  if (id === "play:ground") {
+    const px = strip([0x243044, hex(WATER_RAMP[0]), 0x6b6256]);
+    for (let y = 0; y < TILE; y += 1) {
+      for (let x = 0; x < TILE; x += 1) {
+        if (x === 0 || y === 0) {
+          put(px.data, (y * TILE * 3 + x) * 4, 0x364863);
+        }
+      }
+    }
+    return px;
+  }
   if (id === "play:canopy") return strip([0x1e6b3a]);
   if (id === "play:brazier") return strip([hex(FLAME_RAMP[0])]);
   if (!id.startsWith("play:anim:")) return undefined;

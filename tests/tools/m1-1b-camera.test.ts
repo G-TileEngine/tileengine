@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { ACROSS, CELL, cameraCss, cameraFor, clampCamera, defaultCamera, dropCamera, heldCamera, isDrag, panBy, recentreCamera, setCamera, zoomAt, type View } from "../../tools/maker/camera.ts";
+import { ACROSS, CELL, MIN_CELL, cameraCss, cameraFor, clampCamera, defaultCamera, dropCamera, heldCamera, isDrag, panBy, recentreCamera, setCamera, zoomAt, type View } from "../../tools/maker/camera.ts";
 import { bindStage, stageSess } from "../../tools/maker/stage.ts";
 import { studioBack, studioOpen } from "../../tools/maker/studio.ts";
 
@@ -14,9 +14,10 @@ function near(a: number, b: number): void {
   assert.ok(Math.abs(a - b) < 1e-9, a + " vs " + b);
 }
 
-test("M1-1b default framing: about 13-16 tiles across at 390 px on a large map, small maps fitted and centred", () => {
-  const d = defaultCamera(phone), across = phone.w / (CELL * d.s);
-  assert.ok(across >= 13 && across <= 16, String(across));
+test("M1-1b default framing: at least 44 px cells at 390 px on a large map, small maps fitted and centred", () => {
+  const d = defaultCamera(phone);
+  const cellPx = CELL * d.s;
+  assert.ok(cellPx >= MIN_CELL && d.s <= 1, String(cellPx));
   assert.equal(ACROSS, 14);
   const s = defaultCamera(small), mw = small.cols * CELL * s.s;
   assert.ok(s.s <= 1);
@@ -55,9 +56,10 @@ test("M1-1b map resize re-fits the camera: 6x9 to 24x24 frames about 14 tiles ac
   dropCamera();
   const fitted = cameraFor("p1/stageA", v69);
   assert.deepEqual(fitted, defaultCamera(v69));
-  const grown = cameraFor("p1/stageA", v24), across = v24.w / (CELL * grown.s);
+  const grown = cameraFor("p1/stageA", v24);
+  const cellPx = CELL * grown.s;
   assert.deepEqual(grown, defaultCamera(v24));
-  assert.ok(across >= 13 && across <= 16, String(across));
+  assert.ok(cellPx >= MIN_CELL && grown.s <= 1, String(cellPx));
   const off = panBy(zoomAt(grown, 1.4, 200, 300, v24), -400, -500, v24);
   setCamera(off);
   assert.deepEqual(cameraFor("p1/stageA", v24), off);
