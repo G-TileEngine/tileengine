@@ -1,6 +1,6 @@
 # TileEngine Feature Inventory
 
-Baseline: `main` `4beb5196`, 19 Dec 2026 (RE Milestone 1 complete, 1441 tests).
+Baseline: `main` `498246fb`, 24 Dec 2026 (Step H3b r1 merged, PR #205, 1581 tests).
 Purpose: read weekly after reset against planned work, to avoid forgetting or duplicating existing features.
 
 ## Engine Core & Sim
@@ -23,9 +23,22 @@ Purpose: read weekly after reset against planned work, to avoid forgetting or du
 ## Renderer & FX
 - Canvas host, input, pan & standing-object scene renderer
 - Sun, lights, tile & crate shadows
+- Stepped-band sunny look in JS & GL (Bayer dither removed)
+- Time-of-day lighting regimes (`day`, `morning`, `evening`, `night`) & night light pools with lite-tier fallback
+- Optional object facing draws (`objects[].facing` N/E/S/W)
 - FX budgets & particle pool
 - Effect timeline, order, travel & lite fallback
 - Play-stage touch/camera runtime, HUD, looks & live recipe draws
+- Test-mode framing fix (units drawn and centred on Demo & Blank) & unpainted-Blank floor grid
+
+## Combat Test Realm (play/Test side, `?preset=combat-demo`)
+- Combat presentation bridge: combat cues (lunge, recoil, death-hold), clip points/events, 5×7 pixel UI font, HP bars & contact ellipse
+- Tactical choreography: crit hit-stop, ink flash, afterimages, midnight-indigo stage & Combat Demo preset
+- Combat Demo visibility: sprites above the stage, world-tile damage numbers, `shakeCam`, slash arc & hit-stop freeze
+- Style B full-screen stage framing, vertical fallback (`?frame=vertical`) & Roam-only D-pad (`?preset=roam-demo`)
+- Triple-A Combat HUD v2 shell: portrait plate, `W1/2 | 2X | ||` strip, HP & Aura orbs, skill deck & `steadyUi()`
+- Smart Target Picker, action queue (max 4), `READY` ribbon & `cancel_and_refund`
+- `WIRE` directional tile & orientation layer & direct empty-tile tap `MOVE`
 
 ## Art & Recipes
 - Palette ramps, base shapes & procedural sprite/block baker
@@ -48,6 +61,22 @@ Purpose: read weekly after reset against planned work, to avoid forgetting or du
 - Art upload, bundled catalogue & budget/asset checks
 - Play/Test stage launcher & stage-scoped `recipeArtRows` gate
 - Standalone Effect Designer dev page & engine logic
+- Static shell registry (`dock | rail | drawer | pill | radial | sheet`) & full-screen Studio Sheets
+- Persistent stage DOM with dirty-cell grid patching
+- Maker camera pan, pinch/wheel zoom, clamp & Recentre pill
+- Selection model & `MakerCommand` Undo/Redo (bounded to 50)
+- Unified hit-testing & tap-selection of tall units and objects
+- Empty project starter pack with lazy copy on first use & CN-035 14×18 blank grid
+- I-DIM resize guardrail
+- Live Maker chrome: 6-slot bottom dock & top-right pills
+- Collapsible right-edge side rail, Lighting lens, Project Settings & Theme
+- Shared searchable bottom drawer & Map Overview
+- Contextual radial wheel on Units, Objects & Tiles
+- Single floating top row: stage pill & split `Undo | Redo` capsule
+- Slim bottom dock `Paint · Erase · Events · More` & progressive More Studios launcher
+- Collapsible active-canvas tray, Erase & Events dock tools
+- Colourful Toy-Box visual skin & picture icons
+- Phase 0 sweep: 44 px Blank cells, banner/toast clearance, friendly object names, lighting label, object Blocks toggle & Units slider toast
 
 ## Data, Save & Export
 - `tile-project` v6 manifest & project loader
@@ -56,8 +85,10 @@ Purpose: read weekly after reset against planned work, to avoid forgetting or du
 - Behaviour Setup v3 & Preset v2 readers
 - Project migrator, Law 13 budget caps & H1–H6 hard-error/drop gates
 - Paint/sprite recipe field & limit validators
+- Project-format r47 optional fields: lighting, `objects[].facing` & `effectTier`
 - Starter, demo (`moss-crate@1` placed) & showcase templates
 - Frozen PNG recipe export baker (deterministic web zip, zero `recipes/` shipped)
+- Release play tree `play-game/<stamp>/` without the recipe interpreter in exported games
 - Export build sheet & APK build pipeline
 
 ## Behaviour Library
@@ -69,9 +100,9 @@ Purpose: read weekly after reset against planned work, to avoid forgetting or du
 - Idea entries (`npc-role`, `effect-reactions`, `tool-swing`)
 
 ## QA & Verification
-- `npm run green` full gate runner & `tests/FLOOR` (1441 tests)
-- TypeScript root check (`tsc --noEmit`) & ESLint zero-warning gate
-- `depcruise` boundary check (201 modules, 0 violations)
+- `npm run green` full gate runner & `tests/FLOOR` (1581 tests)
+- TypeScript root check (`tsc --noEmit`), tools check (`typecheck:tools`) & ESLint zero-warning gate
+- `depcruise` boundary check (204 modules, 0 violations)
 - `check:state`, `check:law`, `check:diff` & 400-line `step-size` cap
 - Doc citation checker (`doc-cites`)
 - Box-path scanner (`tools/checks/box-paths.ts`, Checks r1)
