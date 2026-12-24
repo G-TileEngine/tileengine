@@ -3,6 +3,7 @@ import { createCombatCues, type CueUnitInfo } from "../../src/runtime/scene/comb
 import type { SceneUnit } from "../../src/runtime/scene/world-scene.ts";
 import { STAGE_FRAME, createFrameCache, type StageFrame } from "./stage-frame.ts";
 import { wireBeamTiles, type GridPos, type WireOrient } from "./combat-queue.ts";
+import { roamWalkPose, type RoamWalk } from "./roam-afterglow.ts";
 export type DemoMoveId = "tripwire" | "iaido" | "dash-through" | "crit-ko" | "execution";
 export type DemoUnitSpec = { readonly id: string; readonly name: string; readonly side: "me" | "foe"; readonly control: "player" | "ai"; readonly role: "mc" | "ally" | "elite"; readonly at: { readonly c: number; readonly r: number }; readonly facing: SceneUnit["facing"]; readonly val: number; readonly maxVal: number };
 export type DemoMoveSpec = { readonly id: DemoMoveId; readonly label: string; readonly actor: string; readonly target: string; readonly amount: number; readonly badge?: string; readonly plated?: boolean; readonly hitStopMs: number; readonly crit: boolean; readonly shake: number; readonly shakeDir: ShakeDir; readonly inkFlash: boolean; readonly dashTo?: { readonly c: number; readonly r: number }; readonly setsTrap?: boolean; readonly clearsTrap?: boolean };
@@ -141,13 +142,24 @@ export function createCombatDemo(reduce = false, shakeMode: ShakeSetting = "full
     cues.noteMotion(actor.id, { id: target.id, side: target.side, val: target.val, maxVal: target.maxVal, at: { ...target.at }, sprite: "cd:" + target.id, facing: target.facing, alive: target.alive }, dx, dy, nowMs);
     return true;
   };
+  let walk: RoamWalk | null = null, walkTarget: GridPos | null = null;
   const scene = (nowMs: number, frame?: StageFrame): { readonly scene: RenderScene; readonly shake: { readonly x: number; readonly y: number }; readonly rainPaused: boolean; readonly trapActive: boolean } => {
     cues.tick(nowMs, reduce, shakeMode);
     const { cols, rows, tileW, tileH } = COMBAT_DEMO_STAGE;
+    const pose = walk === null ? null : roamWalkPose(walk, nowMs);
+    if (walk !== null && pose !== null && pose.done) {
+      walk = null;
+      walkTarget = null;
+    }
     const sceneUnits: SceneUnit[] = units.filter((u) => u.alive).map((u) => ({ id: u.id, sprite: "cd:" + u.id, at: u.at, offset: null, facing: u.facing, alive: u.alive, action: "idle" }));
     const infoMap = new Map<string, CueUnitInfo>(units.map((u) => [u.id, { id: u.id, side: u.side, val: u.val, maxVal: u.maxVal, at: u.at, sprite: "cd:" + u.id, facing: u.facing, alive: u.alive }]));
     const cuUnits = cues.applyUnits(sceneUnits, nowMs, tileW, tileH, reduce);
-    const standing: Standing[] = cuUnits.map((u) => ({ kind: "unit", sheet: { id: u.sprite, columns: 1, fw: tileW, fh: tileH }, c: u.at.c, r: u.at.r, flipX: u.facing === "W", ...(u.offset === null ? {} : { ox: u.offset.dx * tileW, oy: u.offset.dy * tileH }) }));
+    const glide = pose !== null && !pose.done ? pose : null;
+    const standing: Standing[] = cuUnits.map((u): Standing => {
+      const g = glide !== null && u.id === "arbiter" ? glide : null, c = g === null ? u.at.c : g.from.c, r = g === null ? u.at.r : g.from.r;
+      const ox = (u.offset === null ? 0 : u.offset.dx) + (g === null ? 0 : (g.to.c - g.from.c) * g.frac), oy = (u.offset === null ? 0 : u.offset.dy) + (g === null ? 0 : (g.to.r - g.from.r) * g.frac);
+      return { kind: "unit", sheet: { id: u.sprite, columns: 1, fw: tileW, fh: tileH }, c, r, flipX: u.facing === "W", ...(ox === 0 && oy === 0 ? {} : { ox: ox * tileW, oy: oy * tileH }) };
+    });
     const stagePx = pics.get(COMBAT_DEMO_STAGE.id);
     const frameLayers: Overlay[] = [];
     if (frame !== undefined) {
@@ -172,8 +184,9 @@ export function createCombatDemo(reduce = false, shakeMode: ShakeSetting = "full
       ...pv.path.map((p): Overlay => ({ band: "fxGround", sheet: { id: "cd:path-step", columns: 1, fw: tileW, fh: tileH }, x: p.c * tileW, y: p.r * tileH })),
       ...units.filter((u) => u.alive && pv.targetIds.includes(u.id)).map((u): Overlay => ({ band: "fxAir", sheet: { id: "cd:target-box", columns: 1, fw: tileW, fh: tileH }, x: u.at.c * tileW, y: u.at.r * tileH })),
     ];
+    const roamLayers: Overlay[] = walkTarget === null ? [] : [...(walk === null ? [] : walk.path.slice(1).map((q): Overlay => ({ band: "fxGround", sheet: { id: "cd:path-step", columns: 1, fw: tileW, fh: tileH }, x: q.c * tileW, y: q.r * tileH }))), { band: "fxAir", sheet: { id: "cd:target-box", columns: 1, fw: tileW, fh: tileH }, x: walkTarget.c * tileW, y: walkTarget.r * tileH }];
     const trapLayers: Overlay[] = trapAt === null ? [] : wireBeamTiles(trapAt, trapOrient, cols, rows).map((p): Overlay => ({ band: "fxGround", sheet: { id: "cd:wire-" + trapOrient, columns: 1, fw: tileW, fh: tileH }, x: p.c * tileW, y: p.r * tileH }));
-    const overlays: Overlay[] = [...frameLayers, ...wirePreview, ...previewLayers, ...trapLayers, ...cues.overlays(cuUnits, infoMap, "me", tileW, tileH, nowMs, { cols, rows, rain: true })];
+    const overlays: Overlay[] = [...frameLayers, ...wirePreview, ...previewLayers, ...trapLayers, ...roamLayers, ...cues.overlays(cuUnits, infoMap, "me", tileW, tileH, nowMs, { cols, rows, rain: true })];
     const backdrop = stagePx === undefined ? [] : [{ sheet: { id: COMBAT_DEMO_STAGE.id, columns: 1, fw: stagePx.w, fh: stagePx.h }, depth: 1, repeat: "none" as const }];
     return { scene: { cols, rows, tileW, tileH, mapSeed: 1, ground: [], above: [], standing, overlays, backdrop }, shake: cues.shake(nowMs, reduce, shakeMode), rainPaused: cues.inkFlashActive(nowMs), trapActive: trapAt !== null };
   };
@@ -199,8 +212,18 @@ export function createCombatDemo(reduce = false, shakeMode: ShakeSetting = "full
     focus = (Math.min(...live.map((it) => it.at.c)) + Math.max(...live.map((it) => it.at.c)) + 1) * TILE_PX * STAGE_FRAME.half;
     return true;
   };
+  const startRoamWalk = (path: readonly GridPos[], nowMs: number, stepMs: number): void => {
+    const lead = units.find((u) => u.id === "arbiter" && u.alive), end = path[path.length - 1];
+    if (lead === undefined || end === undefined || path.length < 2) return;
+    walk = { path: path.map((q) => ({ ...q })), startMs: nowMs, stepMs: reduce ? 1 : stepMs };
+    walkTarget = { ...end };
+    lead.facing = end.c < lead.at.c ? "W" : end.c > lead.at.c ? "E" : lead.facing;
+    lead.at = { ...end };
+    focus = (lead.at.c + STAGE_FRAME.half) * COMBAT_DEMO_STAGE.tileW;
+  };
+  const roamWalking = (nowMs: number): boolean => walk !== null && !roamWalkPose(walk, nowMs).done;
   const setPreview = (next: { readonly path: readonly GridPos[]; readonly targetIds: readonly string[]; readonly wire?: { readonly legal: readonly GridPos[]; readonly tile: GridPos | null; readonly orient: WireOrient } | undefined } | null): void => {
     preview = next;
   };
-  return { trigger, placeWire, moveUnit, stepRoam, reset, setPreview, scene, cues, focusX: (): number => focus, cacheSize: (): number => frameCache.size(), pixels: (id: string): Pixels | undefined => cues.pixels(id) ?? frameCache.get(id) ?? pics.get(id), get units(): readonly LiveUnit[] { return units; }, get trapActive(): boolean { return trapAt !== null; }, get lastMove(): DemoMoveId | null { return lastMove; } };
+  return { trigger, placeWire, moveUnit, stepRoam, startRoamWalk, roamWalking, reset, setPreview, scene, cues, focusX: (): number => focus, cacheSize: (): number => frameCache.size(), pixels: (id: string): Pixels | undefined => cues.pixels(id) ?? frameCache.get(id) ?? pics.get(id), get units(): readonly LiveUnit[] { return units; }, get trapActive(): boolean { return trapAt !== null; }, get lastMove(): DemoMoveId | null { return lastMove; } };
 }

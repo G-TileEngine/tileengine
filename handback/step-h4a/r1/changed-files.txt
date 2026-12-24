@@ -1,0 +1,7 @@
+M	tests/FLOOR
+A	tests/runtime/h4a-roam-pause.test.ts
+M	tools/play-stage/combat-demo.ts
+M	tools/play-stage/combat-hud.ts
+M	tools/play-stage/page.ts
+A	tools/play-stage/roam-afterglow.ts
+A	tools/play-stage/roam-ui.ts

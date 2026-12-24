@@ -140,7 +140,7 @@ export function createCombatHud(initial: CombatHudState, cb: CombatHudCallbacks)
       gauges.append(row);
     }
     for (const bar of model.bars) {
-      const row = mk("div", { className: "ch-row" }), box = mk("div", { className: "ch-bar" }), fill = mk("div", { className: "ch-bar-fill" });
+      const row = mk("div", { className: "ch-row" }), box = mk("div", { className: "ch-bar" }), fill = mk("div", { className: "ch-bar-fill " + bar.tone });
       fill.style.width = pct(bar.value, bar.max);
       box.append(fill);
       row.append(mk("span", { className: "ch-lbl ch-ult-lbl", textContent: bar.label }), box);
