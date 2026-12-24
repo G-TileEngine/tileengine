@@ -1,0 +1,8 @@
+M	tests/FLOOR
+A	tests/runtime/h3b-wire-tile-layer.test.ts
+M	tools/play-stage/combat-demo.ts
+M	tools/play-stage/combat-hud-model.ts
+M	tools/play-stage/combat-hud.ts
+M	tools/play-stage/combat-queue.ts
+M	tools/play-stage/page.ts
+M	tools/play-stage/stage-frame.ts
