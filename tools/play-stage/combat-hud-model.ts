@@ -1,0 +1,81 @@
+import { STYLE_BIBLE, type Pixels, type Rgba } from "../../src/runtime/render/index.ts";
+export type HudResourceShape = "orb" | "segments" | "bar";
+export type HudResourceTone = "ruby" | "cyan" | "amber" | "ult";
+export type HudResourceSlot = { readonly id: string; readonly label: string; readonly shape: HudResourceShape; readonly tone: HudResourceTone; readonly value: number; readonly max: number };
+export type HudCompanionSpec = { readonly id: string; readonly name: string; readonly hp: number; readonly maxHp: number };
+export type HudSkillSpec = { readonly id: string; readonly label: string; readonly cost?: number | undefined; readonly emphasis?: "primary" | "ult" | undefined };
+export type CombatHudState = { readonly unitId: string; readonly unitName: string; readonly waveLabel: string; readonly speed: 1 | 2; readonly paused: boolean; readonly readOnly?: boolean | undefined; readonly resources: readonly HudResourceSlot[]; readonly companion?: HudCompanionSpec | undefined; readonly skills: readonly HudSkillSpec[] };
+export type CtrTrackView = { readonly ctr: number; readonly maxCtr: number; readonly gapPx: number; readonly segments: readonly { readonly index: number; readonly filled: boolean; readonly widthPx: number }[] };
+export type HudRect = { readonly id: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+export type CombatHudLayout = { readonly viewW: number; readonly viewH: number; readonly portrait: HudRect; readonly topRight: HudRect; readonly orbPlate: HudRect; readonly buttons: readonly HudRect[] };
+export const HUD_DEFAULTS = { minCtr: 1, maxCtr: 3, maxCtrCap: 3, ctrTrackPx: 90, ctrGapPx: 2, minHitPx: 44, padPx: 6, gapPx: 4, topRightW: 138, topRightH: 48, portraitH: 76, orbPlateW: 84, orbPlateH: 108, endW: 72, endH: 44, skillH: 60, normalScale: 1 as const, fastScale: 2 as const, zero: 0, bustSize: 32, miniSize: 16, iconSize: 24, readOnly: false } as const;
+const clampInt = (n: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, Math.floor(n)));
+export function resolveCtrTrack(input: { readonly ctr?: number; readonly maxCtr?: number } | undefined, trackPx: number = HUD_DEFAULTS.ctrTrackPx): CtrTrackView {
+  const maxCtr = clampInt(input?.maxCtr ?? HUD_DEFAULTS.maxCtr, HUD_DEFAULTS.minCtr, HUD_DEFAULTS.maxCtrCap);
+  const ctr = clampInt(input?.ctr ?? maxCtr, HUD_DEFAULTS.zero, maxCtr);
+  const gapPx = HUD_DEFAULTS.ctrGapPx;
+  const widthPx = Math.max(HUD_DEFAULTS.minCtr, Math.floor((trackPx - gapPx * (maxCtr - 1)) / maxCtr));
+  return { ctr, maxCtr, gapPx, segments: Array.from({ length: maxCtr }, (_, index) => ({ index, filled: index < ctr, widthPx })) };
+}
+export function resolveHudModel(state: CombatHudState): { readonly readOnly: boolean; readonly orbs: readonly HudResourceSlot[]; readonly segments: readonly (HudResourceSlot & { readonly track: CtrTrackView })[]; readonly bars: readonly HudResourceSlot[]; readonly companion: HudCompanionSpec | null } {
+  const orbs = state.resources.filter((r) => r.shape === "orb" && r.max > HUD_DEFAULTS.zero);
+  const segments = state.resources.filter((r) => r.shape === "segments" && r.max > HUD_DEFAULTS.zero).map((r) => ({ ...r, track: resolveCtrTrack({ ctr: r.value, maxCtr: r.max }) }));
+  const bars = state.resources.filter((r) => r.shape === "bar" && r.max > HUD_DEFAULTS.zero);
+  const companion = state.companion !== undefined && state.companion.maxHp > HUD_DEFAULTS.zero ? state.companion : null;
+  return { readOnly: state.readOnly ?? HUD_DEFAULTS.readOnly, orbs, segments, bars, companion };
+}
+export function planCombatHudLayout(viewW: number, viewH: number, skillIds: readonly string[] = ["iaido", "dash", "wire", "ult"]): CombatHudLayout {
+  const p = HUD_DEFAULTS.padPx, g = HUD_DEFAULTS.gapPx, hit = HUD_DEFAULTS.minHitPx;
+  const topRight: HudRect = { id: "top-right", x: Math.max(p, viewW - p - HUD_DEFAULTS.topRightW), y: p, w: HUD_DEFAULTS.topRightW, h: HUD_DEFAULTS.topRightH };
+  const portrait: HudRect = { id: "portrait", x: p, y: p, w: Math.max(120, Math.min(208, topRight.x - p - g)), h: HUD_DEFAULTS.portraitH };
+  const pauseBtn: HudRect = { id: "pause", x: topRight.x + topRight.w - 2 - hit, y: topRight.y + 2, w: hit, h: hit };
+  const speedBtn: HudRect = { id: "speed", x: pauseBtn.x - 2 - hit, y: topRight.y + 2, w: hit, h: hit };
+  const orbPlate: HudRect = { id: "orb-plate", x: p, y: viewH - p - HUD_DEFAULTS.orbPlateH, w: HUD_DEFAULTS.orbPlateW, h: HUD_DEFAULTS.orbPlateH };
+  const count = Math.max(1, skillIds.length), deckW = Math.max(hit * count, viewW - p - (orbPlate.x + orbPlate.w + p));
+  const tileW = Math.max(hit, Math.floor((deckW - g * (count - 1)) / count)), rowX = viewW - p - (tileW * count + g * (count - 1));
+  const skillY = viewH - p - HUD_DEFAULTS.skillH;
+  const endBtn: HudRect = { id: "end", x: viewW - p - HUD_DEFAULTS.endW, y: skillY - p - HUD_DEFAULTS.endH, w: HUD_DEFAULTS.endW, h: HUD_DEFAULTS.endH };
+  const skillBtns: HudRect[] = skillIds.map((id, i) => ({ id, x: rowX + i * (tileW + g), y: skillY, w: tileW, h: HUD_DEFAULTS.skillH }));
+  return { viewW, viewH, portrait, topRight, orbPlate, buttons: [speedBtn, pauseBtn, endBtn, ...skillBtns] };
+}
+type RectOp = readonly [number, number, number, number, Rgba];
+const WHITE: Rgba = [238, 244, 255, 255], CLOAK: Rgba = [36, 44, 62, 255], HAT_HI: Rgba = [66, 78, 102, 255];
+function bakeRects(s: number, ops: readonly RectOp[]): Pixels {
+  const px: Pixels = { w: s, h: s, data: new Uint8ClampedArray(s * s * 4) };
+  for (const [x0, y0, w, h, c] of ops) {
+    for (let y = Math.max(0, y0); y < Math.min(s, y0 + h); y += 1) {
+      for (let x = Math.max(0, x0); x < Math.min(s, x0 + w); x += 1) px.data.set(c, (y * s + x) * 4);
+    }
+  }
+  return px;
+}
+const ARBITER_BUST: readonly RectOp[] = [
+  [0, 0, 32, 32, STYLE_BIBLE.stageBg], [12, 4, 8, 3, STYLE_BIBLE.outline], [14, 5, 4, 2, STYLE_BIBLE.accentGold],
+  [4, 7, 24, 5, STYLE_BIBLE.outline], [6, 8, 20, 3, HAT_HI], [2, 11, 28, 3, CLOAK], [9, 14, 14, 7, STYLE_BIBLE.outline],
+  [10, 15, 5, 4, STYLE_BIBLE.accentCyan], [17, 15, 5, 4, STYLE_BIBLE.accentCyan], [11, 16, 2, 1, WHITE], [18, 16, 2, 1, WHITE],
+  [4, 21, 24, 11, STYLE_BIBLE.outline], [6, 22, 20, 10, CLOAK], [11, 21, 10, 9, STYLE_BIBLE.accentCrimson], [13, 22, 6, 5, WHITE], [14, 24, 4, 5, STYLE_BIBLE.accentCrimson],
+];
+const KESTREL_BUST: readonly RectOp[] = [
+  [0, 0, 32, 32, STYLE_BIBLE.stageBg], [14, 4, 4, 4, WHITE], [4, 14, 4, 4, WHITE], [24, 14, 4, 4, WHITE], [14, 24, 4, 4, STYLE_BIBLE.accentCrimson],
+  [8, 8, 16, 16, STYLE_BIBLE.outline], [10, 10, 12, 12, HAT_HI], [12, 12, 8, 8, STYLE_BIBLE.accentCyan], [13, 13, 3, 2, WHITE],
+];
+const KESTREL_MINI: readonly RectOp[] = [
+  [0, 0, 16, 16, STYLE_BIBLE.stageBg], [4, 4, 8, 8, STYLE_BIBLE.outline], [5, 5, 6, 6, HAT_HI], [6, 6, 4, 4, STYLE_BIBLE.accentCyan],
+  [7, 2, 2, 2, WHITE], [2, 7, 2, 2, WHITE], [12, 7, 2, 2, WHITE], [7, 12, 2, 2, STYLE_BIBLE.accentCrimson],
+];
+const ARBITER_MINI: readonly RectOp[] = [
+  [0, 0, 16, 16, STYLE_BIBLE.stageBg], [2, 3, 12, 3, HAT_HI], [4, 6, 8, 4, STYLE_BIBLE.outline],
+  [5, 7, 2, 2, STYLE_BIBLE.accentCyan], [9, 7, 2, 2, STYLE_BIBLE.accentCyan], [3, 10, 10, 6, CLOAK], [6, 10, 4, 5, STYLE_BIBLE.accentCrimson],
+];
+const SKILL_ICONS: Readonly<Record<string, readonly RectOp[]>> = {
+  iaido: [[5, 17, 3, 3, WHITE], [8, 14, 3, 3, WHITE], [11, 11, 3, 3, WHITE], [14, 8, 3, 3, WHITE], [17, 5, 3, 3, STYLE_BIBLE.accentCyan], [4, 18, 4, 3, STYLE_BIBLE.accentGold]],
+  dash: [[3, 6, 7, 13, STYLE_BIBLE.allyFill], [11, 5, 9, 15, CLOAK], [13, 7, 5, 3, STYLE_BIBLE.accentCyan], [13, 11, 5, 5, STYLE_BIBLE.accentCrimson]],
+  wire: [[3, 10, 18, 3, STYLE_BIBLE.accentCyan], [5, 9, 2, 5, WHITE], [17, 9, 2, 5, WHITE]],
+  shield: [[6, 4, 12, 14, STYLE_BIBLE.accentCyan], [8, 6, 8, 10, CLOAK], [10, 8, 4, 6, WHITE]],
+  blast: [[4, 10, 16, 4, STYLE_BIBLE.accentCyan], [10, 4, 4, 16, STYLE_BIBLE.accentCyan], [8, 8, 8, 8, WHITE]],
+  ult: [[10, 5, 4, 14, STYLE_BIBLE.accentCyan], [6, 7, 12, 4, STYLE_BIBLE.accentGold], [9, 5, 6, 6, WHITE]],
+};
+export const bakeUnitBust = (unitId: string): Pixels => bakeRects(HUD_DEFAULTS.bustSize, unitId === "kestrel" ? KESTREL_BUST : ARBITER_BUST);
+export const bakePartnerMini = (unitId: string): Pixels => bakeRects(HUD_DEFAULTS.miniSize, unitId === "arbiter" ? ARBITER_MINI : KESTREL_MINI);
+const FALLBACK_ICON: readonly RectOp[] = [[10, 5, 4, 14, STYLE_BIBLE.accentCyan], [6, 7, 12, 4, STYLE_BIBLE.accentGold], [9, 5, 6, 6, WHITE]];
+export const bakeSkillIcon = (id: string): Pixels => bakeRects(HUD_DEFAULTS.iconSize, [[0, 0, 24, 24, STYLE_BIBLE.stageBg], ...(SKILL_ICONS[id] ?? FALLBACK_ICON)]);

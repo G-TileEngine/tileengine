@@ -17,7 +17,9 @@ import { createMatch, DEFAULT_SPELL_REACH } from "./match.ts";
 import { arriveIn, openBundled, openProject } from "./project.ts";
 import { PROJECT } from "./game.ts";
 import { createTouch } from "./touch.ts";
-import { COMBAT_DEMO_MOVES, COMBAT_DEMO_STAGE, createCombatDemo } from "./combat-demo.ts";
+import { COMBAT_DEMO_STAGE, createCombatDemo } from "./combat-demo.ts";
+import { createCombatHud } from "./combat-hud.ts";
+import { HUD_DEFAULTS, type CombatHudState } from "./combat-hud-model.ts";
 import { createDpad } from "./dpad.ts";
 import { planStageFrame, type FramePreference } from "./stage-frame.ts";
 import { DEV } from "./dev.ts"; // dev-only
@@ -232,25 +234,56 @@ export function startCombatDemo(mode: "combat" | "roam" = "combat"): void {
     driver.start();
     return;
   }
-  const bar = Object.assign(document.createElement("div"), { id: "demo-bar" });
-  Object.assign(bar.style, { position: "fixed", left: "8px", right: "8px", bottom: "8px", display: "flex", flexWrap: "wrap", gap: "6px", zIndex: "20" });
-  for (const move of COMBAT_DEMO_MOVES) {
-    const btn = Object.assign(document.createElement("button"), { type: "button", textContent: move.label });
-    btn.dataset["move"] = move.id;
-    btn.addEventListener("click", () => {
-      demo.trigger(move.id, clock.now());
+  const q = new URLSearchParams(location.search), rawCtr = Number(q.get("ctr"));
+  const maxCtr = rawCtr === 1 || rawCtr === 2 || rawCtr === 3 ? rawCtr : HUD_DEFAULTS.maxCtr, showComp = q.get("companion") !== "0";
+  let aura = 60, ult = 75, ctr = maxCtr, wave = 1;
+  const hudState = (): CombatHudState => {
+    const mc = demo.units.find((u) => u.id === "arbiter"), ally = demo.units.find((u) => u.id === "kestrel");
+    return {
+      unitId: "arbiter", unitName: "Arbiter", waveLabel: "W" + wave + "/2",
+      speed: clock.timeScale === HUD_DEFAULTS.fastScale ? HUD_DEFAULTS.fastScale : HUD_DEFAULTS.normalScale, paused: clock.paused,
+      resources: [
+        { id: "hp", label: "HP", shape: "orb", tone: "ruby", value: mc ? mc.val : 0, max: mc ? mc.maxVal : 120 },
+        { id: "aura", label: "AURA", shape: "orb", tone: "cyan", value: aura, max: 100 },
+        { id: "ctr", label: "CTR", shape: "segments", tone: "amber", value: ctr, max: maxCtr },
+        { id: "ult", label: "ULT", shape: "bar", tone: "ult", value: ult, max: 100 },
+      ],
+      companion: showComp && ally !== undefined ? { id: ally.id, name: "Kestrel", hp: ally.val, maxHp: ally.maxVal } : undefined,
+      skills: [{ id: "iaido", label: "IAIDO", cost: 0 }, { id: "dash", label: "DASH", cost: 15 }, { id: "wire", label: "WIRE", cost: 20 }, { id: "ult", label: "ULT", emphasis: "ult" }],
+    };
+  };
+  const hud = createCombatHud(hudState(), {
+    onSpeed: () => {
+      clock.setTimeScale(clock.timeScale === HUD_DEFAULTS.fastScale ? HUD_DEFAULTS.normalScale : HUD_DEFAULTS.fastScale);
+      hud.update(hudState());
+    },
+    onPause: () => {
+      if (clock.paused) {
+        clock.resume();
+      } else {
+        clock.pause();
+      }
+      hud.update(hudState());
+    },
+    onSkill: (id) => {
+      const move = id === "iaido" ? "iaido" : id === "dash" ? "dash-through" : id === "wire" ? "tripwire" : demo.units.find((u) => u.id === "ronin-1")?.alive ? "crit-ko" : "execution";
+      demo.trigger(move, clock.now());
+      aura = Math.max(0, aura - (id === "dash" ? 15 : id === "wire" ? 20 : 0));
+      ult = id === "ult" ? 0 : Math.min(100, ult + (id === "iaido" ? 15 : id === "dash" ? 20 : 0));
       driver.touch();
-    });
-    bar.append(btn);
-  }
-  const rst = Object.assign(document.createElement("button"), { type: "button", textContent: "Reset" });
-  rst.addEventListener("click", () => {
-    demo.reset();
-    driver.touch();
+      hud.update(hudState());
+    },
+    onEnd: () => {
+      if (!demo.units.some((u) => u.side === "foe" && u.alive)) {
+        demo.reset();
+        wave = wave === 1 ? 2 : 1;
+      }
+      aura = Math.min(100, aura + 25);
+      ctr = maxCtr;
+      driver.touch();
+      hud.update(hudState());
+    },
   });
-  bar.append(rst);
-  bar.append(Object.assign(document.createElement("style"), { textContent: "#demo-bar button{min-height:44px;padding:8px 12px;box-sizing:border-box}" }));
-  document.body.append(bar);
   driver.start();
 }
 const bootCanvas = document.querySelector("#board");

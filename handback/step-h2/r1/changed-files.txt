@@ -1,0 +1,5 @@
+M	tests/FLOOR
+A	tests/runtime/h2-combat-hud.test.ts
+A	tools/play-stage/combat-hud-model.ts
+A	tools/play-stage/combat-hud.ts
+M	tools/play-stage/page.ts
