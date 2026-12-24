@@ -1,0 +1,11 @@
+ src/runtime/render/chunk-plan.ts                 |   9 +-
+ src/runtime/render/feel.ts                       |   2 +-
+ src/runtime/render/index.ts                      |   2 +-
+ src/runtime/render/pixel-ui.ts                   |  24 +++-
+ src/runtime/scene/combat-cues.ts                 | 118 +++++++++++++---
+ tests/FLOOR                                      |   2 +-
+ tests/runtime/c2-tactical-choreography.test.ts   |   2 +-
+ tests/runtime/c2b-combat-demo-visibility.test.ts | 173 +++++++++++++++++++++++
+ tests/runtime/scene/perf-34a.test.ts             |   2 +-
+ tools/play-stage/combat-demo.ts                  |   9 +-
+ 10 files changed, 310 insertions(+), 33 deletions(-)

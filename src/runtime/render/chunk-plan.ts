@@ -1,7 +1,8 @@
 import { toDevice } from "./camera.ts";
 import { buildDrawList } from "./draw-list.ts";
-import type { Cam, DrawCmd, DrawList, Fit, RenderScene, TileLayer } from "./types.ts";
+import type { Cam, DrawCmd, DrawList, Fit, RenderScene, SceneDot, TileLayer } from "./types.ts";
 
+const NO_DOTS: readonly SceneDot[] = [];
 export const CHUNK = 16;
 export const chunkId = (above: boolean, layer: number, cx: number, cy: number): string => `chunk:${above ? "a" : "g"}${layer}:${cx},${cy}`;
 export const isStatic = (layer: TileLayer, tile: number | null | undefined): tile is number => tile !== null && tile !== undefined && layer.anims?.[tile] === undefined && layer.motion?.[tile] === undefined;
@@ -33,8 +34,10 @@ export function chunkedList(scene: RenderScene, fit: Fit, cam: Cam, tMs: number,
   };
   if (backdrop !== undefined && backdrop.length > 0) add(buildDrawList({ ...scene, ground: [], above: [], standing: [], overlays: [], dots: [] }, fit, cam, tMs, stepMs));
   paint(scene.ground, false);
-  add(buildDrawList({ ...quiet, ground: [], above: [], overlays: [], dots: [] }, fit, cam, tMs, stepMs));
+  const fxGround = scene.overlays.filter((o) => o.band === "fxGround"), later = scene.overlays.filter((o) => o.band !== "fxGround");
+  const groundDots = scene.dots?.filter((d) => d.band === "fxGround"), laterDots = scene.dots?.filter((d) => d.band !== "fxGround");
+  add(buildDrawList({ ...quiet, ground: [], above: [], overlays: fxGround, dots: groundDots ?? NO_DOTS }, fit, cam, tMs, stepMs));
   paint(scene.above, true);
-  add(buildDrawList({ ...quiet, ground: [], above: [], standing: [] }, fit, cam, tMs, stepMs));
+  add(buildDrawList({ ...quiet, ground: [], above: [], standing: [], overlays: later, dots: laterDots ?? NO_DOTS }, fit, cam, tMs, stepMs));
   return { cmds, dueMs };
 }
