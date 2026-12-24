@@ -1,0 +1,6 @@
+ tests/FLOOR                          |   2 +-
+ tests/runtime/h2-combat-hud.test.ts  |  56 +++++++++++++++
+ tools/play-stage/combat-hud-model.ts |  81 ++++++++++++++++++++++
+ tools/play-stage/combat-hud.ts       | 130 +++++++++++++++++++++++++++++++++++
+ tools/play-stage/page.ts             |  69 ++++++++++++++-----
+ 5 files changed, 319 insertions(+), 19 deletions(-)
