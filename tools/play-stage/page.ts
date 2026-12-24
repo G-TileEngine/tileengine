@@ -22,6 +22,8 @@ import { createCombatHud } from "./combat-hud.ts";
 import { HUD_DEFAULTS, type CombatHudState } from "./combat-hud-model.ts";
 import { DEMO_QUEUE_SKILLS, MOVE_SKILL_SPEC, QUEUE_DEFAULTS, createQueuePlayback, findAutoWalkPath, legalWireTiles, pickDefaultWireTile, previewQueue, type GridPos, type QueuedAction, type QueueUnit, type WireOrient } from "./combat-queue.ts";
 import { createDpad } from "./dpad.ts";
+import { PAUSE_CLOSED, ROAM_DEFAULTS, advancePhase, pauseReduce, requestStageFullscreen, roamHudView, roamStep, roamTapPath, type PauseState, type StagePhase } from "./roam-afterglow.ts";
+import { createRoamUi } from "./roam-ui.ts";
 import { clientToStageTile, planStageFrame, type FramePreference, type StageFrame } from "./stage-frame.ts";
 import { DEV } from "./dev.ts"; // dev-only
 
@@ -241,13 +243,14 @@ export function startCombatDemo(mode: "combat" | "roam" = "combat"): void {
   }
   const q = new URLSearchParams(location.search), rawCtr = Number(q.get("ctr")), badges = ["A", "B", "C", "D"], hazards: readonly GridPos[] = [], playback = createQueuePlayback();
   const maxCtr = rawCtr === 1 || rawCtr === 2 || rawCtr === 3 ? rawCtr : HUD_DEFAULTS.maxCtr, showComp = q.get("companion") !== "0", readOnly = q.get("readonly") === "1";
+  let phase: StagePhase = "combat", clearAtMs = 0, pause: PauseState = PAUSE_CLOSED;
   let aura = 60, ult = 75, ctr = maxCtr, wave = 1, qSeq = 0, pickingSkill: string | null = null, wireState: { tile: GridPos | null; orient: WireOrient } | null = null, queue: QueuedAction[] = [];
   const liveUnits = (): QueueUnit[] => {
     let fi = 0;
     return demo.units.map((u) => ({ id: u.id, label: u.side === "foe" ? (badges[fi++] ?? QUEUE_DEFAULTS.fallbackBadge) : "M", name: u.name.split(" ")[0] ?? u.name, side: u.side, at: u.at, hp: u.val, maxHp: u.maxVal, alive: u.alive }));
   };
   const hudState = (): CombatHudState => {
-    const units = liveUnits(), mc = demo.units.find((u) => u.id === "arbiter"), ally = demo.units.find((u) => u.id === "kestrel");
+    const units = liveUnits(), mc = demo.units.find((u) => u.id === "arbiter"), ally = demo.units.find((u) => u.id === "kestrel"), roam = phase === "roam", rv = roamHudView(mc ? mc.val : 0, mc ? mc.maxVal : 120, ult);
     const prev = previewQueue({ actorId: "arbiter", aura, ult, cols: COMBAT_DEMO_STAGE.cols, rows: COMBAT_DEMO_STAGE.rows }, queue, units, hazards, DEMO_QUEUE_SKILLS);
     const foes = units.filter((u) => u.side === "foe" && u.alive), blocked = units.filter((u) => u.alive && u.id !== "arbiter").map((u) => u.at), pick = pickingSkill !== null ? DEMO_QUEUE_SKILLS[pickingSkill] : undefined;
     const targetPicker = pick !== undefined && foes.length > 0 ? { skillId: pick.id, skillLabel: pick.label, targets: foes.map((f) => ({ id: f.id, badge: f.label, name: f.name, hp: f.hp, maxHp: f.maxHp, stepsOnHazard: findAutoWalkPath(prev.projectedPos, f.at, COMBAT_DEMO_STAGE.cols, COMBAT_DEMO_STAGE.rows, blocked, hazards, pick.range).stepsOnHazard })) } : undefined;
@@ -259,17 +262,17 @@ export function startCombatDemo(mode: "combat" | "roam" = "combat"): void {
     const wirePrev = wireState !== null ? { legal, tile: wireState.tile, orient: wireState.orient } : undefined;
     demo.setPreview(path.length > 0 || targetIds.length > 0 || wirePrev !== undefined ? { path, targetIds, ...(wirePrev === undefined ? {} : { wire: wirePrev }) } : null);
     return {
-      unitId: "arbiter", unitName: "Arbiter", waveLabel: "W" + wave + "/2", readOnly, playing: playback.isPlaying(), auraDelta: prev.auraDelta - wCost,
+      unitId: "arbiter", unitName: "Arbiter", waveLabel: roam ? rv.waveLabel : "W" + wave + "/2", readOnly, playing: playback.isPlaying(), auraDelta: prev.auraDelta - wCost,
       disabledSkills: Object.values(DEMO_QUEUE_SKILLS).filter((s) => !prev.canQueue(s)).map((s) => s.id), targetPicker, wirePicker: wireState !== null ? { orient: wireState.orient, canConfirm: wireState.tile !== null && wireSpec !== undefined && prev.canQueue(wireSpec) } : undefined,
       queue: queue.map((a) => ({ id: a.id, label: a.label + " [" + a.targetLabel + "]" })),
-      speed: clock.timeScale === HUD_DEFAULTS.fastScale ? HUD_DEFAULTS.fastScale : HUD_DEFAULTS.normalScale, paused: clock.paused,
-      resources: [
+      speed: clock.timeScale === HUD_DEFAULTS.fastScale ? HUD_DEFAULTS.fastScale : HUD_DEFAULTS.normalScale, paused: false,
+      resources: roam ? rv.resources : [
         { id: "hp", label: "HP", shape: "orb", tone: "ruby", value: mc ? mc.val : 0, max: mc ? mc.maxVal : 120 },
         { id: "aura", label: "AURA", shape: "orb", tone: "cyan", value: Math.max(QUEUE_DEFAULTS.zero, prev.projectedAura - wCost), max: 100 },
         { id: "ctr", label: "CTR", shape: "segments", tone: "amber", value: ctr, max: maxCtr },
         { id: "ult", label: "ULT", shape: "bar", tone: "ult", value: prev.projectedUlt, max: 100 },
       ],
-      companion: showComp && ally !== undefined ? { id: ally.id, name: "Kestrel", hp: ally.val, maxHp: ally.maxVal } : undefined,
+      companion: !roam && showComp && ally !== undefined ? { id: ally.id, name: "Kestrel", hp: ally.val, maxHp: ally.maxVal } : undefined,
       skills: [{ id: "iaido", label: "IAIDO", cost: 0 }, { id: "dash", label: "DASH", cost: 15 }, { id: "wire", label: "WIRE", cost: 20 }, { id: "ult", label: "ULT", emphasis: "ult" }],
     };
   };
@@ -279,11 +282,9 @@ export function startCombatDemo(mode: "combat" | "roam" = "combat"): void {
       hud.update(hudState());
     },
     onPause: () => {
-      if (clock.paused) {
-        clock.resume();
-      } else {
-        clock.pause();
-      }
+      pause = pauseReduce(pause, "open");
+      clock.pause();
+      ui.showPause(pause, document.fullscreenElement !== null);
       hud.update(hudState());
     },
     onSkill: (id) => {
@@ -336,7 +337,7 @@ export function startCombatDemo(mode: "combat" | "roam" = "combat"): void {
       queue = [];
       pickingSkill = null;
       wireState = null;
-      if (!demo.units.some((u) => u.side === "foe" && u.alive)) {
+      if (phase === "combat" && wave < ROAM_DEFAULTS.finalWave && !demo.units.some((u) => u.side === "foe" && u.alive)) {
         demo.reset();
         wave = wave === 1 ? 2 : 1;
       }
@@ -347,6 +348,21 @@ export function startCombatDemo(mode: "combat" | "roam" = "combat"): void {
     },
   });
   onCombatTick = (nowMs: number): void => {
+    const was = phase, next = advancePhase(phase, wave, demo.units.filter((u) => u.side === "foe" && u.alive).length, nowMs, clearAtMs);
+    phase = playback.isPlaying() && was === "combat" ? "combat" : next.phase;
+    clearAtMs = next.clearAtMs;
+    if (phase !== was) {
+      ui.showAreaClear(phase === "area-clear");
+      if (phase === "roam") {
+        queue = [];
+        pickingSkill = null;
+        wireState = null;
+        demo.setPreview(null);
+        hud.el.classList.add("roam");
+        ui.showDpad(true, !reduceMotion);
+      }
+      hud.update(hudState());
+    }
     if (!playback.isPlaying()) return;
     const emitted = playback.tick(nowMs, {
       cols: COMBAT_DEMO_STAGE.cols, rows: COMBAT_DEMO_STAGE.rows, hazards,
@@ -369,7 +385,59 @@ export function startCombatDemo(mode: "combat" | "roam" = "combat"): void {
       hud.update(hudState());
     }
   };
+  const resume = (): void => {
+    pause = pauseReduce(pause, "close");
+    clock.resume();
+    ui.showPause(pause, document.fullscreenElement !== null);
+    hud.update(hudState());
+  };
+  const fullscreen = (enter: boolean): void => {
+    void requestStageFullscreen(document, enter).then((status) => {
+      pause = pauseReduce(pause, status === null ? "fs-ok" : "fs-failed");
+      ui.showPause(pause, document.fullscreenElement !== null);
+    });
+  };
+  const ui = createRoamUi({
+    onStep: (dc, dr) => {
+      if (readOnly || phase !== "roam" || pause.open || demo.roamWalking(clock.now())) return;
+      const lead = demo.units.find((u) => u.id === "arbiter" && u.alive);
+      if (lead === undefined) return;
+      const to = roamStep(lead.at, dc, dr, COMBAT_DEMO_STAGE.cols, COMBAT_DEMO_STAGE.rows, demo.units.filter((u) => u.alive && u.id !== "arbiter").map((u) => u.at));
+      if (to !== null) {
+        demo.startRoamWalk([lead.at, to], clock.now(), ROAM_DEFAULTS.roamStepMs);
+      }
+      driver.touch();
+    },
+    onResume: resume,
+    onFullscreen: () => fullscreen(document.fullscreenElement === null),
+    onAutoFullscreen: () => ui.showPause((pause = pauseReduce(pause, "toggle-auto")), document.fullscreenElement !== null),
+  });
+  ui.showPause(pause, false);
+  window.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && pause.open) {
+      resume();
+    }
+  });
+  document.addEventListener("fullscreenchange", () => ui.showPause(pause, document.fullscreenElement !== null));
   canvas.addEventListener("pointerdown", (ev) => {
+    if (pause.armed) {
+      pause = pauseReduce(pause, "auto-used");
+      fullscreen(true);
+    }
+    if (pause.open || phase === "area-clear") return;
+    if (phase === "roam") {
+      if (readOnly || lastFrame === null || demo.roamWalking(clock.now())) return;
+      const rb = backingOf(canvas.width, canvas.height, canvas.clientWidth, canvas.clientHeight, devicePixelRatio || 1);
+      const hit = clientToStageTile(ev.clientX, ev.clientY, canvas.getBoundingClientRect(), rb.devW, rb.devH, lastFrame, COMBAT_DEMO_STAGE.cols, COMBAT_DEMO_STAGE.rows, COMBAT_DEMO_STAGE.tileW, COMBAT_DEMO_STAGE.tileH);
+      const lead = demo.units.find((u) => u.id === "arbiter" && u.alive);
+      if (hit === null || lead === undefined) return;
+      const path = roamTapPath(lead.at, hit, COMBAT_DEMO_STAGE.cols, COMBAT_DEMO_STAGE.rows, demo.units.filter((u) => u.alive && u.id !== "arbiter").map((u) => u.at));
+      if (path !== null) {
+        demo.startRoamWalk(path, clock.now(), ROAM_DEFAULTS.roamStepMs);
+      }
+      driver.touch();
+      return;
+    }
     if (readOnly || playback.isPlaying() || lastFrame === null) return;
     const b = backingOf(canvas.width, canvas.height, canvas.clientWidth, canvas.clientHeight, devicePixelRatio || 1);
     const hit = clientToStageTile(ev.clientX, ev.clientY, canvas.getBoundingClientRect(), b.devW, b.devH, lastFrame, COMBAT_DEMO_STAGE.cols, COMBAT_DEMO_STAGE.rows, COMBAT_DEMO_STAGE.tileW, COMBAT_DEMO_STAGE.tileH);
