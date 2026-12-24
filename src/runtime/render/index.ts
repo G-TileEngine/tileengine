@@ -21,4 +21,4 @@ export { FX_BUDGET, FX_GROUND_ORDER, PARTICLES, capCounts, particleAt, particleR
 export { LOOK, lookBox, lookId, lookPixels, lookSize, recolour, rgbOf, turnTag } from "./fx-look.ts";
 export { clipIndex, createFxLive, type FxLive, type LiveEvent, type LiveFx, type LiveGrid, type LiveOut, type LiveUnit } from "./fx-live.ts";
 export { GLOW, LIGHTING_DEFAULT, LIGHTING_REGIMES, QUANT, REGIMES, SHAFT, SHAFT_LEVELS, SHAFT_PEAK, SKY, VIGNETTE, WASH, regimeIndex, rint, sunApply, sunTables, sunTop, type Lighting, type Regime, type SunTables } from "./sun.ts";
-export { GLYPHS_5X7, STYLE_BIBLE, bakeAfterimage, bakeCalloutBadge, bakeContactEllipse, bakeDamagePop, bakeHpBar, bakeInkFlash, bakeMidnightStage, bakeRainFrame, drawPxText, measurePxText, type Rgba } from "./pixel-ui.ts";
+export { GLYPHS_5X7, STYLE_BIBLE, bakeAfterimage, bakeCalloutBadge, bakeContactEllipse, bakeDamagePop, bakeHpBar, bakeInkFlash, bakeMidnightStage, bakeRainFrame, bakeSlashArc, drawPxText, measurePxText, type Rgba } from "./pixel-ui.ts";

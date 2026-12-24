@@ -53,12 +53,12 @@ export function drawPxText(px: Pixels, text: string, ox: number, oy: number, sca
   for (const [dx, dy, sz, col] of [...(shadow === undefined ? [] : [[0, 0, s * 3, shadow] as const]), [-s, -s, s * 3, outline] as const, [0, 0, s, fill] as const]) plot(dx, dy, sz, col);
 }
 export function bakeDamagePop(text: string, impact: boolean): Pixels {
-  const s = impact ? 4 : 3, sz = measurePxText(text, s), px = blank(sz.w + s * 3, sz.h + s * 3);
+  const s = 1, sz = measurePxText(text, s), px = blank(sz.w + s * 3, sz.h + s * 3);
   drawPxText(px, text, s, s, s, impact ? STYLE_BIBLE.dmgImpact : STYLE_BIBLE.dmgRise, STYLE_BIBLE.outline, STYLE_BIBLE.dmgShadow);
   return px;
 }
-export function bakeCalloutBadge(text: string, plated: boolean, scale = 2): Pixels {
-  const s = Math.max(1, Math.round(scale)), sz = measurePxText(text, s), padX = plated ? 8 : s * 2, padY = plated ? 6 : s * 2, w = sz.w + padX * 2, h = sz.h + padY * 2, px = blank(w, h);
+export function bakeCalloutBadge(text: string, plated: boolean, scale = 1): Pixels {
+  const s = Math.max(1, Math.round(scale)), sz = measurePxText(text, s), padX = plated ? 3 : s * 2, padY = plated ? 2 : s * 2, w = sz.w + padX * 2, h = sz.h + padY * 2, px = blank(w, h);
   if (plated) {
     putRect(px, 0, 0, w, h, STYLE_BIBLE.badgeGold);
     putRect(px, 2, 2, w - 4, h - 4, STYLE_BIBLE.badgePlate);
@@ -139,5 +139,23 @@ export function bakeMidnightStage(cols: number, rows: number, tileW: number, til
     }
   }
   for (const [cx, cy, rx, ry, col] of [[Math.floor(w * 0.2), tileH, 14, 10, STYLE_BIBLE.haloOuter], [Math.floor(w * 0.2), tileH, 7, 5, STYLE_BIBLE.haloInner], [Math.floor(w * 0.8), tileH, 14, 10, STYLE_BIBLE.haloOuter], [Math.floor(w * 0.8), tileH, 7, 5, STYLE_BIBLE.haloInner], [Math.floor(w * 0.5), tileH + 2, 18, 12, STYLE_BIBLE.haloCyan]] as const) putHalo(px, cx, cy, rx, ry, col);
+  return px;
+}
+const putPx = (px: Pixels, x: number, y: number, rgba: Rgba): void => {
+  if (x >= 0 && y >= 0 && x < px.w && y < px.h) {
+    px.data.set(rgba, (y * px.w + x) * 4);
+  }
+};
+/** C2b: deterministic 3-band crescent slash smear (white core, cyan inner edge, accent outer edge), opening toward +x; no blur. */
+export function bakeSlashArc(size: number, crit: boolean): Pixels {
+  const accent = crit ? STYLE_BIBLE.accentCrimson : STYLE_BIBLE.accentGold;
+  const px = blank(size, size), cx = size * 0.3, cy = (size - 1) / 2, outer = size * 0.62, inner = size * 0.4;
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const dx = x - cx, dy = y - cy, d = Math.sqrt(dx * dx + dy * dy);
+      if (dx < 0 || d > outer || d < inner) continue;
+      putPx(px, x, y, d >= outer - 1.25 ? accent : d <= inner + 1.25 ? STYLE_BIBLE.accentCyan : STYLE_BIBLE.dmgImpact);
+    }
+  }
   return px;
 }

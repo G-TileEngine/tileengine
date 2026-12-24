@@ -59,7 +59,7 @@ export function shakeAt(kicks: readonly Kick[], tMs: number): Shake {
   return { x: kick ? Math.sign(won.kick.dx) * mag : noise(0), y: kick ? Math.sign(won.kick.dy) * mag : noise(1), nextMs: next };
 }
 export const shakeCam = (cam: Cam, dx: number, dy: number, mapW: number, mapH: number, fit: Fit): Cam => {
-  const axis = (dev: number, delta: number, map: number, art: number): number => { const moved = dev - delta, hi = Math.max((map - art) * fit.s, dev), lo = Math.min(0, dev); return Math.min(hi, Math.max(lo, moved)); };
+  const axis = (dev: number, delta: number, map: number, art: number): number => { const moved = dev - delta, hi = Math.max((map - art) * fit.s, dev), lo = Math.min(0, dev); return map <= art ? moved : Math.min(hi, Math.max(lo, moved)); };
   const devX = axis(cam.devX, dx, mapW, fit.artW), devY = axis(cam.devY, dy, mapH, fit.artH);
   return devX === cam.devX && devY === cam.devY ? cam : { ...cam, devX, devY };
 };
