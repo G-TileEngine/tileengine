@@ -1,0 +1,10 @@
+M	src/runtime/render/chunk-plan.ts
+M	src/runtime/render/feel.ts
+M	src/runtime/render/index.ts
+M	src/runtime/render/pixel-ui.ts
+M	src/runtime/scene/combat-cues.ts
+M	tests/FLOOR
+M	tests/runtime/c2-tactical-choreography.test.ts
+A	tests/runtime/c2b-combat-demo-visibility.test.ts
+M	tests/runtime/scene/perf-34a.test.ts
+M	tools/play-stage/combat-demo.ts
