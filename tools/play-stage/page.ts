@@ -1,3 +1,4 @@
+import { createClock } from "../../src/core/clock/index.ts";
 import { createDriver, type HostCanvas, type HostEnv } from "../../src/runtime/host/raf-driver.ts";
 import { createLighting, createMoonlit, fitView, type Pixels } from "../../src/runtime/render/index.ts";
 import { lightingOf } from "../../src/project/load/index.ts";
@@ -16,6 +17,7 @@ import { createMatch, DEFAULT_SPELL_REACH } from "./match.ts";
 import { arriveIn, openBundled, openProject } from "./project.ts";
 import { PROJECT } from "./game.ts";
 import { createTouch } from "./touch.ts";
+import { COMBAT_DEMO_MOVES, COMBAT_DEMO_STAGE, createCombatDemo } from "./combat-demo.ts";
 import { DEV } from "./dev.ts"; // dev-only
 
 const NO_RULE_UNITS: readonly { readonly id: string; readonly hp: number }[] = [];
@@ -104,7 +106,7 @@ const driver = createDriver({
     cues.ingestLog(match.world.log.entries(), infoList, match.world.clock.stepMs, now, reduceMotion, shakeSetting);
     const live = cues.active(now), mKey = live ? `live:${now}` : infoList.map((u) => `${u.id}:${u.at.c},${u.at.r}:${u.val}:${u.alive}`).join("|");
     const world = !live && cueMemo !== null && cueMemo.key === mKey && cueMemo.rawOv === raw.overlays ? cueMemo.world : ((): SceneWorld => {
-      const cuUnits = cues.applyUnits(raw.units, now, raw.tileW, raw.tileH, reduceMotion), cuOverlays = cues.overlays(cuUnits, new Map(infoList.map((row) => [row.id, row])), match.sides.me, raw.tileW, raw.tileH, now);
+      const cuUnits = cues.applyUnits(raw.units, now, raw.tileW, raw.tileH, reduceMotion), cuOverlays = cues.overlays(cuUnits, new Map(infoList.map((row) => [row.id, row])), match.sides.me, raw.tileW, raw.tileH, now, { cols: raw.cols, rows: raw.rows, rain: false });
       const next = { ...raw, units: cuUnits, overlays: [...raw.overlays, ...cuOverlays] };
       cueMemo = { key: mKey, rawOv: raw.overlays, world: next };
       return next;
@@ -177,10 +179,59 @@ if (DEV) Object.assign(window, { __play: match, __driver: driver, __cam: cam, __
 if (travel !== undefined) match.onLink((link) => { const party = match.party(); stop(); travel(link, party); });
 if (back !== undefined) { const btn = document.createElement("button"); btn.id = "back-maker"; btn.type = "button"; btn.textContent = "Back to maker"; btn.addEventListener("click", () => { stop(); back(); }); const top = document.querySelector("#top"); if (top !== null) top.prepend(btn); }
 }
+export function startCombatDemo(): void {
+  const canvas = document.querySelector("#board");
+  if (!(canvas instanceof HTMLCanvasElement)) {
+    throw new Error("play: #board");
+  }
+  const reduceMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches, shakeSetting = reduceMotion ? "off" : "full";
+  const clock = createClock({ stepMs: 16 }), demo = createCombatDemo(reduceMotion, shakeSetting);
+  const env = { requestAnimationFrame: (cb: (ts: number) => void) => requestAnimationFrame(cb), cancelAnimationFrame: (id: number) => cancelAnimationFrame(id), document, OffscreenCanvas, ResizeObserver, warn: (message: string) => console.warn(message), get devicePixelRatio() { return devicePixelRatio; } } as HostEnv;
+  const load = (id: string): Promise<OffscreenCanvas> => {
+    const px = demo.pixels(id);
+    if (px === undefined) return Promise.reject(new Error(id));
+    const baked = new OffscreenCanvas(px.w, px.h), g = baked.getContext("2d");
+    if (g === null) return Promise.reject(new Error(id));
+    g.putImageData(new ImageData(new Uint8ClampedArray(px.data), px.w, px.h), 0, 0);
+    return Promise.resolve(baked);
+  };
+  const driver = createDriver({
+    env, canvas: canvas as HostCanvas, clock, clear: COMBAT_DEMO_STAGE.clear, load, pixels: demo.pixels,
+    view: () => {
+      const ratio = devicePixelRatio || 1, b = backingOf(canvas.width, canvas.height, canvas.clientWidth, canvas.clientHeight, ratio);
+      const scale = Math.max(1, Math.floor(Math.min(b.devW / (COMBAT_DEMO_STAGE.cols * COMBAT_DEMO_STAGE.tileW), b.devH / (COMBAT_DEMO_STAGE.rows * COMBAT_DEMO_STAGE.tileH))));
+      const out = demo.scene(clock.now());
+      driver.touch();
+      return { scene: out.scene, shake: out.shake, x: 0, y: 0, s: scale };
+    },
+  });
+  const bar = Object.assign(document.createElement("div"), { id: "demo-bar" });
+  Object.assign(bar.style, { position: "fixed", left: "8px", right: "8px", bottom: "8px", display: "flex", flexWrap: "wrap", gap: "6px", zIndex: "20" });
+  for (const move of COMBAT_DEMO_MOVES) {
+    const btn = Object.assign(document.createElement("button"), { type: "button", textContent: move.label });
+    btn.dataset["move"] = move.id;
+    btn.addEventListener("click", () => {
+      demo.trigger(move.id, clock.now());
+      driver.touch();
+    });
+    bar.append(btn);
+  }
+  const rst = Object.assign(document.createElement("button"), { type: "button", textContent: "Reset" });
+  rst.addEventListener("click", () => {
+    demo.reset();
+    driver.touch();
+  });
+  bar.append(rst);
+  bar.append(Object.assign(document.createElement("style"), { textContent: "#demo-bar button{min-height:44px;padding:8px 12px;box-sizing:border-box}" }));
+  document.body.append(bar);
+  driver.start();
+}
 const bootCanvas = document.querySelector("#board");
 if (bootCanvas instanceof HTMLCanvasElement) {
   const spec = bootCanvas.getAttribute("data-game");
-  if (spec === null) { const opened = openBundled(); if (opened.docs === null) document.body.textContent = opened.error; else startMatch(opened.docs); }
+  if (new URLSearchParams(location.search).get("preset") === "combat-demo") {
+    startCombatDemo();
+  } else if (spec === null) { const opened = openBundled(); if (opened.docs === null) document.body.textContent = opened.error; else startMatch(opened.docs); }
   else void runGame(spec);
 }
 async function runGame(spec: string): Promise<void> {
