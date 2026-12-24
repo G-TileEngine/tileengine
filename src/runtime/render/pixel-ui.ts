@@ -159,3 +159,72 @@ export function bakeSlashArc(size: number, crit: boolean): Pixels {
   }
   return px;
 }
+export type StageOrientation = "corridor" | "vertical";
+function putTorii(px: Pixels, tx: number, tw: number, top: number, foot: number): void {
+  const mid = tx + Math.floor(tw / 2);
+  putRect(px, tx - 4, top, tw + 8, 5, STYLE_BIBLE.accentCrimson);
+  putRect(px, tx - 4, top, tw + 8, 2, STYLE_BIBLE.accentGold);
+  putRect(px, tx + 2, top + 10, tw - 4, 4, STYLE_BIBLE.accentCrimson);
+  putRect(px, tx + 6, top + 5, 6, Math.max(0, foot - top - 5), STYLE_BIBLE.accentCrimson);
+  putRect(px, tx + tw - 12, top + 5, 6, Math.max(0, foot - top - 5), STYLE_BIBLE.accentCrimson);
+  putRect(px, mid - 5, top + 16, 10, 12, STYLE_BIBLE.accentCyan);
+  putHalo(px, mid, top + 22, 18, 14, STYLE_BIBLE.haloCyan);
+}
+function putLantern(px: Pixels, lx: number, ly: number, lh: number): void {
+  putRect(px, lx - 4, ly, 8, lh, STYLE_BIBLE.accentCrimson);
+  putRect(px, lx - 2, ly + 2, 4, Math.max(2, lh - 4), STYLE_BIBLE.accentGold);
+  putHalo(px, lx, ly + Math.floor(lh / 2), 16, 12, STYLE_BIBLE.haloOuter);
+  putHalo(px, lx, ly + Math.floor(lh / 2), 8, 6, STYLE_BIBLE.haloInner);
+}
+/** H1: cached upper temple eaves + lanterns + crimson torii layer (Style B corridor or vertical fallback). */
+export function bakeTempleEaves(w: number, h: number, orientation: StageOrientation): Pixels {
+  const px = blank(Math.max(1, w), Math.max(1, h));
+  putRect(px, 0, 0, px.w, px.h, STYLE_BIBLE.stageBg);
+  if (orientation === "vertical") {
+    const mx = Math.floor(px.w * 0.78), my = Math.floor(px.h * 0.24), ty = Math.max(8, px.h - 16), tw = Math.max(44, Math.floor(px.w * 0.42));
+    putHalo(px, mx, my, 16, 16, STYLE_BIBLE.tileHi);
+    putHalo(px, mx, my, 8, 8, STYLE_BIBLE.rain);
+    putRect(px, 0, ty, px.w, px.h - ty, STYLE_BIBLE.stageWall);
+    putRect(px, 0, ty, px.w, 2, STYLE_BIBLE.tileHi);
+    putTorii(px, Math.floor((px.w - tw) / 2), tw, Math.max(6, ty - Math.min(54, Math.floor(px.h * 0.62))), ty);
+    for (const f of [0.18, 0.82]) putLantern(px, Math.floor(px.w * f), Math.max(4, ty - 18), 10);
+    return px;
+  }
+  const ridgeH = Math.min(Math.floor(px.h * 0.34), 34), curbH = Math.min(6, px.h), wallH = Math.max(0, px.h - ridgeH - curbH);
+  putRect(px, 0, 0, px.w, px.h - curbH, STYLE_BIBLE.stageWall);
+  for (let x = 0; x < px.w; x += 8) {
+    putRect(px, x, 2, 2, Math.max(0, ridgeH - 4), STYLE_BIBLE.outline);
+    putRect(px, x + 2, 2, 1, Math.max(0, ridgeH - 4), STYLE_BIBLE.tileHi);
+  }
+  for (let x = 8; x < Math.floor(px.w * 0.66); x += 28) {
+    putRect(px, x, ridgeH + 6, 18, Math.max(0, wallH - 12), STYLE_BIBLE.tileA);
+    putRect(px, x + 8, ridgeH + 6, 2, Math.max(0, wallH - 12), STYLE_BIBLE.outline);
+  }
+  for (const f of [0.14, 0.36, 0.56]) putLantern(px, Math.floor(px.w * f), ridgeH + 6, 12);
+  putTorii(px, Math.floor(px.w * 0.66), Math.max(46, Math.floor(px.w * 0.24)), Math.max(4, ridgeH - 8), Math.max(20, px.h - curbH));
+  putRect(px, 0, px.h - curbH, px.w, curbH, STYLE_BIBLE.tileB);
+  putRect(px, 0, px.h - curbH, px.w, 1, STYLE_BIBLE.tileHi);
+  return px;
+}
+/** H1: cached stone balustrade + dark wet roof-tile foreground layer (zero dead bottom void). */
+export function bakeRoofForeground(w: number, h: number, orientation: StageOrientation): Pixels {
+  const px = blank(Math.max(1, w), Math.max(1, h)), railH = Math.min(14, px.h), step = orientation === "vertical" ? 42 : 36;
+  putRect(px, 0, 0, px.w, px.h, STYLE_BIBLE.stageBg);
+  putRect(px, 0, 0, px.w, railH, STYLE_BIBLE.stageWall);
+  putRect(px, 0, 0, px.w, 2, STYLE_BIBLE.tileHi);
+  putRect(px, 0, Math.max(0, railH - 2), px.w, 2, STYLE_BIBLE.outline);
+  for (let x = 6; x < px.w; x += step) {
+    putRect(px, x, 0, 6, railH, STYLE_BIBLE.tileB);
+    putRect(px, x, 0, 6, 2, STYLE_BIBLE.tileHi);
+    putRect(px, x + 6, 0, 1, railH, STYLE_BIBLE.outline);
+  }
+  for (let row = 0, y = railH; y < px.h; row += 1, y += 10) {
+    const off = (row % 2) * 8;
+    for (let x = -off; x < px.w; x += 16) {
+      putRect(px, x + 1, y + 1, 14, 8, (row + Math.floor((x + off) / 16)) % 2 === 0 ? STYLE_BIBLE.tileA : STYLE_BIBLE.stageWall);
+      putRect(px, x + 1, y + 1, 14, 1, STYLE_BIBLE.tileHi);
+      putRect(px, x, y, 16, 1, STYLE_BIBLE.outline);
+    }
+  }
+  return px;
+}

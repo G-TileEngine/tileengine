@@ -1,0 +1,11 @@
+ src/runtime/render/index.ts                      |  2 +-
+ src/runtime/render/pixel-ui.ts                   | 69 +++++++++++++++++++++
+ tests/FLOOR                                      |  2 +-
+ tests/runtime/c2-tactical-choreography.test.ts   |  2 +-
+ tests/runtime/c2b-combat-demo-visibility.test.ts |  6 +-
+ tests/runtime/h1-stage-framing.test.ts           | 79 ++++++++++++++++++++++++
+ tools/play-stage/combat-demo.ts                  | 69 ++++++++++++++++-----
+ tools/play-stage/dpad.ts                         | 26 ++++++++
+ tools/play-stage/page.ts                         | 47 +++++++++++---
+ tools/play-stage/stage-frame.ts                  | 45 ++++++++++++++
+ 10 files changed, 317 insertions(+), 30 deletions(-)

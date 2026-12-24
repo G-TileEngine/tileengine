@@ -18,6 +18,8 @@ import { arriveIn, openBundled, openProject } from "./project.ts";
 import { PROJECT } from "./game.ts";
 import { createTouch } from "./touch.ts";
 import { COMBAT_DEMO_MOVES, COMBAT_DEMO_STAGE, createCombatDemo } from "./combat-demo.ts";
+import { createDpad } from "./dpad.ts";
+import { planStageFrame, type FramePreference } from "./stage-frame.ts";
 import { DEV } from "./dev.ts"; // dev-only
 
 const NO_RULE_UNITS: readonly { readonly id: string; readonly hp: number }[] = [];
@@ -150,12 +152,28 @@ const place = (): void => { const box = boardBox(innerHeight - (match.view().xp 
 };
 const onResize = (): void => { place(); seated = false; };
 place(); addEventListener("resize", onResize);
+const dpad = match.sides.contest ? null : createDpad((dc, dr) => {
+  if (match.world.phases.battle === "actMenu") {
+    match.wait();
+  }
+  const cur = match.selected === null ? undefined : match.world.units.get(match.selected), unit = cur !== undefined && cur.alive && cur.side === match.sides.me ? cur : match.world.units.all().find((u) => u.alive && u.side === match.sides.me);
+  if (unit === undefined) return;
+  if (match.selected !== unit.id) {
+    match.feed({ type: "SelectUnit", unitId: unit.id });
+  }
+  match.feed({ type: "TargetCell", at: { c: unit.at.c + dc, r: unit.at.r + dr } });
+  driver.touch();
+});
 const stop = (): void => {
   driver.dispose();
   removeEventListener("resize", onResize);
   clip.style.display = "none";
 };
-end.go = (): void => { stop(); if (back !== undefined) back(); };
+const leave = (): void => {
+  stop();
+  dpad?.remove();
+};
+end.go = (): void => { leave(); if (back !== undefined) back(); };
 seat();
 if (aim?.unitId !== undefined) {
   const mine = match.world.units.all().find((u) => u.alive && u.unitId === aim.unitId && u.side === match.sides.me);
@@ -176,14 +194,15 @@ if (aim?.unitId !== undefined) {
   }
 }
 if (DEV) Object.assign(window, { __play: match, __driver: driver, __cam: cam, __hud: hud, __fx: match.fx, __link: link, __docs: docs, __load: load }); // dev-only
-if (travel !== undefined) match.onLink((link) => { const party = match.party(); stop(); travel(link, party); });
-if (back !== undefined) { const btn = document.createElement("button"); btn.id = "back-maker"; btn.type = "button"; btn.textContent = "Back to maker"; btn.addEventListener("click", () => { stop(); back(); }); const top = document.querySelector("#top"); if (top !== null) top.prepend(btn); }
+if (travel !== undefined) match.onLink((link) => { const party = match.party(); leave(); travel(link, party); });
+if (back !== undefined) { const btn = document.createElement("button"); btn.id = "back-maker"; btn.type = "button"; btn.textContent = "Back to maker"; btn.addEventListener("click", () => { leave(); back(); }); const top = document.querySelector("#top"); if (top !== null) top.prepend(btn); }
 }
-export function startCombatDemo(): void {
+export function startCombatDemo(mode: "combat" | "roam" = "combat"): void {
   const canvas = document.querySelector("#board");
   if (!(canvas instanceof HTMLCanvasElement)) {
     throw new Error("play: #board");
   }
+  const rawFrame = new URLSearchParams(location.search).get("frame"), prefer: FramePreference = rawFrame === "vertical" || rawFrame === "corridor" ? rawFrame : "auto";
   const reduceMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches, shakeSetting = reduceMotion ? "off" : "full";
   const clock = createClock({ stepMs: 16 }), demo = createCombatDemo(reduceMotion, shakeSetting);
   const env = { requestAnimationFrame: (cb: (ts: number) => void) => requestAnimationFrame(cb), cancelAnimationFrame: (id: number) => cancelAnimationFrame(id), document, OffscreenCanvas, ResizeObserver, warn: (message: string) => console.warn(message), get devicePixelRatio() { return devicePixelRatio; } } as HostEnv;
@@ -199,12 +218,20 @@ export function startCombatDemo(): void {
     env, canvas: canvas as HostCanvas, clock, clear: COMBAT_DEMO_STAGE.clear, load, pixels: demo.pixels,
     view: () => {
       const ratio = devicePixelRatio || 1, b = backingOf(canvas.width, canvas.height, canvas.clientWidth, canvas.clientHeight, ratio);
-      const scale = Math.max(1, Math.floor(Math.min(b.devW / (COMBAT_DEMO_STAGE.cols * COMBAT_DEMO_STAGE.tileW), b.devH / (COMBAT_DEMO_STAGE.rows * COMBAT_DEMO_STAGE.tileH))));
-      const out = demo.scene(clock.now());
+      const frame = planStageFrame(b.devW, b.devH, COMBAT_DEMO_STAGE.cols, COMBAT_DEMO_STAGE.rows, COMBAT_DEMO_STAGE.tileW, COMBAT_DEMO_STAGE.tileH, demo.focusX(), prefer);
+      const out = demo.scene(clock.now(), frame);
       driver.touch();
-      return { scene: out.scene, shake: out.shake, x: 0, y: 0, s: scale };
+      return { scene: out.scene, shake: out.shake, x: frame.camX, y: frame.camY, s: frame.s };
     },
   });
+  if (mode === "roam") {
+    createDpad((dc, dr) => {
+      demo.stepRoam(dc, dr);
+      driver.touch();
+    });
+    driver.start();
+    return;
+  }
   const bar = Object.assign(document.createElement("div"), { id: "demo-bar" });
   Object.assign(bar.style, { position: "fixed", left: "8px", right: "8px", bottom: "8px", display: "flex", flexWrap: "wrap", gap: "6px", zIndex: "20" });
   for (const move of COMBAT_DEMO_MOVES) {
@@ -228,9 +255,9 @@ export function startCombatDemo(): void {
 }
 const bootCanvas = document.querySelector("#board");
 if (bootCanvas instanceof HTMLCanvasElement) {
-  const spec = bootCanvas.getAttribute("data-game");
-  if (new URLSearchParams(location.search).get("preset") === "combat-demo") {
-    startCombatDemo();
+  const spec = bootCanvas.getAttribute("data-game"), preset = new URLSearchParams(location.search).get("preset");
+  if (preset === "combat-demo" || preset === "roam-demo") {
+    startCombatDemo(preset === "roam-demo" ? "roam" : "combat");
   } else if (spec === null) { const opened = openBundled(); if (opened.docs === null) document.body.textContent = opened.error; else startMatch(opened.docs); }
   else void runGame(spec);
 }

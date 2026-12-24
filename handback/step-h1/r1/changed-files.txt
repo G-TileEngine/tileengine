@@ -1,0 +1,10 @@
+M	src/runtime/render/index.ts
+M	src/runtime/render/pixel-ui.ts
+M	tests/FLOOR
+M	tests/runtime/c2-tactical-choreography.test.ts
+M	tests/runtime/c2b-combat-demo-visibility.test.ts
+A	tests/runtime/h1-stage-framing.test.ts
+M	tools/play-stage/combat-demo.ts
+A	tools/play-stage/dpad.ts
+M	tools/play-stage/page.ts
+A	tools/play-stage/stage-frame.ts

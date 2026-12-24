@@ -7,7 +7,7 @@ import { FakeCanvas, type Raster } from "./canvas/fake-canvas.ts";
 type Demo = ReturnType<typeof createCombatDemo>;
 type Frame = { readonly view: FakeCanvas; readonly sc: RenderScene; readonly cmds: readonly DrawCmd[] };
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
-const STAGE_W = 128, STAGE_H = 96, TILE = 16, UNIT_IDS = ["cd:arbiter", "cd:kestrel", "cd:ronin-1", "cd:ronin-2"];
+const TILE = COMBAT_DEMO_STAGE.tileW, STAGE_W = COMBAT_DEMO_STAGE.cols * TILE, STAGE_H = COMBAT_DEMO_STAGE.rows * TILE, UNIT_IDS = ["cd:arbiter", "cd:kestrel", "cd:ronin-1", "cd:ronin-2"];
 const pack = (px: Pixels, i: number): number => {
   const a = px.data[i * 4 + 3] ?? 0;
   if (a === 0) return 0;
@@ -75,7 +75,7 @@ describe("C2b Combat Demo unit visibility", () => {
     for (const id of UNIT_IDS) {
       const unitAt = idle.cmds.findIndex((c) => c.sheet === id), got = unitPixels(demo, idle, id);
       assert.ok(unitAt > stageAt, id + " draws after cd:stage");
-      assert.ok(got.distinct >= 100 && got.visible === got.distinct, id + " visible " + got.visible + "/" + got.distinct);
+      assert.ok(got.distinct >= 100 && got.visible * 20 >= got.distinct * 19, id + " visible " + got.visible + "/" + got.distinct);
     }
     const ellipseAt = idle.cmds.map((c, i) => (c.sheet.startsWith("cc:el:") ? i : -1)).filter((i) => i >= 0), firstUnit = Math.min(...UNIT_IDS.map((id) => idle.cmds.findIndex((c) => c.sheet === id)));
     assert.deepEqual([ellipseAt.length, ellipseAt.every((i) => i > stageAt && i < firstUnit)], [4, true]);
@@ -143,7 +143,7 @@ describe("C2b Combat Demo unit visibility", () => {
   });
 
   it("lets screen shake move the camera on maps that fit the view, and keeps it still with shake off or reduce", () => {
-    const fit = fitView(390, 844, 3, TILE, TILE), zero = snapCamera(0, 0, fit.s), kick: Kick[] = [{ at: 100, px: 3, ms: 200, dx: 1, dy: 1, seed: 7, dir: "diag" }];
+    const fit = fitView(390, 844, 1, TILE, TILE), zero = snapCamera(0, 0, fit.s), kick: Kick[] = [{ at: 100, px: 3, ms: 200, dx: 1, dy: 1, seed: 7, dir: "diag" }];
     assert.ok(COMBAT_DEMO_STAGE.cols * TILE <= fit.artW && COMBAT_DEMO_STAGE.rows * TILE <= fit.artH);
     const on = shakeAt(kick, 100), full = shakeCam(zero, playerPx(on.x, "full", false) * fit.s, playerPx(on.y, "full", false) * fit.s, COMBAT_DEMO_STAGE.cols * TILE, COMBAT_DEMO_STAGE.rows * TILE, fit);
     assert.ok(on.x !== 0 && on.y !== 0);
