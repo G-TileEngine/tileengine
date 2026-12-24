@@ -1,0 +1,8 @@
+ tests/FLOOR                          |  2 +-
+ tests/runtime/h4a-roam-pause.test.ts | 62 +++++++++++++++++++++++++
+ tools/play-stage/combat-demo.ts      | 29 ++++++++++--
+ tools/play-stage/combat-hud.ts       |  2 +-
+ tools/play-stage/page.ts             | 90 +++++++++++++++++++++++++++++++-----
+ tools/play-stage/roam-afterglow.ts   | 79 +++++++++++++++++++++++++++++++
+ tools/play-stage/roam-ui.ts          | 56 ++++++++++++++++++++++
+ 7 files changed, 304 insertions(+), 16 deletions(-)
