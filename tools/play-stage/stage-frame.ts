@@ -43,3 +43,10 @@ export const DPAD_DIRS: readonly { readonly dir: DpadDir; readonly dc: number; r
   { dir: "E", dc: 1, dr: 0, label: "Move right", glyph: "▶", col: 3, row: 2 },
   { dir: "S", dc: 0, dr: 1, label: "Move down", glyph: "▼", col: 2, row: 3 },
 ];
+export function clientToStageTile(clientX: number, clientY: number, rect: { readonly left: number; readonly top: number; readonly width: number; readonly height: number }, devW: number, devH: number, frame: StageFrame, cols: number, rows: number, tileW: number, tileH: number): { readonly c: number; readonly r: number } | null {
+  const safeW = Math.max(STAGE_FRAME.one, rect.width), safeH = Math.max(STAGE_FRAME.one, rect.height);
+  const devX = (clientX - rect.left) * (devW / safeW), devY = (clientY - rect.top) * (devH / safeH);
+  const padX = Math.floor((devW - frame.artW * frame.s) * STAGE_FRAME.half), padY = Math.floor((devH - frame.artH * frame.s) * STAGE_FRAME.half);
+  const c = Math.floor(((devX - padX) / frame.s + frame.camX) / tileW), r = Math.floor(((devY - padY) / frame.s + frame.camY) / tileH);
+  return c >= STAGE_FRAME.zero && c < cols && r >= STAGE_FRAME.zero && r < rows ? { c, r } : null;
+}
