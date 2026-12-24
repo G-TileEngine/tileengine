@@ -1,0 +1,9 @@
+ src/runtime/render/feel.ts                     | 14 ++--
+ src/runtime/render/index.ts                    |  4 +-
+ src/runtime/render/pixel-ui.ts                 | 55 +++++++++++++++
+ src/runtime/scene/combat-cues.ts               | 57 +++++++++++++---
+ tests/FLOOR                                    |  2 +-
+ tests/runtime/c2-tactical-choreography.test.ts | 64 +++++++++++++++++
+ tools/play-stage/combat-demo.ts                | 95 ++++++++++++++++++++++++++
+ tools/play-stage/page.ts                       | 55 ++++++++++++++-
+ 8 files changed, 326 insertions(+), 20 deletions(-)
