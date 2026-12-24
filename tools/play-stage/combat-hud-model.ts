@@ -4,11 +4,15 @@ export type HudResourceTone = "ruby" | "cyan" | "amber" | "ult";
 export type HudResourceSlot = { readonly id: string; readonly label: string; readonly shape: HudResourceShape; readonly tone: HudResourceTone; readonly value: number; readonly max: number };
 export type HudCompanionSpec = { readonly id: string; readonly name: string; readonly hp: number; readonly maxHp: number };
 export type HudSkillSpec = { readonly id: string; readonly label: string; readonly cost?: number | undefined; readonly emphasis?: "primary" | "ult" | undefined };
-export type CombatHudState = { readonly unitId: string; readonly unitName: string; readonly waveLabel: string; readonly speed: 1 | 2; readonly paused: boolean; readonly readOnly?: boolean | undefined; readonly resources: readonly HudResourceSlot[]; readonly companion?: HudCompanionSpec | undefined; readonly skills: readonly HudSkillSpec[] };
+export type HudTargetCard = { readonly id: string; readonly badge: string; readonly name: string; readonly hp: number; readonly maxHp: number; readonly stepsOnHazard?: boolean | undefined };
+export type HudTargetPicker = { readonly skillId: string; readonly skillLabel: string; readonly targets: readonly HudTargetCard[] };
+export type HudQueueItem = { readonly id: string; readonly label: string };
+export type CombatHudState = { readonly unitId: string; readonly unitName: string; readonly waveLabel: string; readonly speed: 1 | 2; readonly paused: boolean; readonly readOnly?: boolean | undefined; readonly playing?: boolean | undefined; readonly auraDelta?: number | undefined; readonly disabledSkills?: readonly string[] | undefined; readonly targetPicker?: HudTargetPicker | undefined; readonly queue?: readonly HudQueueItem[] | undefined; readonly resources: readonly HudResourceSlot[]; readonly companion?: HudCompanionSpec | undefined; readonly skills: readonly HudSkillSpec[] };
+export type H3OverlayLayout = { readonly clearBtn: HudRect | null; readonly queueRibbon: HudRect | null; readonly queueChips: readonly HudRect[]; readonly pickerTray: HudRect | null; readonly pickerBack: HudRect | null; readonly targetCards: readonly HudRect[] };
 export type CtrTrackView = { readonly ctr: number; readonly maxCtr: number; readonly gapPx: number; readonly segments: readonly { readonly index: number; readonly filled: boolean; readonly widthPx: number }[] };
 export type HudRect = { readonly id: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 export type CombatHudLayout = { readonly viewW: number; readonly viewH: number; readonly portrait: HudRect; readonly topRight: HudRect; readonly orbPlate: HudRect; readonly buttons: readonly HudRect[] };
-export const HUD_DEFAULTS = { minCtr: 1, maxCtr: 3, maxCtrCap: 3, ctrTrackPx: 90, ctrGapPx: 2, minHitPx: 44, padPx: 6, gapPx: 4, topRightW: 138, topRightH: 48, portraitH: 76, orbPlateW: 84, orbPlateH: 108, endW: 72, endH: 44, skillH: 60, normalScale: 1 as const, fastScale: 2 as const, zero: 0, bustSize: 32, miniSize: 16, iconSize: 24, readOnly: false } as const;
+export const HUD_DEFAULTS = { minCtr: 1, maxCtr: 3, maxCtrCap: 3, ctrTrackPx: 90, ctrGapPx: 2, minHitPx: 44, padPx: 6, gapPx: 4, topRightW: 138, topRightH: 48, portraitH: 76, orbPlateW: 84, orbPlateH: 108, endW: 72, endH: 44, clearW: 56, queueH: 48, chipW: 76, chipStep: 84, ribbonInset: 6, ribbonBorder: 2, pickerHeadH: 44, cardH: 52, backW: 64, skillH: 60, normalScale: 1 as const, fastScale: 2 as const, zero: 0, bustSize: 32, miniSize: 16, iconSize: 24, readOnly: false } as const;
 const clampInt = (n: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, Math.floor(n)));
 export function resolveCtrTrack(input: { readonly ctr?: number; readonly maxCtr?: number } | undefined, trackPx: number = HUD_DEFAULTS.ctrTrackPx): CtrTrackView {
   const maxCtr = clampInt(input?.maxCtr ?? HUD_DEFAULTS.maxCtr, HUD_DEFAULTS.minCtr, HUD_DEFAULTS.maxCtrCap);
@@ -37,6 +41,16 @@ export function planCombatHudLayout(viewW: number, viewH: number, skillIds: read
   const endBtn: HudRect = { id: "end", x: viewW - p - HUD_DEFAULTS.endW, y: skillY - p - HUD_DEFAULTS.endH, w: HUD_DEFAULTS.endW, h: HUD_DEFAULTS.endH };
   const skillBtns: HudRect[] = skillIds.map((id, i) => ({ id, x: rowX + i * (tileW + g), y: skillY, w: tileW, h: HUD_DEFAULTS.skillH }));
   return { viewW, viewH, portrait, topRight, orbPlate, buttons: [speedBtn, pauseBtn, endBtn, ...skillBtns] };
+}
+export function planH3OverlayLayout(base: CombatHudLayout, targetIds: readonly string[], queueCount: number): H3OverlayLayout {
+  const p = HUD_DEFAULTS.padPx, g = HUD_DEFAULTS.gapPx, endBtn = base.buttons.find((b) => b.id === "end");
+  const endY = endBtn !== undefined ? endBtn.y : base.orbPlate.y, endX = endBtn !== undefined ? endBtn.x : base.viewW - p - HUD_DEFAULTS.endW;
+  const clearBtn: HudRect | null = queueCount > HUD_DEFAULTS.zero ? { id: "clear", x: endX - g - HUD_DEFAULTS.clearW, y: endY, w: HUD_DEFAULTS.clearW, h: HUD_DEFAULTS.endH } : null;
+  const queueRibbon: HudRect | null = queueCount > HUD_DEFAULTS.zero ? { id: "queue-ribbon", x: p, y: endY - g - HUD_DEFAULTS.queueH, w: base.viewW - p * 2, h: HUD_DEFAULTS.queueH } : null, queueChips: HudRect[] = queueRibbon === null ? [] : Array.from({ length: Math.min(queueCount, 4) }, (_, i) => ({ id: "queue-chip-" + i, x: queueRibbon.x + HUD_DEFAULTS.ribbonInset + i * HUD_DEFAULTS.chipStep, y: queueRibbon.y + HUD_DEFAULTS.ribbonBorder, w: HUD_DEFAULTS.chipW, h: HUD_DEFAULTS.minHitPx }));
+  if (targetIds.length === HUD_DEFAULTS.zero) return { clearBtn, queueRibbon, queueChips, pickerTray: null, pickerBack: null, targetCards: [] };
+  const pickerH = HUD_DEFAULTS.pickerHeadH + HUD_DEFAULTS.cardH + g * 3, bottom = (queueRibbon !== null ? queueRibbon.y : Math.min(base.orbPlate.y, endY)) - g, trayY = Math.max(base.portrait.y + base.portrait.h + g, bottom - pickerH), trayW = base.viewW - p * 2;
+  const cardW = Math.max(HUD_DEFAULTS.minHitPx, Math.floor((trayW - g * (targetIds.length + 1)) / targetIds.length));
+  return { clearBtn, queueRibbon, queueChips, pickerTray: { id: "picker-tray", x: p, y: trayY, w: trayW, h: pickerH }, pickerBack: { id: "picker-back", x: p + trayW - g - HUD_DEFAULTS.backW, y: trayY + g, w: HUD_DEFAULTS.backW, h: HUD_DEFAULTS.pickerHeadH }, targetCards: targetIds.map((id, i) => ({ id: "target-" + id, x: p + g + i * (cardW + g), y: trayY + HUD_DEFAULTS.pickerHeadH + g * 2, w: cardW, h: HUD_DEFAULTS.cardH })) };
 }
 type RectOp = readonly [number, number, number, number, Rgba];
 const WHITE: Rgba = [238, 244, 255, 255], CLOAK: Rgba = [36, 44, 62, 255], HAT_HI: Rgba = [66, 78, 102, 255];

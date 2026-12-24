@@ -20,6 +20,7 @@ import { createTouch } from "./touch.ts";
 import { COMBAT_DEMO_STAGE, createCombatDemo } from "./combat-demo.ts";
 import { createCombatHud } from "./combat-hud.ts";
 import { HUD_DEFAULTS, type CombatHudState } from "./combat-hud-model.ts";
+import { DEMO_QUEUE_SKILLS, QUEUE_DEFAULTS, createQueuePlayback, findAutoWalkPath, previewQueue, type GridPos, type QueuedAction, type QueueUnit } from "./combat-queue.ts";
 import { createDpad } from "./dpad.ts";
 import { planStageFrame, type FramePreference } from "./stage-frame.ts";
 import { DEV } from "./dev.ts"; // dev-only
@@ -207,6 +208,7 @@ export function startCombatDemo(mode: "combat" | "roam" = "combat"): void {
   const rawFrame = new URLSearchParams(location.search).get("frame"), prefer: FramePreference = rawFrame === "vertical" || rawFrame === "corridor" ? rawFrame : "auto";
   const reduceMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches, shakeSetting = reduceMotion ? "off" : "full";
   const clock = createClock({ stepMs: 16 }), demo = createCombatDemo(reduceMotion, shakeSetting);
+  let onCombatTick: (nowMs: number) => void = () => undefined;
   const env = { requestAnimationFrame: (cb: (ts: number) => void) => requestAnimationFrame(cb), cancelAnimationFrame: (id: number) => cancelAnimationFrame(id), document, OffscreenCanvas, ResizeObserver, warn: (message: string) => console.warn(message), get devicePixelRatio() { return devicePixelRatio; } } as HostEnv;
   const load = (id: string): Promise<OffscreenCanvas> => {
     const px = demo.pixels(id);
@@ -221,7 +223,9 @@ export function startCombatDemo(mode: "combat" | "roam" = "combat"): void {
     view: () => {
       const ratio = devicePixelRatio || 1, b = backingOf(canvas.width, canvas.height, canvas.clientWidth, canvas.clientHeight, ratio);
       const frame = planStageFrame(b.devW, b.devH, COMBAT_DEMO_STAGE.cols, COMBAT_DEMO_STAGE.rows, COMBAT_DEMO_STAGE.tileW, COMBAT_DEMO_STAGE.tileH, demo.focusX(), prefer);
-      const out = demo.scene(clock.now(), frame);
+      const nowMs = clock.now();
+      onCombatTick(nowMs);
+      const out = demo.scene(nowMs, frame);
       driver.touch();
       return { scene: out.scene, shake: out.shake, x: frame.camX, y: frame.camY, s: frame.s };
     },
@@ -234,19 +238,31 @@ export function startCombatDemo(mode: "combat" | "roam" = "combat"): void {
     driver.start();
     return;
   }
-  const q = new URLSearchParams(location.search), rawCtr = Number(q.get("ctr"));
-  const maxCtr = rawCtr === 1 || rawCtr === 2 || rawCtr === 3 ? rawCtr : HUD_DEFAULTS.maxCtr, showComp = q.get("companion") !== "0";
-  let aura = 60, ult = 75, ctr = maxCtr, wave = 1;
+  const q = new URLSearchParams(location.search), rawCtr = Number(q.get("ctr")), badges = ["A", "B", "C", "D"], hazards: readonly GridPos[] = [], playback = createQueuePlayback();
+  const maxCtr = rawCtr === 1 || rawCtr === 2 || rawCtr === 3 ? rawCtr : HUD_DEFAULTS.maxCtr, showComp = q.get("companion") !== "0", readOnly = q.get("readonly") === "1";
+  let aura = 60, ult = 75, ctr = maxCtr, wave = 1, qSeq = 0, pickingSkill: string | null = null, queue: QueuedAction[] = [];
+  const liveUnits = (): QueueUnit[] => {
+    let fi = 0;
+    return demo.units.map((u) => ({ id: u.id, label: u.side === "foe" ? (badges[fi++] ?? QUEUE_DEFAULTS.fallbackBadge) : "M", name: u.name.split(" ")[0] ?? u.name, side: u.side, at: u.at, hp: u.val, maxHp: u.maxVal, alive: u.alive }));
+  };
   const hudState = (): CombatHudState => {
-    const mc = demo.units.find((u) => u.id === "arbiter"), ally = demo.units.find((u) => u.id === "kestrel");
+    const units = liveUnits(), mc = demo.units.find((u) => u.id === "arbiter"), ally = demo.units.find((u) => u.id === "kestrel");
+    const prev = previewQueue({ actorId: "arbiter", aura, ult, cols: COMBAT_DEMO_STAGE.cols, rows: COMBAT_DEMO_STAGE.rows }, queue, units, hazards, DEMO_QUEUE_SKILLS);
+    const foes = units.filter((u) => u.side === "foe" && u.alive), blocked = units.filter((u) => u.alive && u.id !== "arbiter").map((u) => u.at), pick = pickingSkill !== null ? DEMO_QUEUE_SKILLS[pickingSkill] : undefined;
+    const targetPicker = pick !== undefined && foes.length > 0 ? { skillId: pick.id, skillLabel: pick.label, targets: foes.map((f) => ({ id: f.id, badge: f.label, name: f.name, hp: f.hp, maxHp: f.maxHp, stepsOnHazard: findAutoWalkPath(prev.projectedPos, f.at, COMBAT_DEMO_STAGE.cols, COMBAT_DEMO_STAGE.rows, blocked, hazards, pick.range).stepsOnHazard })) } : undefined;
+    const path = targetPicker !== undefined && foes[0] !== undefined ? findAutoWalkPath(prev.projectedPos, foes[0].at, COMBAT_DEMO_STAGE.cols, COMBAT_DEMO_STAGE.rows, blocked, hazards, pick?.range ?? QUEUE_DEFAULTS.defaultRange).tiles.slice(1) : prev.steps.flatMap((s) => s.path.tiles.slice(1));
+    const targetIds = targetPicker !== undefined ? foes.map((f) => f.id) : queue.map((a) => a.targetId);
+    demo.setPreview(path.length > 0 || targetIds.length > 0 ? { path, targetIds } : null);
     return {
-      unitId: "arbiter", unitName: "Arbiter", waveLabel: "W" + wave + "/2",
+      unitId: "arbiter", unitName: "Arbiter", waveLabel: "W" + wave + "/2", readOnly, playing: playback.isPlaying(), auraDelta: prev.auraDelta,
+      disabledSkills: Object.values(DEMO_QUEUE_SKILLS).filter((s) => !prev.canQueue(s)).map((s) => s.id), targetPicker,
+      queue: queue.map((a) => ({ id: a.id, label: a.label + " [" + a.targetLabel + "]" })),
       speed: clock.timeScale === HUD_DEFAULTS.fastScale ? HUD_DEFAULTS.fastScale : HUD_DEFAULTS.normalScale, paused: clock.paused,
       resources: [
         { id: "hp", label: "HP", shape: "orb", tone: "ruby", value: mc ? mc.val : 0, max: mc ? mc.maxVal : 120 },
-        { id: "aura", label: "AURA", shape: "orb", tone: "cyan", value: aura, max: 100 },
+        { id: "aura", label: "AURA", shape: "orb", tone: "cyan", value: prev.projectedAura, max: 100 },
         { id: "ctr", label: "CTR", shape: "segments", tone: "amber", value: ctr, max: maxCtr },
-        { id: "ult", label: "ULT", shape: "bar", tone: "ult", value: ult, max: 100 },
+        { id: "ult", label: "ULT", shape: "bar", tone: "ult", value: prev.projectedUlt, max: 100 },
       ],
       companion: showComp && ally !== undefined ? { id: ally.id, name: "Kestrel", hp: ally.val, maxHp: ally.maxVal } : undefined,
       skills: [{ id: "iaido", label: "IAIDO", cost: 0 }, { id: "dash", label: "DASH", cost: 15 }, { id: "wire", label: "WIRE", cost: 20 }, { id: "ult", label: "ULT", emphasis: "ult" }],
@@ -266,14 +282,41 @@ export function startCombatDemo(mode: "combat" | "roam" = "combat"): void {
       hud.update(hudState());
     },
     onSkill: (id) => {
-      const move = id === "iaido" ? "iaido" : id === "dash" ? "dash-through" : id === "wire" ? "tripwire" : demo.units.find((u) => u.id === "ronin-1")?.alive ? "crit-ko" : "execution";
-      demo.trigger(move, clock.now());
-      aura = Math.max(0, aura - (id === "dash" ? 15 : id === "wire" ? 20 : 0));
-      ult = id === "ult" ? 0 : Math.min(100, ult + (id === "iaido" ? 15 : id === "dash" ? 20 : 0));
+      const spec = DEMO_QUEUE_SKILLS[id];
+      if (spec === undefined) return;
+      if (spec.targetType === "unit") {
+        pickingSkill = pickingSkill === id ? null : id;
+      } else if (aura >= spec.cost) {
+        pickingSkill = null;
+        demo.trigger("tripwire", clock.now());
+        aura = Math.max(0, aura - spec.cost);
+        driver.touch();
+      }
+      hud.update(hudState());
+    },
+    onTargetPick: (targetId) => {
+      const spec = pickingSkill !== null ? DEMO_QUEUE_SKILLS[pickingSkill] : undefined, foe = liveUnits().find((u) => u.id === targetId && u.alive);
+      if (spec === undefined || foe === undefined) return;
+      queue = [...queue, { id: "q-" + (++qSeq), skillId: spec.id, label: spec.label, targetId: foe.id, targetLabel: foe.label, cost: spec.cost }];
+      pickingSkill = null;
+      hud.update(hudState());
+    },
+    onTargetCancel: () => hud.update(((pickingSkill = null), hudState())),
+    onQueueRemove: (id) => hud.update(((queue = queue.filter((a) => a.id !== id)), hudState())),
+    onQueueClear: () => hud.update(((queue = []), (pickingSkill = null), hudState())),
+    onReady: () => {
+      if (queue.length === 0 || playback.isPlaying()) return;
+      const batch = queue;
+      aura = Math.max(0, aura - batch.reduce((s, a) => s + a.cost, 0));
+      queue = [];
+      pickingSkill = null;
+      playback.start(batch, clock.now());
       driver.touch();
       hud.update(hudState());
     },
     onEnd: () => {
+      queue = [];
+      pickingSkill = null;
       if (!demo.units.some((u) => u.side === "foe" && u.alive)) {
         demo.reset();
         wave = wave === 1 ? 2 : 1;
@@ -284,6 +327,23 @@ export function startCombatDemo(mode: "combat" | "roam" = "combat"): void {
       hud.update(hudState());
     },
   });
+  onCombatTick = (nowMs: number): void => {
+    if (!playback.isPlaying()) return;
+    const emitted = playback.tick(nowMs, {
+      cols: COMBAT_DEMO_STAGE.cols, rows: COMBAT_DEMO_STAGE.rows, hazards,
+      actor: () => liveUnits().find((u) => u.id === "arbiter"), target: (id) => liveUnits().find((u) => u.id === id),
+      blocked: (aid) => liveUnits().filter((u) => u.alive && u.id !== aid).map((u) => u.at), skill: (id) => DEMO_QUEUE_SKILLS[id],
+      refund: (amt) => (aura = Math.min(100, aura + amt)),
+      execute: (step, path, t) => {
+        demo.trigger(step.skillId === "iaido" ? "iaido" : step.skillId === "dash" ? "dash-through" : step.targetId === "ronin-2" ? "execution" : "crit-ko", t, true, step.targetId, path.tiles[path.tiles.length - 1]);
+        const sp = DEMO_QUEUE_SKILLS[step.skillId];
+        ult = sp === undefined ? ult : sp.clearsUlt === true ? 0 : Math.min(100, ult + sp.ultGain);
+      },
+    });
+    if (emitted.length > 0 || !playback.isPlaying()) {
+      hud.update(hudState());
+    }
+  };
   driver.start();
 }
 const bootCanvas = document.querySelector("#board");
