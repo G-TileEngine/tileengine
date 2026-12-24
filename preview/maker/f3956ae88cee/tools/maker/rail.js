@@ -1,0 +1,159 @@
+import { icon,               } from "./icons.js";
+import { slotItems,               } from "./registry.js";
+import { studioShell } from "./studio.js";
+import { lightingOf, LIGHTING_VALUES,                   } from "../../src/project/load/index.js";
+import { esc } from "./html.js";
+                                   
+/** M1-1i: the collapsible right-edge side rail ("lenses") drawn from the registry's rail rows, the Lighting lens and Project Settings with the Theme choice. */
+                                                                                                                                                                                
+const isObj = (v         )           => typeof v === "object" && v !== null && !Array.isArray(v);
+const NO_CAPS                    = [], DAY = "day", LIGHT        = "light", NO_LENS = "Lens", NO_VALUE = "";
+const LIT_CAPS                    = ["lighting"];
+let open = false, lens = "";
+export function railShut()       {
+  open = false;
+  lens = "";
+}
+const GLYPH                                     = { "rail:lighting": "levels", "rail:rules": "rules", "rail:view": "grid", "rail:hud": "edit" };
+const pressed = (on         )         => 'aria-pressed="' + (on ? "true" : "false") + '"';
+const NAMES                                   = { day: "Day", morning: "Morning", evening: "Evening", night: "Night" };
+const nameOf = (lit        )         => {
+  const name = NAMES[lit];
+  return name === undefined ? lit : name;
+};
+const pick = (act        , label        , on         , off         )         => '<button type="button" class="pick" data-act="' + act + '" ' + pressed(on) + (off ? " disabled" : "") + ">" + label + "</button>";
+const stored = (doc     )                => (typeof doc["lighting"] === "string" && (LIGHTING_VALUES                     ).includes(doc["lighting"]          ) ? doc["lighting"]           : null);
+const manifestOf = (files     )      => (isObj(files["project.json"]) ? files["project.json"] : {});
+function projectLit(files     )                {
+  const root = manifestOf(files), project = isObj(root["project"]) ? root["project"] : {}, settings = isObj(project["settings"]) ? project["settings"] : {};
+  return stored(settings);
+}
+/** Lighting lens: this stage (Inherit deletes stage.lighting, never null) and the project default. M1-2d adds the Horizon backdrop picker in the slot below. */
+function lightingLens(host          )         {
+  const own = stored(host.stage), proj = projectLit(host.files), now = lightingOf(manifestOf(host.files), host.stage);
+  const stage = [pick("s:lit:stage:inherit", "Inherit (" + nameOf(proj ?? DAY) + ")", own === null, host.readOnly), ...LIGHTING_VALUES.map((lit) => pick("s:lit:stage:" + lit, nameOf(lit), own === lit, host.readOnly))];
+  const project = LIGHTING_VALUES.map((lit) => pick("s:lit:project:" + lit, nameOf(lit), (proj ?? DAY) === lit, host.readOnly));
+  return '<p class="sub">This stage · now ' + nameOf(now) + '</p><div class="chips">' + stage.join("") + '</div><p class="sub">Project default</p><div class="chips">' + project.join("") + '</div><div class="rail-slot" data-slot="horizon"></div>';
+}
+function viewLens(host          )         {
+  return '<div class="chips">' + pick("s:grid", "Grid lines", host.gridOn, false) + pick("s:simple", "Simple blocks", host.simple, false) + pick("s:more:art", "Background art", false, false) + "</div>";
+}
+function lensBody(host          )         {
+  if (lens === "rail:lighting") {
+    return lightingLens(host);
+  }
+  return lens === "rail:view" ? viewLens(host) : "";
+}
+/** The rail: an edge tab on the right, the four lens buttons when open; tucked away while painting. */
+export function railHtml(host          )         {
+  if (host.painting) {
+    return "";
+  }
+  const ctx           = { readOnly: host.readOnly, caps: [...LIT_CAPS, ...NO_CAPS], selection: "none" };
+  const tab = '<button type="button" class="rail-tab" data-act="s:rail:toggle" aria-label="' + (open ? "Hide side rail" : "Show side rail") + '" ' + pressed(open) + ">" + icon(open ? "chevron" : "back") + "</button>";
+  if (!open) {
+    return '<div class="rail shut">' + tab + "</div>";
+  }
+  const lit = "Lighting / " + nameOf(lightingOf(manifestOf(host.files), host.stage));
+  const labelOf = (item                                                 )         => item.id === "rail:lighting" ? lit : item.label;
+  const rows = slotItems("rail", ctx);
+  const items = rows.map((item) => {
+    const glyph = GLYPH[item.id], act = item.id === "rail:rules" ? "s:rail:rules" : "s:rail:lens:" + item.id.slice(5);
+    return '<button type="button" class="rail-btn" data-act="' + act + '" data-rail="' + item.id + '" aria-label="' + esc(labelOf(item)) + '" ' + pressed(lens === item.id) + ">" + (glyph === undefined ? "" : icon(glyph)) + "</button>";
+  });
+  const cur = rows.find((item) => item.id === lens);
+  const body = lensBody(host), panel = body === "" ? "" : '<div class="rail-panel" data-lens="' + lens + '" role="group"><h2>' + esc(cur === undefined ? NO_LENS : labelOf(cur)) + "</h2>" + body + "</div>";
+  return panel + '<div class="rail">' + tab + items.join("") + "</div>";
+}
+/** Rail actions that only change the rail. Returns true when the action was one of them. */
+export function railTap(act        )          {
+  if (act === "s:rail:toggle") {
+    open = !open;
+    lens = "";
+    return true;
+  }
+  if (act.startsWith("s:rail:lens:")) {
+    const next = "rail:" + act.slice(12);
+    lens = lens === next ? "" : next;
+    return true;
+  }
+  if (act === "s:rail:rules") {
+    lens = "";
+    return true;
+  }
+  return false;
+}
+                                                                                                   
+/** s:lit:stage:<inherit|day|morning|evening|night> or s:lit:project:<day|morning|evening|night>; null when the action is not a lighting pick. */
+export function litPick(act        )                 {
+  const hit = /^s:lit:(stage|project):(\w+)$/.exec(act);
+  if (hit === null) {
+    return null;
+  }
+  const level = hit[1] === "project" ? "project" : "stage", value = hit[2] ?? NO_VALUE;
+  if (level === "stage" && value === "inherit") {
+    return { level, value: null };
+  }
+  const lit = LIGHTING_VALUES.find((item) => item === value);
+  return lit === undefined ? null : { level, value: lit };
+}
+const copy = (v         )      => (isObj(v) ? structuredClone(v)        : {});
+/** The stage doc with this lighting; null (Inherit) deletes stage.lighting, never writes null (r47, CN-033 §2). */
+export function withStageLit(stage     , value                     )      {
+  const next = copy(stage);
+  if (value === null) {
+    delete next["lighting"];
+  } else {
+    next["lighting"] = value;
+  }
+  return next;
+}
+/** project.json with project.settings.lighting set. */
+export function withProjectLit(root     , value              )      {
+  const next = copy(root), project = isObj(next["project"]) ? next["project"] : {}, settings = isObj(project["settings"]) ? project["settings"] : {};
+  settings["lighting"] = value;
+  project["settings"] = settings;
+  next["project"] = project;
+  return next;
+}
+                                                
+const THEMES                   = ["device", "light", "dark"];
+const THEME_KEY = "tileengine/theme";
+                                                                                                
+                                                                                                     
+const store = ()        => (globalThis                                      ).localStorage;
+const docRoot = ()       => (globalThis                                                      ).document.documentElement;
+export function readTheme()        {
+  try {
+    const got = store().getItem(THEME_KEY);
+    return THEMES.find((item) => item === got) ?? LIGHT;
+  } catch {
+    return "light";
+  }
+}
+/** Light and Dark set data-theme; Device sets data-theme="device" and data-appearance="system", so tokens.css follows prefers-color-scheme. */
+export function applyTheme(theme       )       {
+  const root = docRoot();
+  root.setAttribute("data-theme", theme);
+  if (theme === "device") {
+    root.setAttribute("data-appearance", "system");
+  } else {
+    root.removeAttribute("data-appearance");
+  }
+}
+export function setTheme(theme        )       {
+  const next = THEMES.find((item) => item === theme) ?? LIGHT;
+  applyTheme(next);
+  try {
+    store().setItem(THEME_KEY, next);
+  } catch {
+    applyTheme(next);
+  }
+}
+/** Project Settings (studioShell): Appearance theme, and the Project / House Settings home (project default lighting; M1-3e adds effectTier here). */
+export function settingsPage(files     )         {
+  const theme = readTheme(), lit = projectLit(files) ?? DAY;
+  const themes = ([["device", "Device"], ["light", "Light"], ["dark", "Dark"]]         ).map(([id, label]) => pick("m:theme:" + id, label, theme === id, false));
+  const body = '<div class="body"><p class="sub">Appearance</p><p class="sub">Theme</p><div class="chips">' + themes.join("") + '</div><p class="sub">Project / House Settings</p>' + '<p>Project default lighting: ' + nameOf(lit) + '</p>' + '<p class="sub">Change the project default lighting in the Lighting lens of the side rail.</p><div class="settings-slot" data-slot="effect-tier"></div></div>';
+  return '<div class="scrim studio-scrim" data-sheet="settings">' + studioShell("settings", "m:close", "Project Settings", body) + "</div>";
+}

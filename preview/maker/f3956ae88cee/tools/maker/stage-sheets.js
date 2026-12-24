@@ -1,0 +1,17 @@
+import { icon } from "./icons.js";
+import { toyBadge,                                } from "./toy-icons.js";
+import { esc } from "./html.js";
+const PLACE_ART                                                                                   = { spawn: { icon: "spawn", tone: "ok" }, npc: { icon: "unit", tone: "events" }, enemy: { icon: "enemy", tone: "erase" } };
+export const placeButtons = (rows                                                            )         => rows.map((row) => {
+  const art = PLACE_ART[row.id];
+  const badge = art === undefined ? "" : toyBadge(art.icon, art.tone);
+  return `<button type="button" class="btn ghost place-row" data-act="s:place:${esc(row.id)}">${badge}<span>${esc(row.label)}</span></button>`;
+}).join("");
+export const LINK_LABEL = { stairs: "Stairs", door: "Door", gate: "Gate" }         ;
+export const linkRows = (rows                                                           )         => rows.map((row) => `<button type="button" class="btn ghost" data-act="s:to:${esc(row.id)}">${esc(row.name)}</button>`).join("");
+export const goesSheet = (label        , rows                                                           )         => `<div class="scrim"><div class="sheet" role="dialog"><h2>${esc(label)} goes to</h2>${linkRows(rows)}<button type="button" class="btn ghost" data-act="s:close">Close</button></div></div>`;
+export const unitPicker = (units                                                           )         => `<div class="scrim"><div class="sheet" role="dialog"><h2>Pick a unit</h2>${units.map((unit) => `<button type="button" class="btn ghost" data-act="s:unit:${esc(unit.id)}">${esc(unit.name)}</button>`).join("")}<button type="button" class="btn ghost" data-act="s:close">Close</button></div></div>`;
+export const askSheet = (name        )         => `<div class="scrim"><div class="sheet" role="dialog"><h2>${esc(name)} placed: What do they do?</h2><p>NPCs are neutral: no one can attack them, and they don't act.</p><button type="button" class="btn ghost" data-act="s:stand">Just stand here</button><button type="button" class="btn ghost" data-act="s:talk-open">Talk</button><button type="button" class="btn ghost" data-act="s:close">Close</button></div></div>`;
+export const talkSheet = (name        , max               , line        )         => { const cap = max === null ? "" : ` maxlength="${max}" data-max="${max}"`; return `<div class="scrim"><div class="sheet" role="dialog"><h2>${esc(name)} placed: What do they do?</h2><p>NPCs are neutral: no one can attack them, and they don't act.</p><input class="name-field" data-talk${cap} value="${esc(line)}" aria-label="Talk line"><button type="button" class="btn primary" data-act="s:talk-save">${icon("save")}Save</button><button type="button" class="btn ghost" data-act="s:close">Close</button></div></div>`; };
+export const unitButtons = (npc         , test         )         => `<button type="button" class="btn ghost" data-act="s:edit">${icon("edit")}Edit</button><button type="button" class="btn ghost" data-act="s:move">Move</button><button type="button" class="btn danger" data-act="s:delete">Delete</button>${test ? `<button type="button" class="btn ghost" data-act="s:try">${icon("play")}Test</button>` : ""}${npc ? `<button type="button" class="btn ghost" data-act="s:ask">What do they do?</button>` : ""}`;
+export const moveChip = (name        )         => `<div class="chip" role="status"><span>Moving ${esc(name)} · Tap a tile</span><button type="button" class="btn ghost" data-act="s:move-cancel">Cancel</button></div>`;
