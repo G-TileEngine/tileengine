@@ -8,6 +8,10 @@ export const STYLE_BIBLE = {
   badgeOutline: [20, 50, 70, 255] as Rgba, barPlate: [12, 15, 24, 225] as Rgba, eliteBorder: [214, 170, 70, 255] as Rgba,
   eliteFill: [232, 56, 66, 255] as Rgba, eliteHi: [255, 130, 136, 255] as Rgba, chipTail: [255, 240, 200, 255] as Rgba,
   allyBorder: [48, 120, 140, 255] as Rgba, allyFill: [56, 214, 222, 255] as Rgba, allyHi: [170, 252, 255, 255] as Rgba, notch: [12, 15, 24, 170] as Rgba,
+  inkFlash: [12, 10, 36, 225] as Rgba, stageBg: [16, 20, 32, 255] as Rgba, stageWall: [22, 26, 40, 255] as Rgba, tileA: [24, 30, 46, 255] as Rgba,
+  tileB: [28, 35, 52, 255] as Rgba, tileHi: [38, 48, 70, 255] as Rgba, rain: [150, 195, 235, 65] as Rgba, haloOuter: [232, 72, 58, 38] as Rgba,
+  haloInner: [255, 190, 96, 42] as Rgba, haloCyan: [72, 244, 255, 34] as Rgba, accentCyan: [72, 244, 255, 255] as Rgba, accentGold: [248, 204, 72, 255] as Rgba,
+  accentCrimson: [232, 56, 66, 255] as Rgba, unitInk: [14, 16, 24, 255] as Rgba,
 } as const;
 const NO_ROW = 0, SPACE = " ", BLANK_GLYPH: readonly number[] = [0, 0, 0, 0, 0, 0, 0];
 export const GLYPHS_5X7: Readonly<Record<string, readonly number[]>> = {
@@ -84,5 +88,56 @@ export function bakeContactEllipse(w: number, h: number): Pixels {
       px.data.set(STYLE_BIBLE.contact, (y * w + x) * 4);
     }
   }
+  return px;
+}
+
+function blendPx(px: Pixels, x: number, y: number, rgba: Rgba): void {
+  if (x < 0 || y < 0 || x >= px.w || y >= px.h || rgba[3] <= 0) return;
+  const i = (y * px.w + x) * 4, a = rgba[3] / 255, inv = 1 - a, curA = (px.data[i + 3] ?? NO_ROW) / 255, outA = a + curA * inv;
+  if (outA <= 0) return;
+  for (let c = 0; c < 3; c += 1) px.data[i + c] = Math.round(((rgba[c] ?? NO_ROW) * a + (px.data[i + c] ?? NO_ROW) * curA * inv) / outA);
+  px.data[i + 3] = Math.round(outA * 255);
+}
+function putHalo(px: Pixels, cx: number, cy: number, rx: number, ry: number, rgba: Rgba): void {
+  for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y += 1) {
+    for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x += 1) {
+      if (((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 > 1) continue;
+      blendPx(px, x, y, rgba);
+    }
+  }
+}
+export function bakeInkFlash(w: number, h: number): Pixels {
+  const px = blank(w, h);
+  putRect(px, 0, 0, w, h, STYLE_BIBLE.inkFlash);
+  return px;
+}
+export function bakeAfterimage(w: number, h: number, step: number): Pixels {
+  const px = blank(w, h), alpha = Math.max(48, 168 - step * 34);
+  putRect(px, Math.max(1, Math.floor(w * 0.25)), Math.max(1, Math.floor(h * 0.12)), Math.max(4, Math.floor(w * 0.5)), Math.max(6, Math.floor(h * 0.72)), [STYLE_BIBLE.unitInk[0], STYLE_BIBLE.unitInk[1], STYLE_BIBLE.unitInk[2], Math.min(220, alpha + 40)]);
+  putRect(px, Math.max(2, Math.floor(w * 0.31)), Math.max(2, Math.floor(h * 0.18)), Math.max(3, Math.floor(w * 0.38)), Math.max(4, Math.floor(h * 0.6)), [STYLE_BIBLE.accentCyan[0], STYLE_BIBLE.accentCyan[1], STYLE_BIBLE.accentCyan[2], alpha]);
+  return px;
+}
+export function bakeRainFrame(w: number, h: number, frame: number): Pixels {
+  const px = blank(w, h);
+  for (let k = 0; k < 20; k += 1) {
+    const x0 = (k * 29 + frame * 6) % Math.max(1, w), y0 = (k * 19 + frame * 13) % Math.max(1, h);
+    for (let s = 0; s < 5; s += 1) blendPx(px, x0 - (s >= 3 ? 1 : 0), y0 + s, STYLE_BIBLE.rain);
+  }
+  return px;
+}
+export function bakeMidnightStage(cols: number, rows: number, tileW: number, tileH: number): Pixels {
+  const w = cols * tileW, h = rows * tileH, px = blank(w, h);
+  putRect(px, 0, 0, w, h, STYLE_BIBLE.stageBg);
+  putRect(px, 0, 0, w, tileH, STYLE_BIBLE.stageWall);
+  putRect(px, Math.floor(w * 0.36), 2, Math.floor(w * 0.28), tileH - 3, STYLE_BIBLE.accentCrimson);
+  putRect(px, Math.floor(w * 0.36), 2, Math.floor(w * 0.28), 2, STYLE_BIBLE.accentGold);
+  putRect(px, Math.floor(w * 0.45), 6, Math.floor(w * 0.1), 4, STYLE_BIBLE.accentCyan);
+  for (let r = 1; r < rows; r += 1) {
+    for (let c = 0; c < cols; c += 1) {
+      putRect(px, c * tileW + 1, r * tileH + 1, tileW - 2, tileH - 2, (r + c) % 2 === 0 ? STYLE_BIBLE.tileA : STYLE_BIBLE.tileB);
+      putRect(px, c * tileW + 1, r * tileH + 1, tileW - 2, 1, STYLE_BIBLE.tileHi);
+    }
+  }
+  for (const [cx, cy, rx, ry, col] of [[Math.floor(w * 0.2), tileH, 14, 10, STYLE_BIBLE.haloOuter], [Math.floor(w * 0.2), tileH, 7, 5, STYLE_BIBLE.haloInner], [Math.floor(w * 0.8), tileH, 14, 10, STYLE_BIBLE.haloOuter], [Math.floor(w * 0.8), tileH, 7, 5, STYLE_BIBLE.haloInner], [Math.floor(w * 0.5), tileH + 2, 18, 12, STYLE_BIBLE.haloCyan]] as const) putHalo(px, cx, cy, rx, ry, col);
   return px;
 }

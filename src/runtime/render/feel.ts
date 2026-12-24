@@ -1,15 +1,17 @@
 import type { Pixels } from "./bakes.ts";
 import { hash32 } from "./frames.ts";
 import type { Cam, DrawList, Fit } from "./types.ts";
-export const FEEL = { stopMaxMs: 150, stopFlashMs: 50, squashMs: 60, shakeGridMs: 30, shakeMax: 3, shakeMs: [0, 120, 200, 300], shakeMsMin: 80, shakeMsMax: 400 } as const;
+export const FEEL = { stopMaxMs: 150, stopCritMaxMs: 320, stopFlashMs: 50, inkFlashMs: 90, squashMs: 60, shakeGridMs: 30, shakeMax: 3, shakeMs: [0, 120, 200, 300], shakeMsMin: 80, shakeMsMax: 400 } as const;
+export type ShakeDir = "hit" | "diag";
 export type ShakeSetting = "off" | "low" | "full";
 export type Hold = { readonly from: number; readonly to: number };
-export type Kick = { readonly at: number; readonly px: number; readonly ms: number; readonly dx: number; readonly dy: number; readonly seed: number };
+export type Kick = { readonly at: number; readonly px: number; readonly ms: number; readonly dx: number; readonly dy: number; readonly seed: number; readonly dir?: ShakeDir };
 export type Shake = { readonly x: number; readonly y: number; readonly nextMs: number };
-export function stopMs(stored: unknown, stepMs: number, reduce: boolean, flashes: boolean): number {
+export function stopMs(stored: unknown, stepMs: number, reduce: boolean, flashes: boolean, crit = false): number {
   if (reduce || typeof stored !== "number" || !Number.isFinite(stored) || stored <= 0) return 0;
   const step = stepMs > 0 && Number.isFinite(stepMs) ? stepMs : 1;
-  return Math.min(Math.ceil(stored / step) * step, flashes ? FEEL.stopFlashMs : FEEL.stopMaxMs);
+  const cap = flashes ? FEEL.stopFlashMs : crit ? FEEL.stopCritMaxMs : FEEL.stopMaxMs;
+  return Math.min(Math.ceil(stored / step) * step, cap);
 }
 export function mergeHolds(rows: readonly Hold[]): Hold[] {
   const out: Hold[] = [];
@@ -49,6 +51,10 @@ export function shakeAt(kicks: readonly Kick[], tMs: number): Shake {
   if (best === undefined) return { x: 0, y: 0, nextMs: next };
   const mag = Math.min(FEEL.shakeMax, Math.round(Math.min(FEEL.shakeMax, best.amp))), won = best;
   const noise = (axis: number): number => (mag === 0 ? 0 : (hash32(won.kick.seed, "shake", won.step, axis) % (mag * 2 + 1)) - mag);
+  if (won.kick.dir === "diag") {
+    const sign = won.step % 2 === 0 ? 1 : -1;
+    return { x: (won.kick.dx < 0 ? -1 : 1) * sign * mag, y: (won.kick.dy < 0 ? -1 : 1) * sign * mag, nextMs: next };
+  }
   const kick = won.step === 0 && (won.kick.dx !== 0 || won.kick.dy !== 0); // ruling 4: "none" (or no aim) is noise from the first step
   return { x: kick ? Math.sign(won.kick.dx) * mag : noise(0), y: kick ? Math.sign(won.kick.dy) * mag : noise(1), nextMs: next };
 }
