@@ -7,7 +7,9 @@ export type HudSkillSpec = { readonly id: string; readonly label: string; readon
 export type HudTargetCard = { readonly id: string; readonly badge: string; readonly name: string; readonly hp: number; readonly maxHp: number; readonly stepsOnHazard?: boolean | undefined };
 export type HudTargetPicker = { readonly skillId: string; readonly skillLabel: string; readonly targets: readonly HudTargetCard[] };
 export type HudQueueItem = { readonly id: string; readonly label: string };
-export type CombatHudState = { readonly unitId: string; readonly unitName: string; readonly waveLabel: string; readonly speed: 1 | 2; readonly paused: boolean; readonly readOnly?: boolean | undefined; readonly playing?: boolean | undefined; readonly auraDelta?: number | undefined; readonly disabledSkills?: readonly string[] | undefined; readonly targetPicker?: HudTargetPicker | undefined; readonly queue?: readonly HudQueueItem[] | undefined; readonly resources: readonly HudResourceSlot[]; readonly companion?: HudCompanionSpec | undefined; readonly skills: readonly HudSkillSpec[] };
+export type HudWirePicker = { readonly orient: "h" | "v" | "d1" | "d2"; readonly canConfirm: boolean };
+export type H3bWireLayout = { readonly tray: HudRect; readonly backBtn: HudRect; readonly orientBtns: readonly HudRect[]; readonly confirmBtn: HudRect };
+export type CombatHudState = { readonly unitId: string; readonly unitName: string; readonly waveLabel: string; readonly speed: 1 | 2; readonly paused: boolean; readonly readOnly?: boolean | undefined; readonly playing?: boolean | undefined; readonly auraDelta?: number | undefined; readonly disabledSkills?: readonly string[] | undefined; readonly targetPicker?: HudTargetPicker | undefined; readonly wirePicker?: HudWirePicker | undefined; readonly queue?: readonly HudQueueItem[] | undefined; readonly resources: readonly HudResourceSlot[]; readonly companion?: HudCompanionSpec | undefined; readonly skills: readonly HudSkillSpec[] };
 export type H3OverlayLayout = { readonly clearBtn: HudRect | null; readonly queueRibbon: HudRect | null; readonly queueChips: readonly HudRect[]; readonly pickerTray: HudRect | null; readonly pickerBack: HudRect | null; readonly targetCards: readonly HudRect[] };
 export type CtrTrackView = { readonly ctr: number; readonly maxCtr: number; readonly gapPx: number; readonly segments: readonly { readonly index: number; readonly filled: boolean; readonly widthPx: number }[] };
 export type HudRect = { readonly id: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number };
@@ -51,6 +53,14 @@ export function planH3OverlayLayout(base: CombatHudLayout, targetIds: readonly s
   const pickerH = HUD_DEFAULTS.pickerHeadH + HUD_DEFAULTS.cardH + g * 3, bottom = (queueRibbon !== null ? queueRibbon.y : Math.min(base.orbPlate.y, endY)) - g, trayY = Math.max(base.portrait.y + base.portrait.h + g, bottom - pickerH), trayW = base.viewW - p * 2;
   const cardW = Math.max(HUD_DEFAULTS.minHitPx, Math.floor((trayW - g * (targetIds.length + 1)) / targetIds.length));
   return { clearBtn, queueRibbon, queueChips, pickerTray: { id: "picker-tray", x: p, y: trayY, w: trayW, h: pickerH }, pickerBack: { id: "picker-back", x: p + trayW - g - HUD_DEFAULTS.backW, y: trayY + g, w: HUD_DEFAULTS.backW, h: HUD_DEFAULTS.pickerHeadH }, targetCards: targetIds.map((id, i) => ({ id: "target-" + id, x: p + g + i * (cardW + g), y: trayY + HUD_DEFAULTS.pickerHeadH + g * 2, w: cardW, h: HUD_DEFAULTS.cardH })) };
+}
+export function planWireTrayLayout(base: CombatHudLayout, queueCount: number): H3bWireLayout {
+  const p = HUD_DEFAULTS.padPx, g = HUD_DEFAULTS.gapPx, hit = HUD_DEFAULTS.minHitPx, endBtn = base.buttons.find((b) => b.id === "end"), endY = endBtn !== undefined ? endBtn.y : base.orbPlate.y;
+  const bottom = (queueCount > HUD_DEFAULTS.zero ? endY - g - HUD_DEFAULTS.queueH : Math.min(base.orbPlate.y, endY)) - g, trayH = hit * 2 + g * 3, trayY = Math.max(base.portrait.y + base.portrait.h + g, bottom - trayH), trayW = base.viewW - p * 2;
+  const backBtn: HudRect = { id: "wire-back", x: p + g, y: trayY + g, w: HUD_DEFAULTS.backW, h: hit }, oStart = backBtn.x + backBtn.w + g, oAvail = trayW - g * 3 - backBtn.w, oW = Math.max(hit, Math.floor((oAvail - g * 3) / 4));
+  const orientBtns: HudRect[] = (["h", "v", "d1", "d2"] as const).map((id, i) => ({ id: "wire-orient-" + id, x: oStart + i * (oW + g), y: trayY + g, w: oW, h: hit }));
+  const confirmBtn: HudRect = { id: "wire-confirm", x: p + g, y: trayY + hit + g * 2, w: trayW - g * 2, h: hit };
+  return { tray: { id: "wire-tray", x: p, y: trayY, w: trayW, h: trayH }, backBtn, orientBtns, confirmBtn };
 }
 type RectOp = readonly [number, number, number, number, Rgba];
 const WHITE: Rgba = [238, 244, 255, 255], CLOAK: Rgba = [36, 44, 62, 255], HAT_HI: Rgba = [66, 78, 102, 255];

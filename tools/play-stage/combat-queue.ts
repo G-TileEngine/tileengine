@@ -1,16 +1,34 @@
 export type GridPos = { readonly c: number; readonly r: number };
+export type WireOrient = "h" | "v" | "d1" | "d2";
 export type QueueUnit = { readonly id: string; readonly label: string; readonly name: string; readonly side: "me" | "foe"; readonly at: GridPos; readonly hp: number; readonly maxHp: number; readonly alive: boolean };
 export type QueueSkillSpec = { readonly id: string; readonly label: string; readonly cost: number; readonly targetType: "unit" | "tile"; readonly range: number; readonly ultGain: number; readonly clearsUlt?: boolean | undefined };
-export type QueuedAction = { readonly id: string; readonly skillId: string; readonly label: string; readonly targetId: string; readonly targetLabel: string; readonly cost: number };
+export type QueuedAction = { readonly id: string; readonly skillId: string; readonly label: string; readonly targetId: string; readonly targetLabel: string; readonly cost: number; readonly targetType?: "unit" | "tile" | "move" | undefined; readonly tile?: GridPos | undefined; readonly orient?: WireOrient | undefined };
 export type WalkPath = { readonly tiles: readonly GridPos[]; readonly stepsOnHazard: boolean; readonly reachable: boolean };
 export type QueueStepPreview = { readonly action: QueuedAction; readonly valid: boolean; readonly reason?: string | undefined; readonly path: WalkPath; readonly endPos: GridPos; readonly auraAfter: number };
 export type QueuePreview = { readonly steps: readonly QueueStepPreview[]; readonly projectedAura: number; readonly auraDelta: number; readonly projectedUlt: number; readonly projectedPos: GridPos; readonly canQueue: (skill: QueueSkillSpec) => boolean };
 export type PlaybackOutcome = { readonly actionId: string; readonly skillId: string; readonly targetId: string; readonly outcome: "executed" | "cancel_and_refund"; readonly refundedAura: number; readonly reason?: string | undefined };
 export type PlaybackLive = { readonly cols: number; readonly rows: number; readonly hazards: readonly GridPos[]; readonly actor: () => QueueUnit | undefined; readonly target: (id: string) => QueueUnit | undefined; readonly blocked: (actorId: string) => readonly GridPos[]; readonly skill: (id: string) => QueueSkillSpec | undefined; readonly execute: (step: QueuedAction, path: WalkPath, nowMs: number) => void; readonly refund: (amount: number) => void };
-export const QUEUE_DEFAULTS = { maxQueueLen: 4, maxBfsVisited: 128, stepMs: 420, defaultRange: 1, minRow: 1, zero: 0, safeCost: 1, hazardPenalty: 16, maxUlt: 100, infCost: 999999, fallbackBadge: "?" } as const;
+export const QUEUE_DEFAULTS = { maxQueueLen: 4, maxBfsVisited: 128, stepMs: 420, defaultRange: 1, minRow: 1, zero: 0, safeCost: 1, hazardPenalty: 16, maxUlt: 100, infCost: 999999, fallbackBadge: "?", defaultWireOrient: "h" as WireOrient } as const;
+export const WIRE_ORIENTS: readonly { readonly id: WireOrient; readonly glyph: string; readonly dc: number; readonly dr: number }[] = [{ id: "h", glyph: "—", dc: 1, dr: 0 }, { id: "v", glyph: "|", dc: 0, dr: 1 }, { id: "d1", glyph: "/", dc: 1, dr: -1 }, { id: "d2", glyph: "\\", dc: 1, dr: 1 }];
+export const MOVE_SKILL_SPEC: QueueSkillSpec = { id: "move", label: "MOVE", cost: 0, targetType: "tile", range: 0, ultGain: 0 };
 export const DEMO_QUEUE_SKILLS: Readonly<Record<string, QueueSkillSpec>> = { iaido: { id: "iaido", label: "IAIDO", cost: 0, targetType: "unit", range: 1, ultGain: 15 }, dash: { id: "dash", label: "DASH", cost: 15, targetType: "unit", range: 1, ultGain: 20 }, wire: { id: "wire", label: "WIRE", cost: 20, targetType: "tile", range: 2, ultGain: 0 }, ult: { id: "ult", label: "ULT", cost: 0, targetType: "unit", range: 2, ultGain: 0, clearsUlt: true } };
 const DIRS: readonly (readonly [number, number])[] = [[1, 0], [-1, 0], [0, 1], [0, -1]], UNREACHABLE: WalkPath = { tiles: [], stepsOnHazard: false, reachable: false };
 const keyOf = (p: GridPos): string => p.c + "," + p.r, dist = (a: GridPos, b: GridPos): number => Math.abs(a.c - b.c) + Math.abs(a.r - b.r);
+const inGrid = (p: GridPos, cols: number, rows: number): boolean => p.c >= QUEUE_DEFAULTS.zero && p.c < cols && p.r >= QUEUE_DEFAULTS.minRow && p.r < rows;
+export function legalWireTiles(cols: number, rows: number, units: readonly QueueUnit[], queuedTiles: readonly GridPos[] = []): readonly GridPos[] {
+  const taken = new Set<string>([...units.filter((u) => u.alive).map((u) => keyOf(u.at)), ...queuedTiles.map(keyOf)]);
+  return Array.from({ length: Math.max(QUEUE_DEFAULTS.zero, rows - QUEUE_DEFAULTS.minRow) * cols }, (_, i) => ({ c: i % cols, r: QUEUE_DEFAULTS.minRow + Math.floor(i / cols) })).filter((p) => !taken.has(keyOf(p)));
+}
+export function pickDefaultWireTile(legal: readonly GridPos[], actorAt: GridPos, foes: readonly QueueUnit[]): GridPos | null {
+  if (legal.length === QUEUE_DEFAULTS.zero) return null;
+  const near = foes.filter((f) => f.alive).sort((a, b) => dist(actorAt, a.at) - dist(actorAt, b.at))[QUEUE_DEFAULTS.zero];
+  const midC = near !== undefined ? (actorAt.c + near.at.c) / 2 : actorAt.c + 1, midR = near !== undefined ? (actorAt.r + near.at.r) / 2 : actorAt.r;
+  return [...legal].sort((a, b) => (Math.abs(a.c - midC) + Math.abs(a.r - midR)) - (Math.abs(b.c - midC) + Math.abs(b.r - midR)) || a.c - b.c || a.r - b.r)[QUEUE_DEFAULTS.zero] ?? null;
+}
+export function wireBeamTiles(center: GridPos, orient: WireOrient, cols: number, rows: number): readonly GridPos[] {
+  const spec = WIRE_ORIENTS.find((o) => o.id === orient) ?? WIRE_ORIENTS[QUEUE_DEFAULTS.zero];
+  return spec === undefined ? [center] : [-1, 0, 1].map((k) => ({ c: center.c + spec.dc * k, r: center.r + spec.dr * k })).filter((p) => inGrid(p, cols, rows));
+}
 export function findAutoWalkPath(from: GridPos, targetAt: GridPos, cols: number, rows: number, blocked: readonly GridPos[], hazards: readonly GridPos[], range: number = QUEUE_DEFAULTS.defaultRange): WalkPath {
   if (dist(from, targetAt) <= range) return { tiles: [from], stepsOnHazard: false, reachable: true };
   const blockSet = new Set(blocked.map(keyOf)), hazSet = new Set(hazards.map(keyOf)), startKey = keyOf(from);
@@ -39,20 +57,37 @@ export function findAutoWalkPath(from: GridPos, targetAt: GridPos, cols: number,
   }
   return UNREACHABLE;
 }
+function evalStep(action: QueuedAction, pos: GridPos, cols: number, rows: number, blocked: readonly GridPos[], hazards: readonly GridPos[], target: QueueUnit | undefined, skill: QueueSkillSpec | undefined, usedTiles: ReadonlySet<string>): { readonly path: WalkPath; readonly reason: string | undefined } {
+  if (skill === undefined) return { path: UNREACHABLE, reason: "unknown_skill" };
+  const blockSet = new Set(blocked.map(keyOf)), t = action.tile, tk = t !== undefined ? keyOf(t) : "";
+  if (action.targetType === "tile") {
+    const ok = t !== undefined && inGrid(t, cols, rows) && !blockSet.has(tk) && tk !== keyOf(pos) && !usedTiles.has(tk);
+    return { path: ok ? { tiles: [pos], stepsOnHazard: false, reachable: true } : UNREACHABLE, reason: ok ? undefined : "tile_blocked" };
+  }
+  if (action.targetType === "move") {
+    const path = t !== undefined && inGrid(t, cols, rows) && !blockSet.has(tk) ? findAutoWalkPath(pos, t, cols, rows, blocked, hazards, QUEUE_DEFAULTS.zero) : UNREACHABLE;
+    return { path, reason: path.reachable ? undefined : "tile_blocked" };
+  }
+  const path = target?.alive ? findAutoWalkPath(pos, target.at, cols, rows, blocked, hazards, skill.range) : UNREACHABLE;
+  return { path, reason: !target?.alive ? "target_ko" : !path.reachable ? "unreachable" : undefined };
+}
 export function previewQueue(initial: { readonly actorId: string; readonly aura: number; readonly ult: number; readonly cols: number; readonly rows: number }, queue: readonly QueuedAction[], units: readonly QueueUnit[], hazards: readonly GridPos[], skills: Readonly<Record<string, QueueSkillSpec>>): QueuePreview {
   const actor = units.find((u) => u.id === initial.actorId), capped = queue.slice(QUEUE_DEFAULTS.zero, QUEUE_DEFAULTS.maxQueueLen);
   let pos: GridPos = actor !== undefined ? actor.at : { c: QUEUE_DEFAULTS.zero, r: QUEUE_DEFAULTS.minRow }, aura = initial.aura, ult = initial.ult;
-  const blocked = units.filter((u) => u.alive && u.id !== initial.actorId).map((u) => u.at), steps: QueueStepPreview[] = [];
+  const blocked = units.filter((u) => u.alive && u.id !== initial.actorId).map((u) => u.at), usedTiles = new Set<string>(), steps: QueueStepPreview[] = [];
   for (const action of capped) {
-    const skill = skills[action.skillId], target = units.find((u) => u.id === action.targetId && u.alive);
-    const path = target !== undefined && skill !== undefined ? findAutoWalkPath(pos, target.at, initial.cols, initial.rows, blocked, hazards, skill.range) : UNREACHABLE;
-    const reason = skill === undefined ? "unknown_skill" : target === undefined ? "target_ko" : aura < action.cost ? "low_aura" : !path.reachable ? "unreachable" : undefined;
+    const skill = skills[action.skillId] ?? (action.targetType === "move" ? MOVE_SKILL_SPEC : undefined);
+    const ev = evalStep(action, pos, initial.cols, initial.rows, blocked, hazards, units.find((u) => u.id === action.targetId && u.alive), skill, usedTiles);
+    const reason = ev.reason ?? (aura < action.cost ? "low_aura" : undefined);
     if (reason === undefined && skill !== undefined) {
       aura -= action.cost;
       ult = skill.clearsUlt === true ? QUEUE_DEFAULTS.zero : Math.min(QUEUE_DEFAULTS.maxUlt, ult + skill.ultGain);
-      pos = path.tiles[path.tiles.length - 1] ?? pos;
+      pos = ev.path.tiles[ev.path.tiles.length - 1] ?? pos;
+      if (action.targetType === "tile" && action.tile !== undefined) {
+        usedTiles.add(keyOf(action.tile));
+      }
     }
-    steps.push({ action, valid: reason === undefined, ...(reason === undefined ? {} : { reason }), path, endPos: pos, auraAfter: aura });
+    steps.push({ action, valid: reason === undefined, ...(reason === undefined ? {} : { reason }), path: ev.path, endPos: pos, auraAfter: aura });
   }
   return { steps, projectedAura: aura, auraDelta: aura - initial.aura, projectedUlt: ult, projectedPos: pos, canQueue: (skill: QueueSkillSpec): boolean => capped.length < QUEUE_DEFAULTS.maxQueueLen && aura >= skill.cost };
 }
@@ -66,19 +101,19 @@ export function createQueuePlayback(stepMs: number = QUEUE_DEFAULTS.stepMs) {
   };
   const tick = (nowMs: number, live: PlaybackLive): readonly PlaybackOutcome[] => {
     const emitted: PlaybackOutcome[] = [];
+    const noUsed = new Set<string>();
     while (playing && pending.length > QUEUE_DEFAULTS.zero && nowMs >= nextAtMs) {
       const step = pending.shift();
       if (step === undefined) continue;
-      const actor = live.actor(), target = live.target(step.targetId), skill = live.skill(step.skillId);
-      const path = actor?.alive && target?.alive && skill !== undefined ? findAutoWalkPath(actor.at, target.at, live.cols, live.rows, live.blocked(actor.id), live.hazards, skill.range) : UNREACHABLE;
-      const reason = !actor?.alive ? "actor_ko" : !target?.alive ? "target_ko" : skill === undefined ? "unknown_skill" : !path.reachable ? "unreachable" : undefined;
-      const rec: PlaybackOutcome = reason !== undefined ? { actionId: step.id, skillId: step.skillId, targetId: step.targetId, outcome: "cancel_and_refund", refundedAura: step.cost, reason } : { actionId: step.id, skillId: step.skillId, targetId: step.targetId, outcome: "executed", refundedAura: QUEUE_DEFAULTS.zero };
+      const actor = live.actor(), skill = live.skill(step.skillId) ?? (step.targetType === "move" ? MOVE_SKILL_SPEC : undefined);
+      const ev = !actor?.alive ? { path: UNREACHABLE, reason: "actor_ko" } : evalStep(step, actor.at, live.cols, live.rows, live.blocked(actor.id), live.hazards, live.target(step.targetId), skill, noUsed);
+      const rec: PlaybackOutcome = ev.reason !== undefined ? { actionId: step.id, skillId: step.skillId, targetId: step.targetId, outcome: "cancel_and_refund", refundedAura: step.cost, reason: ev.reason } : { actionId: step.id, skillId: step.skillId, targetId: step.targetId, outcome: "executed", refundedAura: QUEUE_DEFAULTS.zero };
       outcomes.push(rec);
       emitted.push(rec);
-      if (reason !== undefined) {
+      if (ev.reason !== undefined) {
         live.refund(step.cost);
       } else {
-        live.execute(step, path, nowMs);
+        live.execute(step, ev.path, nowMs);
         nextAtMs = nowMs + stepMs;
         break;
       }

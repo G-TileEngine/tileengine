@@ -2,6 +2,7 @@ import { STYLE_BIBLE, bakeMidnightStage, type Overlay, type Pixels, type RenderS
 import { createCombatCues, type CueUnitInfo } from "../../src/runtime/scene/combat-cues.ts";
 import type { SceneUnit } from "../../src/runtime/scene/world-scene.ts";
 import { STAGE_FRAME, createFrameCache, type StageFrame } from "./stage-frame.ts";
+import { wireBeamTiles, type GridPos, type WireOrient } from "./combat-queue.ts";
 export type DemoMoveId = "tripwire" | "iaido" | "dash-through" | "crit-ko" | "execution";
 export type DemoUnitSpec = { readonly id: string; readonly name: string; readonly side: "me" | "foe"; readonly control: "player" | "ai"; readonly role: "mc" | "ally" | "elite"; readonly at: { readonly c: number; readonly r: number }; readonly facing: SceneUnit["facing"]; readonly val: number; readonly maxVal: number };
 export type DemoMoveSpec = { readonly id: DemoMoveId; readonly label: string; readonly actor: string; readonly target: string; readonly amount: number; readonly badge?: string; readonly plated?: boolean; readonly hitStopMs: number; readonly crit: boolean; readonly shake: number; readonly shakeDir: ShakeDir; readonly inkFlash: boolean; readonly dashTo?: { readonly c: number; readonly r: number }; readonly setsTrap?: boolean; readonly clearsTrap?: boolean };
@@ -43,6 +44,25 @@ const roninPic = (body: Rgba, accent: Rgba): Pixels => bakeBox([
   [6, 4, 20, 5, STYLE_BIBLE.unitInk], [8, 5, 16, 3, accent], [7, 9, 18, 20, STYLE_BIBLE.unitInk],
   [9, 10, 14, 17, body], [10, 11, 12, 3, accent], [22, 12, 4, 13, accent],
 ]);
+function bakeWireBeam(orient: WireOrient): Pixels {
+  const px: Pixels = { w: TILE_PX, h: TILE_PX, data: new Uint8ClampedArray(TILE_PX * TILE_PX * 4) }, glow: Rgba = [72, 244, 255, 220], core: Rgba = [238, 244, 255, 255];
+  if (orient === "h") {
+    fillRect(px, 0, 14, 32, 4, glow);
+    fillRect(px, 0, 15, 32, 2, core);
+  } else if (orient === "v") {
+    fillRect(px, 14, 0, 4, 32, glow);
+    fillRect(px, 15, 0, 2, 32, core);
+  } else {
+    for (let i = 0; i < 32; i += 1) {
+      const y = orient === "d2" ? i : 31 - i;
+      fillRect(px, i - 1, y - 1, 3, 3, glow);
+      fillRect(px, i, y, 1, 1, core);
+    }
+  }
+  fillRect(px, 13, 13, 6, 6, STYLE_BIBLE.accentGold);
+  fillRect(px, 14, 14, 4, 4, core);
+  return px;
+}
 type LiveUnit = { id: string; name: string; side: "me" | "foe"; control: "player" | "ai"; role: "mc" | "ally" | "elite"; at: { c: number; r: number }; facing: SceneUnit["facing"]; val: number; maxVal: number; alive: boolean };
 export function createCombatDemo(reduce = false, shakeMode: ShakeSetting = "full") {
   const cues = createCombatCues(), frameCache = createFrameCache(), pics = new Map<string, Pixels>([
@@ -52,12 +72,16 @@ export function createCombatDemo(reduce = false, shakeMode: ShakeSetting = "full
     ["cd:tripwire", bakeBox([[2, 24, 28, 3, STYLE_BIBLE.accentGold], [4, 25, 24, 1, STYLE_BIBLE.accentCyan], [2, 20, 4, 8, STYLE_BIBLE.accentCrimson], [26, 20, 4, 8, STYLE_BIBLE.accentCrimson]])],
     ["cd:path-step", bakeBox([[12, 12, 8, 8, STYLE_BIBLE.accentCyan], [14, 14, 4, 4, [238, 244, 255, 255]]])],
     ["cd:target-box", bakeBox([[2, 2, 8, 2, STYLE_BIBLE.accentCyan], [2, 2, 2, 8, STYLE_BIBLE.accentCyan], [22, 2, 8, 2, STYLE_BIBLE.accentCyan], [28, 2, 2, 8, STYLE_BIBLE.accentCyan], [2, 28, 8, 2, STYLE_BIBLE.accentCyan], [2, 22, 2, 8, STYLE_BIBLE.accentCyan], [22, 28, 8, 2, STYLE_BIBLE.accentCyan], [28, 22, 2, 8, STYLE_BIBLE.accentCyan]])],
+    ["cd:wire-legal", bakeBox([[1, 1, 30, 30, [40, 180, 210, 42]], [1, 1, 30, 1, [72, 244, 255, 165]], [1, 30, 30, 1, [72, 244, 255, 165]], [1, 1, 1, 30, [72, 244, 255, 165]], [30, 1, 1, 30, [72, 244, 255, 165]]])],
+    ["cd:wire-sel", bakeBox([[0, 0, 32, 2, STYLE_BIBLE.accentGold], [0, 30, 32, 2, STYLE_BIBLE.accentGold], [0, 0, 2, 32, STYLE_BIBLE.accentGold], [30, 0, 2, 32, STYLE_BIBLE.accentGold]])],
+    ["cd:wire-h", bakeWireBeam("h")], ["cd:wire-v", bakeWireBeam("v")], ["cd:wire-d1", bakeWireBeam("d1")], ["cd:wire-d2", bakeWireBeam("d2")],
   ]);
-  let units: LiveUnit[] = [], trapAt: { c: number; r: number } | null = null, seq = 0, lastMove: DemoMoveId | null = null, focus = IDLE_X;
-  let preview: { readonly path: readonly { readonly c: number; readonly r: number }[]; readonly targetIds: readonly string[] } | null = null;
+  let units: LiveUnit[] = [], trapAt: { c: number; r: number } | null = null, trapOrient: WireOrient = "h", seq = 0, lastMove: DemoMoveId | null = null, focus = IDLE_X;
+  let preview: { readonly path: readonly GridPos[]; readonly targetIds: readonly string[]; readonly wire?: { readonly legal: readonly GridPos[]; readonly tile: GridPos | null; readonly orient: WireOrient } | undefined } | null = null;
   const reset = (): void => {
     units = COMBAT_DEMO_UNITS.map((u) => ({ ...u, at: { ...u.at }, alive: true }));
     trapAt = null;
+    trapOrient = "h";
     preview = null;
     lastMove = null;
     focus = IDLE_X;
@@ -137,16 +161,46 @@ export function createCombatDemo(reduce = false, shakeMode: ShakeSetting = "full
         frameLayers.push({ band: "fxGround", sheet: { id: roof.id, columns: 1, fw: roof.px.w, fh: roof.px.h }, x: layerX, y: rows * tileH });
       }
     }
-    const pv = preview, previewLayers: Overlay[] = pv === null ? [] : [
+    const pv = preview, wv = pv?.wire, wirePreview: Overlay[] = wv === undefined ? [] : [
+      ...wv.legal.map((p): Overlay => ({ band: "fxGround", sheet: { id: "cd:wire-legal", columns: 1, fw: tileW, fh: tileH }, x: p.c * tileW, y: p.r * tileH })),
+      ...(wv.tile === null ? [] : [
+        { band: "fxGround" as const, sheet: { id: "cd:wire-sel", columns: 1, fw: tileW, fh: tileH }, x: wv.tile.c * tileW, y: wv.tile.r * tileH },
+        ...wireBeamTiles(wv.tile, wv.orient, cols, rows).map((p): Overlay => ({ band: "fxAir", sheet: { id: "cd:wire-" + wv.orient, columns: 1, fw: tileW, fh: tileH }, x: p.c * tileW, y: p.r * tileH })),
+      ]),
+    ];
+    const previewLayers: Overlay[] = pv === null ? [] : [
       ...pv.path.map((p): Overlay => ({ band: "fxGround", sheet: { id: "cd:path-step", columns: 1, fw: tileW, fh: tileH }, x: p.c * tileW, y: p.r * tileH })),
       ...units.filter((u) => u.alive && pv.targetIds.includes(u.id)).map((u): Overlay => ({ band: "fxAir", sheet: { id: "cd:target-box", columns: 1, fw: tileW, fh: tileH }, x: u.at.c * tileW, y: u.at.r * tileH })),
     ];
-    const overlays: Overlay[] = [...frameLayers, ...previewLayers, ...(trapAt === null ? [] : [{ band: "fxGround" as const, sheet: { id: "cd:tripwire", columns: 1, fw: tileW, fh: tileH }, x: trapAt.c * tileW, y: trapAt.r * tileH }]), ...cues.overlays(cuUnits, infoMap, "me", tileW, tileH, nowMs, { cols, rows, rain: true })];
+    const trapLayers: Overlay[] = trapAt === null ? [] : wireBeamTiles(trapAt, trapOrient, cols, rows).map((p): Overlay => ({ band: "fxGround", sheet: { id: "cd:wire-" + trapOrient, columns: 1, fw: tileW, fh: tileH }, x: p.c * tileW, y: p.r * tileH }));
+    const overlays: Overlay[] = [...frameLayers, ...wirePreview, ...previewLayers, ...trapLayers, ...cues.overlays(cuUnits, infoMap, "me", tileW, tileH, nowMs, { cols, rows, rain: true })];
     const backdrop = stagePx === undefined ? [] : [{ sheet: { id: COMBAT_DEMO_STAGE.id, columns: 1, fw: stagePx.w, fh: stagePx.h }, depth: 1, repeat: "none" as const }];
     return { scene: { cols, rows, tileW, tileH, mapSeed: 1, ground: [], above: [], standing, overlays, backdrop }, shake: cues.shake(nowMs, reduce, shakeMode), rainPaused: cues.inkFlashActive(nowMs), trapActive: trapAt !== null };
   };
-  const setPreview = (next: { readonly path: readonly { readonly c: number; readonly r: number }[]; readonly targetIds: readonly string[] } | null): void => {
+  const placeWire = (tile: GridPos, orient: WireOrient, nowMs: number): boolean => {
+    seq += 1;
+    trapAt = { ...tile };
+    trapOrient = orient;
+    lastMove = "tripwire";
+    const actionId = "demo:wire:" + seq;
+    cues.armImpact({ actionId, atMs: nowMs, impactMs: NO_MS, targetId: "wire", at: { ...tile }, valBefore: 1, valAfter: 1, maxVal: 1, amount: 0, badge: "WIRE SET!", plated: true, hitStopMs: 64, crit: false, shake: 1, shakeDir: "hit", dx: 1, dy: 1, inkFlash: false, chain: "post-impact", onImpact: () => undefined });
+    cues.flushImpact(actionId, nowMs, reduce, shakeMode);
+    return true;
+  };
+  const moveUnit = (unitId: string, to: GridPos, nowMs: number): boolean => {
+    const u = units.find((it) => it.id === unitId && it.alive);
+    if (u === undefined) return false;
+    if (to.c !== u.at.c || to.r !== u.at.r) {
+      cues.spawnAfterimages(u.id, { ...u.at }, to, COMBAT_DEMO_STAGE.tileW, COMBAT_DEMO_STAGE.tileH, nowMs, reduce);
+      u.facing = to.c < u.at.c ? "W" : to.c > u.at.c ? "E" : u.facing;
+      u.at = { ...to };
+    }
+    const live = units.filter((it) => it.alive);
+    focus = (Math.min(...live.map((it) => it.at.c)) + Math.max(...live.map((it) => it.at.c)) + 1) * TILE_PX * STAGE_FRAME.half;
+    return true;
+  };
+  const setPreview = (next: { readonly path: readonly GridPos[]; readonly targetIds: readonly string[]; readonly wire?: { readonly legal: readonly GridPos[]; readonly tile: GridPos | null; readonly orient: WireOrient } | undefined } | null): void => {
     preview = next;
   };
-  return { trigger, stepRoam, reset, setPreview, scene, cues, focusX: (): number => focus, cacheSize: (): number => frameCache.size(), pixels: (id: string): Pixels | undefined => cues.pixels(id) ?? frameCache.get(id) ?? pics.get(id), get units(): readonly LiveUnit[] { return units; }, get trapActive(): boolean { return trapAt !== null; }, get lastMove(): DemoMoveId | null { return lastMove; } };
+  return { trigger, placeWire, moveUnit, stepRoam, reset, setPreview, scene, cues, focusX: (): number => focus, cacheSize: (): number => frameCache.size(), pixels: (id: string): Pixels | undefined => cues.pixels(id) ?? frameCache.get(id) ?? pics.get(id), get units(): readonly LiveUnit[] { return units; }, get trapActive(): boolean { return trapAt !== null; }, get lastMove(): DemoMoveId | null { return lastMove; } };
 }
