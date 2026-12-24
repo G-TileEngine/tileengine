@@ -1,0 +1,45 @@
+import { bakeRoofForeground, bakeTempleEaves, type Pixels, type StageOrientation } from "../../src/runtime/render/index.ts";
+export const STAGE_FRAME = { minArtW: 176, verticalRatio: 2.35, minCorridorTilesW: 5, eavesShare: 0.48, shakeBleed: 4, cacheMax: 4, zero: 0, one: 1, half: 0.5 } as const;
+export type FramePreference = "auto" | StageOrientation;
+export type StageFrame = { readonly s: number; readonly artW: number; readonly artH: number; readonly eavesH: number; readonly roofH: number; readonly camX: number; readonly camY: number; readonly orientation: StageOrientation; readonly bleedX: boolean };
+/** H1: Style B full-screen integer NN stage framing with corridor bleed and vertical fallback. */
+export function planStageFrame(devW: number, devH: number, cols: number, rows: number, tileW: number, tileH: number, focusX?: number, prefer: FramePreference = "auto"): StageFrame {
+  const safeW = Math.max(STAGE_FRAME.one, Math.floor(devW)), safeH = Math.max(STAGE_FRAME.one, Math.floor(devH)), mapW = cols * tileW, mapH = rows * tileH;
+  const s = Math.max(STAGE_FRAME.one, Math.min(Math.floor(safeW / STAGE_FRAME.minArtW), Math.floor(safeH / Math.max(STAGE_FRAME.one, mapH))));
+  const artW = Math.floor(safeW / s), artH = Math.floor(safeH / s);
+  const orientation: StageOrientation = prefer === "vertical" ? "vertical" : prefer === "corridor" ? "corridor" : safeH / safeW >= STAGE_FRAME.verticalRatio || artW < STAGE_FRAME.minCorridorTilesW * tileW ? "vertical" : "corridor";
+  const extraH = Math.max(STAGE_FRAME.zero, artH - mapH), eavesH = Math.floor(extraH * STAGE_FRAME.eavesShare), roofH = extraH - eavesH;
+  const bleedX = mapW > artW, maxCamX = Math.max(STAGE_FRAME.zero, mapW - artW), targetX = focusX ?? mapW * STAGE_FRAME.half;
+  const camX = bleedX ? Math.max(STAGE_FRAME.zero, Math.min(maxCamX, Math.round(targetX - artW * STAGE_FRAME.half))) : Math.floor((mapW - artW) * STAGE_FRAME.half);
+  return { s, artW, artH, eavesH, roofH, camX, camY: -eavesH, orientation, bleedX };
+}
+/** H1: bounded cache (Law 13) for static temple eaves and roof foreground bakes. */
+export function createFrameCache() {
+  const cache = new Map<string, Pixels>();
+  const remember = (id: string, bake: () => Pixels): { readonly id: string; readonly px: Pixels } => {
+    const hit = cache.get(id);
+    if (hit !== undefined) return { id, px: hit };
+    if (cache.size >= STAGE_FRAME.cacheMax) {
+      const oldest = cache.keys().next().value;
+      if (oldest !== undefined) {
+        cache.delete(oldest);
+      }
+    }
+    const px = bake();
+    cache.set(id, px);
+    return { id, px };
+  };
+  return {
+    eaves: (w: number, h: number, orientation: StageOrientation) => remember(`cd:eaves:${orientation}:${w}x${h}`, () => bakeTempleEaves(w, h, orientation)),
+    roof: (w: number, h: number, orientation: StageOrientation) => remember(`cd:roof:${orientation}:${w}x${h}`, () => bakeRoofForeground(w, h, orientation)),
+    get: (id: string): Pixels | undefined => cache.get(id),
+    size: (): number => cache.size,
+  };
+}
+export type DpadDir = "N" | "S" | "W" | "E";
+export const DPAD_DIRS: readonly { readonly dir: DpadDir; readonly dc: number; readonly dr: number; readonly label: string; readonly glyph: string; readonly col: number; readonly row: number }[] = [
+  { dir: "N", dc: 0, dr: -1, label: "Move up", glyph: "▲", col: 2, row: 1 },
+  { dir: "W", dc: -1, dr: 0, label: "Move left", glyph: "◀", col: 1, row: 2 },
+  { dir: "E", dc: 1, dr: 0, label: "Move right", glyph: "▶", col: 3, row: 2 },
+  { dir: "S", dc: 0, dr: 1, label: "Move down", glyph: "▼", col: 2, row: 3 },
+];

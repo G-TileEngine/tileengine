@@ -44,7 +44,7 @@ describe("C2 Tactical Choreography & Combat Demo Preset", () => {
     const cols = COMBAT_DEMO_STAGE.cols, stageW = cols * COMBAT_DEMO_STAGE.tileW, inside = (o: Overlay): boolean => o.x >= 0 && o.x + o.sheet.fw <= stageW, fit = createCombatDemo(false, "full"), cues = createCombatCues();
     fit.trigger("execution", 900);
     const badges = fit.scene(950).scene.overlays.filter((o) => o.sheet.id.startsWith("cc:bdg:EXECUTION!")), exec = bakeCalloutBadge("EXECUTION!", true, 1);
-    assert.deepEqual([stageW, bakeCalloutBadge("EXECUTION!", true).w > stageW, badges.length, badges.every(inside), badges[0]?.sheet.id, badges[0]?.sheet.fw, badges[0]?.sheet.fh], [128, false, 1, true, "cc:bdg:EXECUTION!:1", exec.w, exec.h]);
+    assert.deepEqual([stageW, bakeCalloutBadge("EXECUTION!", true).w > stageW, badges.length, badges.every(inside), badges[0]?.sheet.id, badges[0]?.sheet.fw, badges[0]?.sheet.fh], [256, false, 1, true, "cc:bdg:EXECUTION!:1", exec.w, exec.h]);
     for (const c of [0, 1, 6, 7]) {
       cues.armImpact({ actionId: `edge${c}`, atMs: 1000, impactMs: 0, targetId: `t${c}`, at: { c, r: 3 }, valBefore: 10, valAfter: 5, maxVal: 10, amount: 5, badge: c % 2 === 0 ? "EXECUTION!" : "STUNNED!", plated: true });
       cues.flushImpact(`edge${c}`, 1000, false, "full");
