@@ -1,18 +1,20 @@
-/** Check C: hand-run QA verifier for publish, PR hand-back and phone trial tables (pixels mode deferred to r3b). */
+/** Check C: hand-run QA verifier for publish, PR hand-back, phone trial tables and play-stage pixels. */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { collectHits } from "./box-paths.ts";
+import { type PixelConfig, readJsonObj, runPixelProof } from "./pixel-proof.ts";
 import { EXIT_FAIL, EXIT_PASS, EXIT_USAGE, printResult, printUsage, REASONS_TAIL } from "./report.ts";
 
 export const CHECK = "qa-verify";
-export const USAGE = "<publish|pr|phone> [flags]";
+export const USAGE = "<publish|pr|phone|pixels> [flags]";
 const CFG = { pagesRef: "origin/gh-pages", maxP95: 8.3, maxDropPct: 1, hzTol: 3, minSha: 7, maxBuf: 64 * 1024 * 1024, tmp: "/tmp", noreply: "noreply", floorPath: "tests/FLOOR", blockPrefix: "block-", empty: "", zero: 0 } as const;
 const MANIFESTS = ["build.json", "trial.json"] as const;
 const EMPTY_HITS: readonly { path: string; line: number; text: string }[] = [];
 const BOOL_FLAGS = new Set(["skip-green"]);
+const PIXEL_FLAGS = new Set(["served", "shots", "config", "query"]);
 const HTTP_RE = /^https?:\/\//i;
 const HANDBACK_RE = /^handback\/[^/]+\/r\d+\//;
 type GitOut = { ok: boolean; out: string; buf: Buffer };
@@ -240,10 +242,14 @@ export function runPhone(flags: ReadonlyMap<string, string>): number {
   const blocks = inText.split(/^---+$/m).map((b) => b.trim()).filter(Boolean);
   if (blocks.length === CFG.zero) return printResult(CHECK, ["phone: no table blocks found in input"], REASONS_TAIL);
   const reasons: string[] = [];
+  const matched = new Set<string>();
   for (let i = CFG.zero; i < blocks.length; i += 1) {
     const blk = blocks[i] ?? CFG.empty;
     const setName = /^Set:\s*(.+)$/im.exec(blk)?.[1]?.trim();
     const exp = setName !== undefined ? sets.find((s) => s.name.toLowerCase() === setName.toLowerCase()) : sets[i] ?? sets[CFG.zero];
+    if (exp !== undefined && typeof exp.name === "string") {
+      matched.add(exp.name.toLowerCase());
+    }
     const fallbackLabel = `${CFG.blockPrefix}${String(i + 1)}`;
     const label = setName ?? exp?.name ?? fallbackLabel;
     if (exp === undefined) {
@@ -273,10 +279,62 @@ export function runPhone(flags: ReadonlyMap<string, string>): number {
     }
     need(rowCount > CFG.zero, `phone: ${label}: no performance rows found`, reasons);
   }
+  for (const s of sets) {
+    if (typeof s.name === "string" && !matched.has(s.name.toLowerCase())) {
+      reasons.push(`phone: setup: missing expected set ${s.name}`);
+    }
+  }
+  return printResult(CHECK, reasons, REASONS_TAIL);
+}
+
+function parsePixelArgs(argv: readonly string[]): { served: string | undefined; shots: string | undefined; config: string | undefined; queries: string[]; verbose: boolean } | null {
+  const out = { served: undefined as string | undefined, shots: undefined as string | undefined, config: undefined as string | undefined, queries: [] as string[], verbose: false };
+  for (let i = CFG.zero; i < argv.length; i += 1) {
+    const tok = argv[i];
+    if (tok === "--verbose") {
+      out.verbose = true;
+      continue;
+    }
+    if (tok === undefined || !tok.startsWith("--")) return null;
+    const key = tok.slice(2);
+    const val = argv[i + 1];
+    if (!PIXEL_FLAGS.has(key) || val === undefined || val.startsWith("--")) return null;
+    if (key === "query") {
+      out.queries.push(val);
+    } else if (key === "served") {
+      out.served = val;
+    } else if (key === "shots") {
+      out.shots = val;
+    } else {
+      out.config = val;
+    }
+    i += 1;
+  }
+  return out.served === undefined && out.shots === undefined && out.config === undefined ? null : out;
+}
+export async function runPixels(argv: readonly string[]): Promise<number> {
+  const parsed = parsePixelArgs(argv);
+  if (parsed === null) return printUsage(CHECK, USAGE);
+  let cfg: PixelConfig = {};
+  if (parsed.config !== undefined) {
+    const loaded = readJsonObj(parsed.config);
+    if (!loaded.ok) return printResult(CHECK, [`pixels: ${loaded.err}`], REASONS_TAIL);
+    cfg = loaded.value as PixelConfig;
+  }
+  const merged: PixelConfig = { ...cfg, ...(parsed.served !== undefined ? { page: parsed.served } : {}), ...(parsed.shots !== undefined ? { shots: parsed.shots } : {}), ...(parsed.queries.length > CFG.zero ? { queries: parsed.queries } : {}), ...(parsed.verbose ? { verbose: true } : {}) };
+  if (merged.page === undefined && merged.shots === undefined) return printResult(CHECK, ["pixels: config names no page and no shots"], REASONS_TAIL);
+  if (merged.queries !== undefined && !Array.isArray(merged.queries)) return printResult(CHECK, ["pixels: queries is not an array"], REASONS_TAIL);
+  const reasons: string[] = [];
+  try {
+    for (const reason of await runPixelProof(merged)) reasons.push(`pixels: ${reason}`);
+  } catch (err) {
+    reasons.push(`pixels: ${err instanceof Error ? err.message : String(err)}`);
+  }
   return printResult(CHECK, reasons, REASONS_TAIL);
 }
 export async function runCheck(argv: readonly string[]): Promise<number> {
   const [sub, ...rest] = argv;
+  if (sub === "pixels") return runPixels(rest);
   const flags = parseFlags(rest);
   if (flags === null) return printUsage(CHECK, USAGE);
   if (sub === "publish") return runPublish(flags);
