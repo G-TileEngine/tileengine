@@ -24,6 +24,7 @@ import { DEMO_QUEUE_SKILLS, MOVE_SKILL_SPEC, QUEUE_DEFAULTS, createQueuePlayback
 import { createDpad } from "./dpad.ts";
 import { PAUSE_CLOSED, ROAM_DEFAULTS, advancePhase, pauseReduce, requestStageFullscreen, roamHudView, roamStep, roamTapPath, type PauseState, type StagePhase } from "./roam-afterglow.ts";
 import { createRoamUi } from "./roam-ui.ts";
+import { LOOT_CRATE, findAdjacentInteractable, interactButtonView, passageAt, solidInteractableTiles, toastText, triggerInteractable, type AreaId, type Interactable } from "./roam-interact.ts";
 import { clientToStageTile, planStageFrame, type FramePreference, type StageFrame } from "./stage-frame.ts";
 import { DEV } from "./dev.ts"; // dev-only
 
@@ -244,6 +245,22 @@ export function startCombatDemo(mode: "combat" | "roam" = "combat"): void {
   const q = new URLSearchParams(location.search), rawCtr = Number(q.get("ctr")), badges = ["A", "B", "C", "D"], hazards: readonly GridPos[] = [], playback = createQueuePlayback();
   const maxCtr = rawCtr === 1 || rawCtr === 2 || rawCtr === 3 ? rawCtr : HUD_DEFAULTS.maxCtr, showComp = q.get("companion") !== "0", readOnly = q.get("readonly") === "1";
   let phase: StagePhase = "combat", clearAtMs = 0, pause: PauseState = PAUSE_CLOSED;
+  let area: AreaId = "combat", items: readonly Interactable[] = [LOOT_CRATE];
+  const roamBlocked = (): GridPos[] => [...(area === "alcove" ? [] : demo.units.filter((u) => u.alive && u.id !== "arbiter").map((u) => u.at)), ...solidInteractableTiles(items, area)];
+  const syncInteract = (nowMs: number): void => {
+    const lead = demo.units.find((u) => u.id === "arbiter" && u.alive), roam = phase === "roam";
+    if (roam && lead !== undefined && !demo.roamWalking(nowMs)) {
+      const hop = passageAt(area, lead.at);
+      if (hop !== null) {
+        area = hop.to;
+        demo.placeRoamActor(hop.spawn);
+      }
+    }
+    demo.setRoamArt(roam ? { area, items } : null);
+    const near = lead === undefined ? null : findAdjacentInteractable(lead.at, items, area);
+    ui.showInteract(roam, interactButtonView(near, readOnly || pause.open || demo.roamWalking(nowMs)));
+    ui.showToast(roam ? toastText(items, nowMs) : "");
+  };
   let aura = 60, ult = 75, ctr = maxCtr, wave = 1, qSeq = 0, pickingSkill: string | null = null, wireState: { tile: GridPos | null; orient: WireOrient } | null = null, queue: QueuedAction[] = [];
   const liveUnits = (): QueueUnit[] => {
     let fi = 0;
@@ -363,6 +380,7 @@ export function startCombatDemo(mode: "combat" | "roam" = "combat"): void {
       }
       hud.update(hudState());
     }
+    syncInteract(nowMs);
     if (!playback.isPlaying()) return;
     const emitted = playback.tick(nowMs, {
       cols: COMBAT_DEMO_STAGE.cols, rows: COMBAT_DEMO_STAGE.rows, hazards,
@@ -402,7 +420,7 @@ export function startCombatDemo(mode: "combat" | "roam" = "combat"): void {
       if (readOnly || phase !== "roam" || pause.open || demo.roamWalking(clock.now())) return;
       const lead = demo.units.find((u) => u.id === "arbiter" && u.alive);
       if (lead === undefined) return;
-      const to = roamStep(lead.at, dc, dr, COMBAT_DEMO_STAGE.cols, COMBAT_DEMO_STAGE.rows, demo.units.filter((u) => u.alive && u.id !== "arbiter").map((u) => u.at));
+      const to = roamStep(lead.at, dc, dr, COMBAT_DEMO_STAGE.cols, COMBAT_DEMO_STAGE.rows, roamBlocked());
       if (to !== null) {
         demo.startRoamWalk([lead.at, to], clock.now(), ROAM_DEFAULTS.roamStepMs);
       }
@@ -411,6 +429,15 @@ export function startCombatDemo(mode: "combat" | "roam" = "combat"): void {
     onResume: resume,
     onFullscreen: () => fullscreen(document.fullscreenElement === null),
     onAutoFullscreen: () => ui.showPause((pause = pauseReduce(pause, "toggle-auto")), document.fullscreenElement !== null),
+    onInteract: () => {
+      const lead = demo.units.find((u) => u.id === "arbiter" && u.alive);
+      if (readOnly || phase !== "roam" || pause.open || lead === undefined || demo.roamWalking(clock.now())) return;
+      const near = findAdjacentInteractable(lead.at, items, area);
+      if (near === null) return;
+      items = triggerInteractable(items, near.id, clock.now()).interactables;
+      syncInteract(clock.now());
+      driver.touch();
+    },
   });
   ui.showPause(pause, false);
   window.addEventListener("keydown", (ev) => {
@@ -431,7 +458,7 @@ export function startCombatDemo(mode: "combat" | "roam" = "combat"): void {
       const hit = clientToStageTile(ev.clientX, ev.clientY, canvas.getBoundingClientRect(), rb.devW, rb.devH, lastFrame, COMBAT_DEMO_STAGE.cols, COMBAT_DEMO_STAGE.rows, COMBAT_DEMO_STAGE.tileW, COMBAT_DEMO_STAGE.tileH);
       const lead = demo.units.find((u) => u.id === "arbiter" && u.alive);
       if (hit === null || lead === undefined) return;
-      const path = roamTapPath(lead.at, hit, COMBAT_DEMO_STAGE.cols, COMBAT_DEMO_STAGE.rows, demo.units.filter((u) => u.alive && u.id !== "arbiter").map((u) => u.at));
+      const path = roamTapPath(lead.at, hit, COMBAT_DEMO_STAGE.cols, COMBAT_DEMO_STAGE.rows, roamBlocked());
       if (path !== null) {
         demo.startRoamWalk(path, clock.now(), ROAM_DEFAULTS.roamStepMs);
       }
