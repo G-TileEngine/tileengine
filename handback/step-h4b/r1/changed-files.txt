@@ -1,0 +1,6 @@
+M	tests/FLOOR
+A	tests/runtime/h4b-interact-alcove.test.ts
+M	tools/play-stage/combat-demo.ts
+M	tools/play-stage/page.ts
+A	tools/play-stage/roam-interact.ts
+M	tools/play-stage/roam-ui.ts

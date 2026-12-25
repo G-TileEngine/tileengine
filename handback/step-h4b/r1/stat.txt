@@ -1,0 +1,7 @@
+ tests/FLOOR                               |   2 +-
+ tests/runtime/h4b-interact-alcove.test.ts |  62 ++++++++++++++++++
+ tools/play-stage/combat-demo.ts           | 101 ++++++++++++++++++++++++++++--
+ tools/play-stage/page.ts                  |  31 ++++++++-
+ tools/play-stage/roam-interact.ts         |  48 ++++++++++++++
+ tools/play-stage/roam-ui.ts               |  29 +++++++--
+ 6 files changed, 259 insertions(+), 14 deletions(-)
