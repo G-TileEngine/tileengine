@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
+import { encodePng } from "../../tools/art-bake/png.ts";
 
 const [CLI, TMP, ZERO, w] = ["tools/checks/qa-verify.ts", "/tmp", 0, writeFileSync] as const;
 const runCli = (args: readonly string[]): { status: number | null; out: string } => {
@@ -99,4 +100,50 @@ test("qa-verify phone & bad inputs: setup mistakes, gate fail, usage, zero stack
     assert.equal(r.status, 1, r.out);
     assert.doesNotMatch(r.out, /at \w+ \(/);
   }
+}));
+
+const png = (gutter: boolean): Buffer => encodePng(80, 80, Uint8Array.from({ length: 80 * 80 * 4 }, (_, i) => {
+  const [x, y] = [Math.floor(i / 4) % 80, Math.floor(i / (4 * 80))];
+  const px: [number, number, number, number] = gutter && x < 10 ? [16, 20, 32, 255] : x >= 30 && x < 50 && y >= 30 && y < 50 ? [40, 220, 255, 255] : [60, 70, 80, 255];
+  return px[i % 4] as number;
+}));
+
+test("qa-verify pixels & phone missing expected set: shots, config errors, usage", () => withTmp("qa-x-", (tmp) => {
+  const [good, bad, gut, miss] = [join(tmp, "good"), join(tmp, "bad"), join(tmp, "gut"), join(tmp, "missing")];
+  for (const d of [good, bad, gut]) mkdirSync(d);
+  w(join(good, "ok.png"), png(false));
+  w(join(bad, "bad.png"), "not a png\n");
+  w(join(gut, "gutter.png"), png(true));
+  const ok = runCli(["pixels", "--shots", good]);
+  assert.equal(ok.status, ZERO, ok.out);
+  assert.match(ok.out, /^qa-verify PASS/);
+  for (const [args, re] of [ [ ["pixels", "--shots", gut], /pixels: .*side gutter/ ], [ ["pixels", "--shots", bad], /pixels: .*invalid PNG/ ], [ ["pixels", "--shots", miss], /pixels: shots: cannot read folder/ ] ] as const) {
+    const r = runCli(args);
+    assert.equal(r.status, 1, r.out);
+    assert.match(r.out, re);
+    assert.doesNotMatch(r.out, /at \w+ \(/);
+  }
+  const [mal, empty, strq, gone] = [join(tmp, "mal.json"), join(tmp, "empty.json"), join(tmp, "str.json"), join(tmp, "gone.json")];
+  w(mal, "{nope");
+  w(empty, "{}");
+  w(strq, JSON.stringify({ shots: good, queries: "preset=combat-demo" }));
+  for (const [file, re] of [[mal, /pixels: malformed JSON/], [gone, /pixels: cannot read/], [empty, /pixels: config names no page and no shots/], [strq, /pixels: queries is not an array/]] as const) {
+    const r = runCli(["pixels", "--config", file]);
+    assert.equal(r.status, 1, r.out);
+    assert.match(r.out, re);
+    assert.doesNotMatch(r.out, /at \w+ \(/);
+  }
+  assert.equal(runCli(["pixels"]).status, 2);
+  assert.equal(runCli(["pixels", "--verbose"]).status, 2);
+  assert.equal(runCli(["pixels", "--shots", good, "--nope", "x"]).status, 2);
+  const cfgOk = join(tmp, "cfg.json");
+  w(cfgOk, JSON.stringify({ shots: good }));
+  assert.equal(runCli(["pixels", "--config", cfgOk, "--query", "preset=combat-demo", "--query", "preset=roam-demo", "--verbose"]).status, ZERO);
+  const [exp2, one] = [join(tmp, "e2.json"), join(tmp, "one.txt")];
+  w(exp2, JSON.stringify({ sets: [{ name: "gs-120", browser: "Android WebView", expectedHz: 120 }, { name: "chrome-120", browser: "Chrome", expectedHz: 120 }] }));
+  w(one, "Set: gs-120\nPhone: Red Magic 9 Pro\nURL: /f3c-b/\nF3c-b2 r7 · Android 14 · Android WebView (wv) · cap off\npanel 8.3 ms (120 Hz, idle)\nstill 600 | frame p50 2.0 p95 2.2 max 4.0 | dropped 0/600 0.0% | PASS\n");
+  const missSet = runCli(["phone", "--in", one, "--expect", exp2]);
+  assert.equal(missSet.status, 1, missSet.out);
+  assert.match(missSet.out, /phone: setup: missing expected set chrome-120/);
+  assert.doesNotMatch(missSet.out, /at \w+ \(/);
 }));
