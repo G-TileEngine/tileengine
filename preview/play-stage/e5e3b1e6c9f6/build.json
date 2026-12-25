@@ -1,5 +1,5 @@
 {
-  "commit": "ef440e719ae45788d385b5542948a46a3799fd68",
+  "commit": "61c1e8228aaeb3b7b0544762c8b164083ed0a55e",
   "node": "24.24.0",
   "entry": "index.html",
   "files": {
@@ -151,7 +151,10 @@
     "tools/play-stage/backdrop.js": "82cb503d9fafb162def12d6525412f74be43e5c12474d24b1e437e86d1e2f044",
     "tools/play-stage/board.js": "d8cc29f93f54cfac8dba29974182578a6510237d6d537f2ee903bb60df5d18c4",
     "tools/play-stage/camera-touch.js": "96031972d38d8d0e9b5ede4debe18869a6b708e94194ac7442de1a880fe5520b",
-    "tools/play-stage/combat-demo.js": "2d3f83651d270238ca9a1f6448af24769482937451ebda398f82904041d5f533",
+    "tools/play-stage/combat-demo.js": "9f8da6b51f7bc207c13686fb594c24ac286a43f4a654064e2ac7ff802ba480bc",
+    "tools/play-stage/combat-hud-model.js": "7d41bd0250bd228e98a23c57d6085ea5718b557539a40c483f836f1e3046a67d",
+    "tools/play-stage/combat-hud.js": "bcb162ef4baa780fedaafc8fe9ad8c1f3ae4894911c33e7a4d0d70e0708ea819",
+    "tools/play-stage/combat-queue.js": "345abf37e2562806d422c093a5d1240689721f701b238460d70fb4953487fda4",
     "tools/play-stage/dpad.js": "777584432e65092aa23950a7ae9d83eb995daeecabfc0d48806be62018556ebf",
     "tools/play-stage/fx.js": "f5c95a7b867eb03f6cb62995967ab11447a0b6dc6bc5b3b94f1333df0e80fba0",
     "tools/play-stage/game.js": "46d8679b90f43194be9439a64a80ac56c1976de49fb7cba2a8c701aa428aab11",
@@ -160,13 +163,16 @@
     "tools/play-stage/looks.js": "396c0c85b5ca606ae3f39b6920acec180d66064a8cd846493bba4dba58e224ce",
     "tools/play-stage/match.js": "9dfd5649e2fb85469d9451d72c876c6a5736a754c608e739e56ec2301cf0eb90",
     "tools/play-stage/objects.js": "c01af0f1dde6a8fafaf88d4d85026193ec637ece6e546f6494e7a004de84aba5",
-    "tools/play-stage/page.js": "5b3a434230e6cab945af2b22e42e5e655a8523e0897623288cfd34bbf0080c18",
+    "tools/play-stage/page.js": "b6edff763a4e4a75019a336b10bd1f32cfc3f4b5ca67db4aefc8040e59210497",
     "tools/play-stage/picture.js": "8bfcafda7eae8f6549e256b69a6efde0bf5894085e8f63eff907f1e697341dd2",
     "tools/play-stage/placed-source.js": "f731249ef0da4770754f75d83bfad2ccb4482c7c01fb6f2fd7ed000baeeafb32",
     "tools/play-stage/project.js": "a6c5712dd6fab41f4e582ef67c69c0fadcfc7d576f9ce1d36639739728898fb0",
     "tools/play-stage/recipe-objects.js": "800d5eaf30327e3c58a2068f867e2813c5d1b87da66b22bc5d1aa55d6f72532b",
+    "tools/play-stage/roam-afterglow.js": "b72d39b0b39387fe141e46c13c1f1883d112f29b4b33f25be25b5615c185d41a",
+    "tools/play-stage/roam-interact.js": "762dae8ed31d18e91986d0e8529514f03a4de834eba1abe6ac077c0da99d2fac",
+    "tools/play-stage/roam-ui.js": "ce428d7581a42460fc524f1e591c0b46c5522377e2b303784391e7d57ef96596",
     "tools/play-stage/sides.js": "faec99e82f99a1810741c2cae337d7c820f9dc7d5854b4bde25a8b0b45cf1135",
-    "tools/play-stage/stage-frame.js": "db54866bb1409678b5f99177034d23f99e6eb2868fa3a3831638f3d7914516f0",
+    "tools/play-stage/stage-frame.js": "6b751f371fab0852624a34ee2e53d2bdb2e4f7ac7eb26838d6248ce797eea544",
     "tools/play-stage/touch.js": "3bbc3684961663579ce5154587e249354959503f451a66e40e9a128cf77e738f"
   }
 }
