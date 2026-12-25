@@ -1,0 +1,4 @@
+M	tests/FLOOR
+A	tests/tools/checks-pixel-proof.test.ts
+M	tools/checks/kit-presend.ts
+A	tools/checks/pixel-proof.ts

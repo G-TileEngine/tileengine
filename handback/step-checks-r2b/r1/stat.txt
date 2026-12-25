@@ -1,0 +1,5 @@
+ tests/FLOOR                            |   2 +-
+ tests/tools/checks-pixel-proof.test.ts |  68 ++++++++
+ tools/checks/kit-presend.ts            |  21 ++-
+ tools/checks/pixel-proof.ts            | 307 +++++++++++++++++++++++++++++++++
+ 4 files changed, 393 insertions(+), 5 deletions(-)
