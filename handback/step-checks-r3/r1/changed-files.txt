@@ -1,0 +1,3 @@
+M	tests/FLOOR
+A	tests/tools/checks-qa-verify.test.ts
+A	tools/checks/qa-verify.ts
