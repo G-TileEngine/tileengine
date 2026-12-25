@@ -1,0 +1,4 @@
+ tests/FLOOR                            |   2 +-
+ tests/tools/checks-kit-presend.test.ts | 128 ++++++++++++++++
+ tools/checks/kit-presend.ts            | 270 +++++++++++++++++++++++++++++++++
+ 3 files changed, 399 insertions(+), 1 deletion(-)
