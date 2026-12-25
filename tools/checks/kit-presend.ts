@@ -8,13 +8,14 @@ import { basename, dirname, extname, join, normalize, relative, resolve, sep } f
 import { fileURLToPath } from "node:url";
 import { hunks, law12, rule8, rule8Hunk } from "../../scripts/check-diff.ts";
 import { collectHits } from "./box-paths.ts";
+import { type PixelConfig, readJsonObj, runMakerUi, runPixelProof } from "./pixel-proof.ts";
 import { EXIT_PASS, printResult, printUsage, REASONS_TAIL } from "./report.ts";
 export const CHECK = "kit-presend";
-const USAGE = "--kit <dir> --paste <file> --guide <file> [--cap 400] [--file-mode 444] [--dir-mode 755] [--credit <csv>] [--smoke <script>] [--pages <json>] [--regressions <json>] [--out <dir>]";
-const FLAGS = new Set(["--kit", "--paste", "--guide", "--cap", "--file-mode", "--dir-mode", "--credit", "--smoke", "--pages", "--regressions", "--out"]);
+const USAGE = "--kit <dir> --paste <file> --guide <file> [--cap 400] [--file-mode 444] [--dir-mode 755] [--credit <csv>] [--smoke <script>] [--pages <json>] [--regressions <json>] [--pixels <json>] [--ui <json>] [--out <dir>]";
+const FLAGS = new Set(["--kit", "--paste", "--guide", "--cap", "--file-mode", "--dir-mode", "--credit", "--smoke", "--pages", "--regressions", "--pixels", "--ui", "--out"]);
 const DEF = { cap: 400, fileMode: 0o444, dirMode: 0o755, mask: 0o777, tol: 2, waitMs: 350, zero: 0, empty: "", root: "/", sel: "#board", pw: "playwright-core", mime: "application/octet-stream", vp: { width: 360, height: 800 }, credits: ["via CoS", "via Chief Of Staff", "via Chief of Staff"], noMatch: [] as readonly string[], noHits: [] as readonly { path: string; line: number; text: string }[] } as const;
 const MIME: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".wasm": "application/wasm" };
-export type ParsedArgs = { kit: string; paste: string; guide: string; cap: number; fileMode: number; dirMode: number; credits: string[]; smoke: string | undefined; pages: string | undefined; regressions: string | undefined; out: string | undefined };
+export type ParsedArgs = { kit: string; paste: string; guide: string; cap: number; fileMode: number; dirMode: number; credits: string[]; smoke: string | undefined; pages: string | undefined; regressions: string | undefined; pixels: string | undefined; ui: string | undefined; out: string | undefined };
 type Locked = { rel: string; full: string; sha: string; lines: number };
 type PwPage = { on: (e: string, cb: (a: unknown) => void) => void; goto: (u: string, o: Record<string, unknown>) => Promise<void>; waitForTimeout: (ms: number) => Promise<void>; locator: (s: string) => { count: () => Promise<number>; first: () => { boundingBox: (o?: { timeout: number }) => Promise<{ x: number; y: number; width: number; height: number } | null> } }; screenshot: (o: Record<string, unknown>) => Promise<Buffer>; evaluate: <T>(fn: (arg: { b64: string; tol: number }) => Promise<T>, arg: { b64: string; tol: number }) => Promise<T> };
 const sha256 = (buf: Buffer): string => createHash("sha256").update(buf).digest("hex");
@@ -50,7 +51,7 @@ export function parseArgs(argv: readonly string[]): ParsedArgs | null {
   const dirMode = opts.has("--dir-mode") ? Number.parseInt(opts.get("--dir-mode") ?? DEF.empty, 8) : DEF.dirMode;
   const credits = opts.has("--credit") ? (opts.get("--credit") ?? DEF.empty).split(",").map((s) => s.trim()).filter(Boolean) : [...DEF.credits];
   if (!kit || !paste || !guide || !Number.isFinite(cap) || cap <= 0 || Number.isNaN(fileMode) || Number.isNaN(dirMode)) return null;
-  return { kit, paste, guide, cap, fileMode, dirMode, credits, smoke: opts.get("--smoke"), pages: opts.get("--pages"), regressions: opts.get("--regressions"), out: opts.get("--out") };
+  return { kit, paste, guide, cap, fileMode, dirMode, credits, smoke: opts.get("--smoke"), pages: opts.get("--pages"), regressions: opts.get("--regressions"), pixels: opts.get("--pixels"), ui: opts.get("--ui"), out: opts.get("--out") };
 }
 function walkModes(dir: string, fileMode: number, dirMode: number, reasons: string[]): void {
   const gotDir = lstatSync(dir).mode & DEF.mask;
@@ -249,6 +250,14 @@ async function checkRegressions(filePath: string, reasons: string[]): Promise<vo
     add(reasons, !res.missing && item.check === "no-console-errors" && res.errors.length > 0, `regressions: ${String(item.name)}: ${res.errors[0] ?? DEF.empty}`);
   }
 }
+async function checkPixels(configPath: string, reasons: string[]): Promise<void> {
+  const loaded = readJsonObj(configPath);
+  if (!loaded.ok) {
+    reasons.push(`pixels: ${loaded.err}`);
+    return;
+  }
+  for (const r of await runPixelProof(loaded.value as PixelConfig)) reasons.push(`pixels: ${r}`);
+}
 export async function runCheck(argv: readonly string[]): Promise<number> {
   const args = parseArgs(argv);
   const [guideBuf, pasteBuf] = args !== null ? [readSafe(args.guide), readSafe(args.paste)] : [null, null];
@@ -259,6 +268,10 @@ export async function runCheck(argv: readonly string[]): Promise<number> {
   await (args.smoke !== undefined ? checkSmoke(args.smoke, reasons) : Promise.resolve());
   await (args.pages !== undefined ? checkPages(args.pages, reasons) : Promise.resolve());
   await (args.regressions !== undefined ? checkRegressions(args.regressions, reasons) : Promise.resolve());
+  await (args.pixels !== undefined ? checkPixels(args.pixels, reasons) : Promise.resolve());
+  if (args.ui !== undefined) {
+    for (const r of await runMakerUi(args.ui)) reasons.push(`ui: ${r}`);
+  }
   const code = printResult(CHECK, reasons, REASONS_TAIL);
   if (code === EXIT_PASS) {
     for (const line of [...[...locked.values()].map((e) => `${e.sha}  ${relative(process.cwd(), e.full)}`), `${sha256(guideBuf)}  ${args.guide}`, `${sha256(pasteBuf)}  ${args.paste}`]) console.log(line);
