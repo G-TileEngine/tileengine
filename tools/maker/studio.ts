@@ -30,8 +30,8 @@ export function studioBack(stage: string, sess: StageSnap): boolean {
 }
 export const studioHeld = (): string | null => (held === null ? null : held.stage);
 /** Shared full-screen 390x844 Studio Sheet shell: a calm r62 header with "← Back to Stage" over the sheet body. */
-export function studioShell(kind: string, backAct: string, title: string, body: string): string {
-  const back = `<button type="button" class="btn ghost studio-back" data-act="${esc(backAct)}">← Back to Stage</button>`;
+export function studioShell(kind: string, backAct: string, title: string, body: string, backLabel = "← Back to Stage"): string {
+  const back = `<button type="button" class="btn ghost studio-back" data-act="${esc(backAct)}">${esc(backLabel)}</button>`;
   return `<section class="sheet studio" data-studio="${esc(kind)}" role="dialog" aria-modal="true"><header class="topbar studio-head">${back}<h1>${esc(title)}</h1></header><div class="studio-body">${body}</div></section>`;
 }
 /** M1-1a r2: the last HTML string mount() wrote into #app, or null when something else wrote #app since. Compared with the new string, never with the browser's serialization of root.innerHTML (Chrome writes `<path/>` back as `<path></path>`). */
@@ -56,7 +56,12 @@ export type ScrollSnap = { readonly key: string; readonly top: number; readonly 
 export type ScrollNode = { scrollTop: number; getAttribute?: (name: string) => string | null; querySelector?: (sel: string) => ScrollNode | null };
 const NO_ATTR = "";
 const TOP_SCROLL = 0;
+const MAX_SCROLL_KEYS = 8;
+const scrollMemory = new Map<string, ScrollSnap>();
 export const TOAST_SWIPE_PX = 28;
+export function resetStudioScroll(): void {
+  scrollMemory.clear();
+}
 export const toastSwipeDismiss = (dx: number, dy: number): boolean => Math.hypot(dx, dy) >= TOAST_SWIPE_PX;
 export function studioScrollKey(root: ScrollNode): string | null {
   const sheet = root.querySelector?.("section.sheet.studio") ?? null;
@@ -71,20 +76,33 @@ export function captureStudioScroll(root: ScrollNode): ScrollSnap | null {
   if (key === null || sheet === null) return null;
   const body = sheet.querySelector?.(".studio-body") ?? null;
   const inner = sheet.querySelector?.(".studio-body > .body") ?? null;
-  return { key, top: sheet.scrollTop, body: body?.scrollTop ?? TOP_SCROLL, inner: inner?.scrollTop ?? TOP_SCROLL };
+  const snap: ScrollSnap = { key, top: sheet.scrollTop, body: body?.scrollTop ?? TOP_SCROLL, inner: inner?.scrollTop ?? TOP_SCROLL };
+  if (scrollMemory.has(key)) {
+    scrollMemory.delete(key);
+  } else if (scrollMemory.size >= MAX_SCROLL_KEYS) {
+    const oldest = scrollMemory.keys().next().value;
+    if (oldest !== undefined) {
+      scrollMemory.delete(oldest);
+    }
+  }
+  scrollMemory.set(key, snap);
+  return snap;
 }
 export function restoreStudioScroll(root: ScrollNode, snap: ScrollSnap | null): boolean {
-  if (snap === null || studioScrollKey(root) !== snap.key) return false;
+  const key = studioScrollKey(root);
+  if (key === null) return false;
+  const target = snap !== null && snap.key === key ? snap : (scrollMemory.get(key) ?? null);
+  if (target === null) return false;
   const sheet = root.querySelector?.("section.sheet.studio") ?? null;
   if (sheet === null) return false;
   const body = sheet.querySelector?.(".studio-body") ?? null;
   const inner = sheet.querySelector?.(".studio-body > .body") ?? null;
-  sheet.scrollTop = snap.top;
+  sheet.scrollTop = target.top;
   if (body !== null) {
-    body.scrollTop = snap.body;
+    body.scrollTop = target.body;
   }
   if (inner !== null) {
-    inner.scrollTop = snap.inner;
+    inner.scrollTop = target.inner;
   }
   return true;
 }

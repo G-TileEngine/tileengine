@@ -4,7 +4,7 @@ import { builtinRows, isBuiltin, withFx } from "../../src/editor/effect/builtins
 import { BUNDLED } from "./catalogue.ts";
 import { WIRED } from "../../src/rules/behaviours/wired.ts";
 import { addChrome } from "./add-ability.ts";
-import { diagramHtml, diagramOf } from "./unit-diagram.ts";
+import { diagramHtml, diagramOf, miniHtml } from "./unit-diagram.ts";
 import { knobWidget, type KnobSpec } from "./widgets.ts";
 import { icon } from "./icons.ts";
 import { previewBox, previewValues } from "./fx-preview.ts";
@@ -12,9 +12,18 @@ import { esc } from "./html.ts";
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 const list = (v: unknown): readonly unknown[] => (Array.isArray(v) ? v : []);
+const MAX_CARD_TAGS = 3;
 let openId = "";
-export function abilityShut(): void { openId = ""; }
-export function abilityOpen(id: string): void { openId = id; }
+let addedId = "";
+export function abilityShut(): void {
+  openId = "";
+}
+export function abilityOpen(id: string): void {
+  openId = id;
+}
+export function abilityMarkAdded(id: string): void {
+  addedId = id;
+}
 export type AbilityPlay = { readonly unitId: string; readonly abilityId?: string; readonly aim?: "basic" | "spell"; readonly stageId: string };
 export type AbilityEdit = { readonly keep: true } | { readonly play: AbilityPlay } | { readonly bag: Record<string, Obj>; readonly toast: string };
 const specOf = (knob: PanelKnob): KnobSpec => ({ id: knob.id, label: knob.label, type: knob.type, ...(knob.min === undefined ? {} : { min: knob.min }), ...(knob.max === undefined ? {} : { max: knob.max }), ...(knob.step === undefined ? {} : { step: knob.step }), ...(knob.max_len === undefined ? {} : { max_len: knob.max_len }), ...(knob.options === undefined ? {} : { options: knob.options }), ...(knob.builtin === undefined ? {} : { builtin: knob.builtin }) });
@@ -51,16 +60,36 @@ export function abilityView(bag: Record<string, Obj>, unit: Obj, readOnly: boole
     const marks = diagramHtml(diagramOf(bag, id, open["behaviourId"], isObj(open["answers"]) ? open["answers"] : null));
     return `<h2>Abilities</h2><button type="button" class="btn ghost" data-act="a:shut">Back</button><h2>${esc(model.name)}</h2>${panelHtml(model)}${fxRow(bag, open["behaviourId"], isObj(open["answers"]) ? open["answers"] : {})}${marks}${rowsOf(bag, unit, slice, openId)}`;
   }
+  const summaryOf = (behaviourId: string): string => {
+    const found = list(slice["behaviours"]).find((row) => isObj(row) && row["id"] === behaviourId);
+    return isObj(found) && typeof found["summary"] === "string" ? found["summary"] : "";
+  };
+  const tagsOf = (model: PanelModel): string[] => model.sections.flatMap((sec) => sec.knobs).map((k) => {
+    const val = typeof k.value === "boolean" ? (k.value ? "On" : "Off") : String(k.value);
+    return val === "" ? "" : `${k.label}: ${val}`;
+  }).filter((t) => t !== "").slice(0, MAX_CARD_TAGS);
   const cards = ids.flatMap((sid) => {
-    const setup = bag[`setups/${sid}.json`]; if (!isObj(setup) || typeof setup["behaviourId"] !== "string") return [];
-    const model = panelOf(slice, WIRED, setup["behaviourId"], isObj(setup["answers"]) ? setup["answers"] : {});
+    const setup = bag[`setups/${sid}.json`];
+    if (!isObj(setup) || typeof setup["behaviourId"] !== "string") return [];
+    const answers = isObj(setup["answers"]) ? setup["answers"] : {};
+    const model = panelOf(slice, WIRED, setup["behaviourId"], answers);
     if (model.role !== "card") return [];
-    const test = placed === null ? "" : `<button type="button" class="btn ghost" data-act="a:test:${esc(sid)}">${icon("play")}Test</button>`;
-    const drop = readOnly ? "" : `<button type="button" class="btn danger" data-act="a:drop:${esc(sid)}" aria-label="Remove ${esc(model.name)}">×</button>`;
-    return [`<div class="card" data-role="card"><button type="button" class="grow card-hit" data-act="a:open:${esc(sid)}"><span class="name">${esc(model.name)}</span></button>${test}${drop}</div>`];
+    const mini = miniHtml(diagramOf(bag, id, setup["behaviourId"], answers));
+    const summary = summaryOf(setup["behaviourId"]);
+    const summaryHtml = summary === "" ? "" : `<span class="sub">${esc(summary)}</span>`;
+    const tags = tagsOf(model);
+    const tagsHtml = tags.length === 0 ? "" : `<span class="ability-tags">${tags.map((t) => `<span class="ability-tag">${esc(t)}</span>`).join("")}</span>`;
+    const test = placed === null ? "" : `<button type="button" class="btn ghost ability-act" data-act="a:test:${esc(sid)}">${icon("play")}Test</button>`;
+    const drop = readOnly ? "" : `<button type="button" class="btn danger ability-act ability-drop" data-act="a:drop:${esc(sid)}" aria-label="Remove ${esc(model.name)}">×</button>`;
+    const acts = test === "" && drop === "" ? "" : `<div class="ability-acts">${test}${drop}</div>`;
+    const mark = sid === addedId ? ' data-just-added="true"' : "";
+    return [`<article class="card ability-card" data-role="card" data-ability-id="${esc(sid)}"${mark}><button type="button" class="grow card-hit ability-hit" data-act="a:open:${esc(sid)}">${mini}<span class="ability-copy"><span class="name">${esc(model.name)}</span>${summaryHtml}${tagsHtml}</span></button>${acts}</article>`];
   }).join("");
-  const whole = placed === null ? `<p>Place this unit on a stage to test it.</p>` : `<button type="button" class="btn primary" data-act="a:test">${icon("play")}Test</button>`;
-  return `<h2>Abilities</h2>${cards}${addChrome(bag, unit, readOnly)}${whole}`;
+  const body = cards === "" ? `<p class="hint ability-empty">No abilities yet. Add one below.</p>` : `<div class="ability-cards">${cards}</div>`;
+  const whole = placed === null ? `<p class="hint">Place this unit on a stage to test it.</p>` : `<button type="button" class="btn primary" data-act="a:test">${icon("play")}Test</button>`;
+  const addBtn = addChrome(bag, unit, readOnly, false);
+  const foot = addBtn === "" ? "" : `<div class="ability-foot">${addBtn}</div>`;
+  return `<div class="ability-tab" data-abilities-tab><h2>Abilities</h2>${body}${whole}${foot}</div>`;
 }
 function clamp(knob: PanelKnob, value: number): number {
   const min = knob.min ?? value, max = knob.max ?? value, step = knob.step !== undefined && knob.step > 0 ? knob.step : 1;

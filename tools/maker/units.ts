@@ -1,8 +1,8 @@
-import { abilityAct, abilityOpen, abilityShut, abilityView, type AbilityPlay } from "./ability-panel.ts";
+import { abilityAct, abilityMarkAdded, abilityOpen, abilityShut, abilityView, type AbilityPlay } from "./ability-panel.ts";
 import { icon, thumb } from "./icons.ts";
 import { canRedo, recordEdit, redoEdit, undoEdit, type Edit } from "./commands.ts";
 import { studioShell } from "./studio.ts";
-import { addClick, addShut } from "./add-ability.ts";
+import { addClick, addOpen, addSheet, addShut } from "./add-ability.ts";
 import { planSave } from "../../src/editor/project/save.ts";
 import { prefix, ulid } from "../../src/editor/project/home.ts";
 import { applyRole, deleteUnit, newUnit, renameUnit, resetStat, setStat, shown, unitNameError } from "../../src/editor/unit/units.ts";
@@ -38,6 +38,7 @@ export function unitCanRedo(): boolean {
 }
 export function openUnit(id: string): void {
   abilityShut();
+  abilityMarkAdded("");
   addShut();
   sess.unit = id;
   sess.mode = "edit";
@@ -216,6 +217,9 @@ export function unitPage(files: DocText, readOnly: boolean, banner: string | nul
   if (bag === null || hit === null) {
     return "";
   }
+  if (addOpen()) {
+    return addSheet(bag, hit.doc, readOnly);
+  }
   const { knobs, presets, army } = roster(bag);
   const roles = rolesOf(knobs, presets);
   const name = typeof hit.doc["name"] === "string" ? hit.doc["name"] : "Unit";
@@ -280,22 +284,32 @@ export async function unitClick(act: string, host: Host, io: UnitIo): Promise<Un
   if (act === "u:close") { sess.mode = sess.mode === "rename" || sess.mode === "role" ? "edit" : null; sess.hint = ""; sess.lines = []; return kept(host); }
   if (act === "u:back") { sess.mode = null; sess.hint = ""; addShut(); return kept(host); }
   if (act === "u:tab:abilities" || act === "u:tab:stats" || act === "u:tab:art") {
+    abilityMarkAdded("");
     sess.tab = act === "u:tab:stats" ? "stats" : act === "u:tab:art" ? "art" : "abilities";
     return kept(host);
   }
   if (act === "u:undo") {
+    abilityMarkAdded("");
     return undo(io, host);
   }
   if (act === "u:redo") {
+    abilityMarkAdded("");
     return redo(io, host);
   }
   if (host.readOnly) return { ...kept(host), banner: "Made with a newer TileEngine. Open only." };
   if (act.startsWith("a:") || act.startsWith("k:") || act.startsWith("g:")) {
     const live = bagOf(host.files); if (live === null) return { ...kept(host), banner: "Can't open this project" };
+    abilityMarkAdded("");
     if (act.startsWith("g:")) {
       const id = act.startsWith("g:add:") ? `setup_${ulid(Date.parse(io.now), io.bytes())}` : "";
       const hit = addClick(act, live, sess.unit, id);
-      if ("bag" in hit) { if (hit.open !== undefined) abilityOpen(hit.open); return save(io, host, live, hit.bag, hit.toast, hit.slice); }
+      if ("bag" in hit) {
+        if (hit.added !== undefined) {
+          abilityShut();
+          abilityMarkAdded(hit.added);
+        }
+        return save(io, host, live, hit.bag, hit.toast, hit.slice);
+      }
       if ("opened" in hit) {
         abilityOpen(hit.opened);
       }
