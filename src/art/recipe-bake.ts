@@ -8,6 +8,9 @@ export type RecipeWarning = { readonly code: "recipeParamInvalid"; readonly para
 export type BakedRecipe = { readonly w: number; readonly h: number; readonly rgba: Uint8Array; readonly foot: readonly [number, number]; readonly k: number; readonly shadow: readonly Shadow[]; readonly warnings: readonly RecipeWarning[] };
 export type BakeResult = { readonly ok: true; readonly baked: BakedRecipe } | RecipeFail;
 export const RECIPE_BASE_TILE_32: Tile = 32, RECIPE_BASE_TILE_48: Tile = 48;
+/** Optional inspect-only attribution sink (A1-1a): the rasteriser reports the canvas size once, then each op index and every in-canvas pixel write. Absent on the runtime path, so bakeRecipe allocates nothing extra. */
+export type AttributionSink = { start(w: number, h: number): void; beginOp(index: number): void; wrote(i: number): void };
+const NO_SINK: AttributionSink | undefined = undefined;
 const NO_PARAMS: Readonly<Record<string, ArtRecipeParam>> = {}, NO_SHADOW: readonly Shadow[] = [], ZERO_STEP = 0;
 function paramOk(s: ArtRecipeParam, v: unknown): boolean {
   if (s.type === "ramp") return typeof v === "string" && Object.hasOwn(PALETTE.ramps, v);
@@ -43,7 +46,7 @@ function shadeCell(sh: ArtRecipeShade, mat: string, x: number, y: number, nx: nu
   }
   return [clamp(Math.round(sh.base + (clamp(sphere(clamp(nx, -1, 1), clamp(ny, -1, 1)) + n, 0, 1) - 0.5) * 2 * sh.delta), 0, top), 0];
 }
-export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, seed: number | undefined, tile: number): BakeResult {
+export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, seed: number | undefined, tile: number, sink: AttributionSink | undefined = NO_SINK): BakeResult {
   if (typeof tile !== "number" || !Number.isInteger(tile) || tile < 1) return { ok: false, code: "invalidValue", reason: "tile must be a positive integer" };
   const checked = validateArtRecipe(doc);
   if (!checked.ok) return checked;
@@ -53,6 +56,9 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
   const baseMade = baseMake === undefined ? null : baseMake(baseTile);
   const w = Math.min(RECIPE_MAX_DIM, Math.max(recipe.size.w, baseMade === null ? 0 : baseMade.sprite.w)), h = Math.min(RECIPE_MAX_DIM, Math.max(recipe.size.h, baseMade === null ? 0 : baseMade.sprite.h)), n = w * h;
   const mat: (string | null)[] = Array.from({ length: n }, () => null), step = Array.from({ length: n }, () => -1), sh = Array.from({ length: n }, () => 0), nolin = Array.from({ length: n }, () => false);
+  if (sink !== undefined) {
+    sink.start(w, h);
+  }
   let writes = 0, foot: readonly [number, number] = recipe.foot === undefined ? [Math.floor(w / 2), h - 1] : recipe.foot;
   let k = recipe.k === undefined ? RECIPE_DEFAULT_K : recipe.k, shadow: readonly Shadow[] = recipe.shadow === undefined ? NO_SHADOW : recipe.shadow;
   const putPx = (x: number, y: number, m: string, st: number, s: number): boolean => {
@@ -64,6 +70,9 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
     step[i] = st;
     sh[i] = s;
     nolin[i] = false;
+    if (sink !== undefined) {
+      sink.wrote(i);
+    }
     return true;
   };
   const applyOp = (op: ArtRecipeOp): boolean => {
@@ -133,8 +142,11 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
     }
     return true;
   };
-  for (const op of recipe.ops) {
-    if (!applyOp(op)) return { ok: false, code: "recipeOverBudget", reason: "pixel writes exceeded 262144" };
+  for (let oi = 0; oi < recipe.ops.length; oi++) {
+    if (sink !== undefined) {
+      sink.beginOp(oi);
+    }
+    if (!applyOp(at(recipe.ops, oi))) return { ok: false, code: "recipeOverBudget", reason: "pixel writes exceeded 262144" };
   }
   const sprite: Sprite = { w, h, foot, mat, step, sh, nolin };
   return { ok: true, baked: { w, h, rgba: colourise(sprite), foot, k, shadow, warnings } };
