@@ -171,6 +171,10 @@ function paint(): void {
     const scrollSnap = captureStudioScroll(root);
     mount(root, state.screen, stageScreen(state.stageId, { files: state.files, rev: state.rev, readOnly: state.readOnly, banner: state.banner, dirty: state.dirty }) + menu + child + artSheet(state.files, state.stageId, state.readOnly) + edit + toast, state.stageId);
     restoreStudioScroll(root, scrollSnap);
+    const addedCard = root.querySelector('[data-just-added="true"]');
+    if (addedCard instanceof HTMLElement && typeof addedCard.scrollIntoView === "function") {
+      addedCard.scrollIntoView({ block: "nearest" });
+    }
     applyCamera(root, state.stageId);
     placeRadial(root);
     mountPreview(root, browserDriver);
@@ -693,9 +697,29 @@ function drawerFind(node: HTMLInputElement): void {
     empty.hidden = shown > 0;
   }
 }
+function filterPicker(raw: string): void {
+  addFind(raw);
+  const q = raw.trim().toLowerCase();
+  let shown = 0;
+  for (const el of document.querySelectorAll("[data-picker-card]")) {
+    if (!(el instanceof HTMLElement)) continue;
+    const hide = q !== "" && !(el.getAttribute("data-picker-card") ?? NO_KEY).toLowerCase().includes(q);
+    el.hidden = hide;
+    if (!hide) {
+      shown += 1;
+    }
+  }
+  const empty = document.querySelector("[data-picker-empty]");
+  if (empty instanceof HTMLElement) {
+    empty.hidden = shown > 0;
+  }
+}
 document.addEventListener("input", (ev) => {
-  if (ev.target instanceof HTMLInputElement && ev.target.hasAttribute("data-drawer-find")) {
+  if (!(ev.target instanceof HTMLInputElement)) return;
+  if (ev.target.hasAttribute("data-drawer-find")) {
     drawerFind(ev.target);
+  } else if (ev.target.hasAttribute("data-picker-find")) {
+    filterPicker(ev.target.value);
   }
 });
 document.addEventListener("click", (ev) => {

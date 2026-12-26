@@ -254,3 +254,25 @@ button:active:not(:disabled):not(.cell) { filter: brightness(0.94); }
 .stage-swatch.big .unit-token .thumb { width: 72px; height: 72px; }
 .art-meta, .art-fallback { margin: 0; color: var(--ink); }
 .art-fallback { color: var(--muted); }
+
+/* U-2a: Abilities tab cards, bottom Add button, and restyled Ability Picker with Search on top */
+.ability-tab { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ability-cards { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card.ability-card { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px; min-width: 0; }
+.card.ability-card .ability-hit { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; min-height: 48px; padding: 4px 0; text-align: left; }
+.ability-copy { display: flex; flex-direction: column; gap: 4px; flex: 1 1 auto; min-width: 0; }
+.ability-copy .sub { display: block; color: var(--muted); font-size: 0.85rem; overflow-wrap: anywhere; }
+.ability-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.ability-tag { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); font-size: 0.75rem; font-weight: 600; }
+.ability-acts { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+.ability-act { min-width: 44px; min-height: 44px; }
+.ability-drop { padding: 0 14px; font-size: 1.1rem; }
+.ability-foot { margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--line); }
+.ability-foot .stage-row { width: 100%; min-height: 48px; justify-content: center; }
+.ability-empty, .picker-empty { margin: 4px 0; }
+.picker-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.picker-search { position: sticky; top: 0; z-index: 2; padding: 2px 0 6px; background: var(--bg); }
+.picker-find { width: 100%; min-height: 44px; box-sizing: border-box; }
+.picker-list { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.picker-list button.card.ability-add { width: 100%; max-width: 100%; box-sizing: border-box; }
+.card[hidden], .ability-add[hidden], .picker-empty[hidden] { display: none; }
