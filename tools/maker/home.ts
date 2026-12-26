@@ -24,7 +24,7 @@ import { browserDriver } from "./fx-strip.ts";
 import { bindStage, dropUndo, rememberTalk, stageClick, stageCommit, stageLine, stageRows, stageScreen, stageSess, stageTapCell, stageRadialTap } from "./stage.ts";
 import { DOCK_H, EDGE_PAD, RADIAL_REACH, clampRing } from "./radial.ts";
 import type { SpriteBox } from "./hit-test.ts";
-import { forgetMount, mountHtml, noteHtml, studioBack, studioOpen } from "./studio.ts";
+import { captureStudioScroll, forgetMount, mountHtml, noteHtml, restoreStudioScroll, studioBack, studioOpen, toastSwipeDismiss } from "./studio.ts";
 import { applyTheme, railShut, readTheme, setTheme, settingsPage } from "./rail.ts";
 import { dropStage, keptStage, patchStage, type Node as PatchNode } from "./grid-patch.ts";
 import { commitWrites, makerStore, movePrefix, readTree, templatePicture, withPictures, type MakerStore } from "./store.ts";
@@ -168,7 +168,9 @@ function paint(): void {
     const edit = unitEditing() ? `<div class="scrim studio-scrim">${unitPage(state.files, state.readOnly, state.banner)}</div>` : "";
     const child = roomSheet(state.files) + unitSheet() + levelsSheet(state.files, state.readOnly) + effectsSheet(state.files, state.readOnly) + buildSheet(built);
     const menu = built === null && edit === "" ? menuSheet(state.stageId) : "";
+    const scrollSnap = captureStudioScroll(root);
     mount(root, state.screen, stageScreen(state.stageId, { files: state.files, rev: state.rev, readOnly: state.readOnly, banner: state.banner, dirty: state.dirty }) + menu + child + artSheet(state.files, state.stageId, state.readOnly) + edit + toast, state.stageId);
+    restoreStudioScroll(root, scrollSnap);
     applyCamera(root, state.stageId);
     placeRadial(root);
     mountPreview(root, browserDriver);
@@ -379,8 +381,17 @@ async function run(act: string): Promise<void> {
     if (act.startsWith("u:stat:") && hit.banner === null && !hadBanner && typeof hit.shown === "string") {
       const key = act.split(":")[2] ?? "", span = /^[A-Za-z0-9_-]+$/.test(key) ? document.querySelector(`[data-val="${key}"]`) : null;
       if (span !== null) span.textContent = hit.shown;
-      const sib = span?.nextElementSibling;
-      if (sib instanceof HTMLElement && sib.tagName === "P" && sib.textContent === "Same as army") { const btn = document.createElement("button"); btn.type = "button"; btn.className = "btn ghost"; btn.setAttribute("data-act", `u:reset:${key}`); btn.textContent = "Reset"; sib.replaceWith(btn); }
+      const defTag = /^[A-Za-z0-9_-]+$/.test(key) ? document.querySelector(`[data-stat-def="${key}"]`) : null;
+      if (defTag instanceof HTMLElement) {
+        const label = document.querySelector(`label[for="k-${key}"]`)?.textContent ?? key;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn ghost icon stat-reset";
+        btn.setAttribute("data-act", `u:reset:${key}`);
+        btn.setAttribute("aria-label", `Reset ${label}`);
+        btn.textContent = "↺";
+        defTag.replaceWith(btn);
+      }
       syncToast();
       return;
     }
@@ -604,22 +615,26 @@ document.querySelector("#app")?.addEventListener("wheel", (ev) => {
   const box = got.body.getBoundingClientRect(), cam = cameraFor((state.current ?? NO_KEY) + "/" + (state.stageId ?? NO_KEY), got.view);
   showCam(got.grid, zoomAt(cam, Math.exp(-w.deltaY / 400), w.clientX - box.left, w.clientY - box.top, got.view));
 }, { passive: false });
-const CLEAN_TAP_PX = 12, TOAST_SWIPE_PX = 28;
+const CLEAN_TAP_PX = 12;
 let toastDrag: { id: number; x: number; y: number } | null = null;
 function toastPointer(ev: PointerEvent): void {
   if (ev.type === "pointerdown") {
-    if (state.toast === null || !(ev.target instanceof Element) || ev.target.closest(".toast") === null || ev.target.closest("[data-act='undo']") !== null) return;
+    if (state.toast === null || !(ev.target instanceof Element) || ev.target.closest(".toast") === null || ev.target.closest("[data-act='undo']") !== null) {
+      return;
+    }
     toastDrag = { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
     return;
   }
-  if (toastDrag === null || ev.pointerId !== toastDrag.id) return;
-  if (ev.type === "pointermove" && Math.hypot(ev.clientX - toastDrag.x, ev.clientY - toastDrag.y) >= TOAST_SWIPE_PX) {
+  if (toastDrag === null || ev.pointerId !== toastDrag.id) {
+    return;
+  }
+  if ((ev.type === "pointermove" || ev.type === "pointerup") && toastSwipeDismiss(ev.clientX - toastDrag.x, ev.clientY - toastDrag.y)) {
     toastDrag = null;
     window.clearTimeout(timer);
     state.toast = null;
     state.undo = null;
     swallowClick = true;
-    paint();
+    syncToast();
     return;
   }
   if (ev.type !== "pointermove") {

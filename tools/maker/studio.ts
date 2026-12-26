@@ -51,3 +51,40 @@ export function forgetMount(): void {
 export function noteHtml(html: string): void {
   lastHtml = html;
 }
+
+export type ScrollSnap = { readonly key: string; readonly top: number; readonly body: number; readonly inner: number };
+export type ScrollNode = { scrollTop: number; getAttribute?: (name: string) => string | null; querySelector?: (sel: string) => ScrollNode | null };
+const NO_ATTR = "";
+const TOP_SCROLL = 0;
+export const TOAST_SWIPE_PX = 28;
+export const toastSwipeDismiss = (dx: number, dy: number): boolean => Math.hypot(dx, dy) >= TOAST_SWIPE_PX;
+export function studioScrollKey(root: ScrollNode): string | null {
+  const sheet = root.querySelector?.("section.sheet.studio") ?? null;
+  if (sheet === null) return null;
+  const kind = sheet.getAttribute?.("data-studio") ?? NO_ATTR;
+  const inner = sheet.querySelector?.(".studio-body > .body") ?? null;
+  return `${kind}|${inner?.getAttribute?.("data-unit") ?? NO_ATTR}|${inner?.getAttribute?.("data-tab") ?? NO_ATTR}`;
+}
+export function captureStudioScroll(root: ScrollNode): ScrollSnap | null {
+  const key = studioScrollKey(root);
+  const sheet = key === null ? null : (root.querySelector?.("section.sheet.studio") ?? null);
+  if (key === null || sheet === null) return null;
+  const body = sheet.querySelector?.(".studio-body") ?? null;
+  const inner = sheet.querySelector?.(".studio-body > .body") ?? null;
+  return { key, top: sheet.scrollTop, body: body?.scrollTop ?? TOP_SCROLL, inner: inner?.scrollTop ?? TOP_SCROLL };
+}
+export function restoreStudioScroll(root: ScrollNode, snap: ScrollSnap | null): boolean {
+  if (snap === null || studioScrollKey(root) !== snap.key) return false;
+  const sheet = root.querySelector?.("section.sheet.studio") ?? null;
+  if (sheet === null) return false;
+  const body = sheet.querySelector?.(".studio-body") ?? null;
+  const inner = sheet.querySelector?.(".studio-body > .body") ?? null;
+  sheet.scrollTop = snap.top;
+  if (body !== null) {
+    body.scrollTop = snap.body;
+  }
+  if (inner !== null) {
+    inner.scrollTop = snap.inner;
+  }
+  return true;
+}
