@@ -1,0 +1,8 @@
+M	tests/FLOOR
+A	tests/editor/u2a-abilities-picker.test.ts
+M	tools/maker/ability-panel.ts
+M	tools/maker/add-ability.ts
+M	tools/maker/app.css
+M	tools/maker/home.ts
+M	tools/maker/studio.ts
+M	tools/maker/units.ts
