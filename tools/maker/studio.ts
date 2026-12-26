@@ -68,7 +68,8 @@ export function studioScrollKey(root: ScrollNode): string | null {
   if (sheet === null) return null;
   const kind = sheet.getAttribute?.("data-studio") ?? NO_ATTR;
   const inner = sheet.querySelector?.(".studio-body > .body") ?? null;
-  return `${kind}|${inner?.getAttribute?.("data-unit") ?? NO_ATTR}|${inner?.getAttribute?.("data-tab") ?? NO_ATTR}`;
+  const sub = inner?.getAttribute?.("data-ability") ?? inner?.getAttribute?.("data-tab") ?? NO_ATTR;
+  return `${kind}|${inner?.getAttribute?.("data-unit") ?? NO_ATTR}|${sub}`;
 }
 export function captureStudioScroll(root: ScrollNode): ScrollSnap | null {
   const key = studioScrollKey(root);

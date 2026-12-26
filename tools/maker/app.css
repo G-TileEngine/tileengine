@@ -276,3 +276,32 @@ button:active:not(:disabled):not(.cell) { filter: brightness(0.94); }
 .picker-list { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .picker-list button.card.ability-add { width: 100%; max-width: 100%; box-sizing: border-box; }
 .card[hidden], .ability-add[hidden], .picker-empty[hidden] { display: none; }
+/* U-3: Ability details, Reach pills + 7x7 grid, full-bleed effect preview, static effect cards */
+[data-studio="ability-detail"] { padding: 0; gap: 0; }
+.ability-detail-body { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.fx-hero { margin: -16px -16px 0; width: calc(100% + 32px); background: var(--stage-bg); border-bottom: 1px solid var(--line); }
+.fx-hero .fx-preview { margin: 0; }
+.fx-hero .fx-preview canvas { width: 100%; height: 156px; border-radius: 0; image-rendering: pixelated; }
+.fx-hero .fx-preview figcaption { margin: 0; padding: 6px 16px 0; color: var(--muted); background: var(--surface); }
+.fx-hero-label { margin: 0; padding: 4px 16px 10px; font-size: 0.9rem; font-weight: 700; color: var(--ink); background: var(--surface); }
+.fx-hero-empty { padding: 16px; background: var(--surface-2); }
+.ability-detail-intro { display: flex; flex-direction: column; gap: 8px; }
+.ability-detail-intro .sub { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.reach-card { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); }
+.reach-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.reach-pills .pick { min-width: 68px; }
+.reach-card .reach-grid:not(.mini) { grid-template-columns: repeat(7, 28px); grid-template-rows: repeat(7, 28px); gap: 3px; width: 214px; height: 214px; align-self: center; }
+.reach-card .reach-grid:not(.mini) span { box-sizing: border-box; width: 28px; height: 28px; min-height: 28px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface-2); color: transparent; font-size: 0; line-height: 28px; }
+.reach-card .reach-grid:not(.mini) span.on { background: var(--accent-soft); border-color: var(--accent); }
+.reach-card .reach-grid:not(.mini) span.me { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-size: 0.62rem; font-weight: 700; }
+.reach-legend { display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 0.78rem; color: var(--muted); }
+.reach-key { display: inline-flex; align-items: center; gap: 6px; }
+.reach-dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--accent); }
+.reach-dot.me { background: var(--accent); } .reach-dot.on { background: var(--accent-soft); }
+.fx-section { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.fx-cards { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.fx-cards .pick { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 56px; padding: 10px 12px; border-radius: 14px; text-align: left; box-sizing: border-box; }
+.fx-swatch { width: 40px; height: 40px; border-radius: 10px; flex: none; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line); color: var(--accent); }
+.fx-card-copy { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.fx-card-copy .name { font-weight: 700; font-size: 0.92rem; } .fx-card-copy .sub { color: var(--muted); font-size: 0.8rem; }
+.fx-card-tag { flex: none; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); font-size: 0.72rem; font-weight: 600; }

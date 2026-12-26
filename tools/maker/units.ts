@@ -1,4 +1,4 @@
-import { abilityAct, abilityMarkAdded, abilityOpen, abilityShut, abilityView, type AbilityPlay } from "./ability-panel.ts";
+import { abilityAct, abilityIsOpen, abilityMarkAdded, abilityOpen, abilitySheet, abilityShut, abilityView, type AbilityPlay } from "./ability-panel.ts";
 import { icon, thumb } from "./icons.ts";
 import { canRedo, recordEdit, redoEdit, undoEdit, type Edit } from "./commands.ts";
 import { studioShell } from "./studio.ts";
@@ -220,6 +220,9 @@ export function unitPage(files: DocText, readOnly: boolean, banner: string | nul
   if (addOpen()) {
     return addSheet(bag, hit.doc, readOnly);
   }
+  if (abilityIsOpen(bag, hit.doc)) {
+    return abilitySheet(bag, hit.doc, readOnly);
+  }
   const { knobs, presets, army } = roster(bag);
   const roles = rolesOf(knobs, presets);
   const name = typeof hit.doc["name"] === "string" ? hit.doc["name"] : "Unit";
@@ -282,7 +285,13 @@ function clamp(knob: Obj, value: number): number {
 }
 export async function unitClick(act: string, host: Host, io: UnitIo): Promise<UnitHit> {
   if (act === "u:close") { sess.mode = sess.mode === "rename" || sess.mode === "role" ? "edit" : null; sess.hint = ""; sess.lines = []; return kept(host); }
-  if (act === "u:back") { sess.mode = null; sess.hint = ""; addShut(); return kept(host); }
+  if (act === "u:back") {
+    sess.mode = null;
+    sess.hint = "";
+    abilityShut();
+    addShut();
+    return kept(host);
+  }
   if (act === "u:tab:abilities" || act === "u:tab:stats" || act === "u:tab:art") {
     abilityMarkAdded("");
     sess.tab = act === "u:tab:stats" ? "stats" : act === "u:tab:art" ? "art" : "abilities";
