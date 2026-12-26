@@ -232,3 +232,25 @@ button:active:not(:disabled):not(.cell) { filter: brightness(0.94); }
 .stat-val { font-weight: 700; font-size: 0.95rem; color: var(--ink); min-width: 24px; text-align: right; }
 .stat-reset { min-width: 44px; min-height: 44px; width: 44px; height: 44px; font-size: 1.15rem; }
 .toast { pointer-events: auto; box-shadow: var(--sheet-shadow); }
+
+/* U-1b: Preview-on-stage card and read-only Art tab. */
+.unit-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stage-preview { display: flex; flex-direction: column; gap: 6px; }
+.stage-preview-kicker { margin: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.stage-preview-card, .art-card { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); }
+.art-card { flex-direction: column; align-items: stretch; }
+.art-stage { display: flex; justify-content: center; }
+.stage-preview-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.stage-role { font-weight: 700; color: var(--ink); }
+.stage-swatch { display: inline-block; position: relative; width: 88px; height: 88px; flex: none; overflow: hidden; border-radius: 12px; background: var(--surface-2); border: 2px solid var(--line); }
+.stage-swatch.big { width: 148px; height: 148px; align-self: center; }
+.stage-floor { position: absolute; inset: 0; display: grid; place-items: end center; }
+.stage-floor i.sw { width: 28px; height: 28px; border: 0; border-radius: 0; transform: scale(3.2); transform-origin: center bottom; image-rendering: pixelated; }
+.stage-swatch.big .stage-floor i.sw { transform: scale(5.2); }
+.stage-sprite, .unit-token { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); display: grid; place-items: end center; image-rendering: pixelated; }
+.stage-sprite i.sw { border: 0; border-radius: 0; background-color: transparent; transform: scale(2); transform-origin: center bottom; image-rendering: pixelated; }
+.stage-swatch.big .stage-sprite i.sw { transform: scale(3.2); }
+.unit-token .thumb { width: 48px; height: 48px; image-rendering: pixelated; }
+.stage-swatch.big .unit-token .thumb { width: 72px; height: 72px; }
+.art-meta, .art-fallback { margin: 0; color: var(--ink); }
+.art-fallback { color: var(--muted); }

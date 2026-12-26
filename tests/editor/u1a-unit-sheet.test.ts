@@ -53,7 +53,8 @@ test("U-1a Unit sheet: Abilities default, Stats switches in readOnly, single she
   const abilHtml = unitPage(DEMO, false, null);
   assert.equal([...abilHtml.matchAll(/class="[^"]*\bsheet studio\b[^"]*"/g)].length, 1);
   assert.ok(abilHtml.includes('aria-selected="true" data-act="u:tab:abilities"'));
-  assert.equal(abilHtml.includes("Coming soon") || abilHtml.includes('data-act="u:tab:art"') || abilHtml.includes('class="stat-row"'), false);
+  assert.equal(abilHtml.includes("Coming soon") || abilHtml.includes('class="stat-row"'), false);
+  assert.ok(abilHtml.includes('data-act="u:tab:art"'));
   await unitClick("u:tab:stats", { files: DEMO, rev: 1, readOnly: true, dirty: false }, await seededIo());
   assert.equal(unitTab(), "stats");
   const statHtml = unitPage(DEMO, false, null);

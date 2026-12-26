@@ -7,14 +7,15 @@ import { planSave } from "../../src/editor/project/save.ts";
 import { prefix, ulid } from "../../src/editor/project/home.ts";
 import { applyRole, deleteUnit, newUnit, renameUnit, resetStat, setStat, shown, unitNameError } from "../../src/editor/unit/units.ts";
 import { onTeam, setTeam } from "../../src/editor/unit/team.ts";
-import { parseProject } from "./project-files.ts";
+import { cachedProject, parseProject } from "./project-files.ts";
+import { artPicture, chipPicture } from "./map-pictures.ts";
 import { commitWrites, readTree, type MakerStore } from "./store.ts";
 import { seg, type KnobSpec } from "./widgets.ts";
 import { esc } from "./html.ts";
 type Obj = Record<string, unknown>;
 type DocText = Readonly<Record<string, string>>;
 type Snap = { readonly files: DocText; readonly hidden: readonly string[] };
-export type UnitTab = "abilities" | "stats";
+export type UnitTab = "abilities" | "stats" | "art";
 type Sess = { project: string; mode: "add" | "rename" | "role" | "menu" | "note" | "edit" | null; tab: UnitTab; unit: string; name: string; hint: string; lines: string[]; hidden: string[]; stack: unknown[]; redo: Edit[] };
 type Host = { readonly files: DocText; readonly rev: number; readonly readOnly: boolean; readonly dirty: boolean };
 export type UnitHit = { readonly files: DocText; readonly rev: number; readonly banner: string | null; readonly dirty: boolean; readonly toast?: string | null; readonly shown?: string; readonly play?: AbilityPlay };
@@ -122,6 +123,70 @@ function statBlock(unit: Obj, knob: Obj, army: Obj | null, readOnly: boolean): s
   const range = `<input id="k-${id}" class="knob" type="range" min="${esc(min)}" max="${esc(max)}" step="${esc(step)}" value="${val}" data-knob="${id}" aria-label="${label}"${readOnly ? " disabled" : ""}>`;
   return `<div class="stat-row" data-stat-row="${id}"><div class="stat-head"><label class="stat-label" for="k-${id}">${label}</label><span class="stat-meta"><span class="stat-val" data-val="${id}">${val}</span>${reset}</span></div>${range}</div>`;
 }
+
+const NO_SPRITE = "";
+const FLOOR_TYPE = "floor";
+function firstMap(files: Record<string, unknown>): Obj | null {
+  for (const [path, doc] of Object.entries(files)) {
+    if (path.startsWith("maps/") && path.endsWith(".json") && isObj(doc)) {
+      return doc;
+    }
+  }
+  return null;
+}
+function linkedSprite(unit: Obj): string {
+  return typeof unit["sprite"] === "string" && unit["sprite"] !== "" ? unit["sprite"] : NO_SPRITE;
+}
+function stageArt(files: DocText, unit: Obj): { readonly pic: string; readonly floor: string; readonly id: string; readonly label: string; readonly frame: string } {
+  const id = linkedSprite(unit);
+  const parsed = cachedProject(files);
+  if (!parsed.ok) {
+    return { pic: "", floor: "", id, label: id, frame: "" };
+  }
+  const map = firstMap(parsed.files);
+  if (map === null) {
+    return { pic: "", floor: "", id, label: id, frame: "" };
+  }
+  const floor = chipPicture(parsed.files, map, FLOOR_TYPE);
+  if (id === NO_SPRITE) {
+    return { pic: "", floor, id, label: "", frame: "" };
+  }
+  const pic = artPicture(parsed.files, map, id);
+  const root = parsed.files["project.json"];
+  const project = isObj(root) && isObj(root["project"]) ? root["project"] : null;
+  const assets = project !== null && isObj(project["assets"]) ? project["assets"] : null;
+  const meta = assets !== null && isObj(assets[id]) ? assets[id] : null;
+  const label = meta !== null && typeof meta["name"] === "string" && meta["name"] !== "" ? meta["name"] : id;
+  const frameBox = meta !== null && isObj(meta["frame"]) ? meta["frame"] : null;
+  const grid = meta !== null && isObj(meta["grid"]) ? meta["grid"] : null;
+  const fw = frameBox !== null && typeof frameBox["w"] === "number" ? frameBox["w"] : null;
+  const fh = frameBox !== null && typeof frameBox["h"] === "number" ? frameBox["h"] : null;
+  const cols = grid !== null && typeof grid["columns"] === "number" ? grid["columns"] : null;
+  const rows = grid !== null && typeof grid["rows"] === "number" ? grid["rows"] : null;
+  const size = fw !== null && fh !== null ? `${String(fw)}×${String(fh)} px` : "";
+  const sheet = cols !== null && rows !== null ? `${String(cols)}×${String(rows)} frames` : "";
+  const frame = [size, sheet].filter((part) => part !== "").join(" · ");
+  return { pic, floor, id, label, frame };
+}
+function swatch(art: { readonly pic: string; readonly floor: string }, big: boolean): string {
+  const figure = art.pic === "" ? `<span class="unit-token">${thumb("units")}</span>` : `<span class="stage-sprite">${art.pic}</span>`;
+  const floor = art.floor === "" ? "" : `<span class="stage-floor">${art.floor}</span>`;
+  return `<span class="stage-swatch${big ? " big" : ""}" aria-hidden="true">${floor}${figure}</span>`;
+}
+function previewCard(files: DocText, unit: Obj, name: string, teamOn: boolean): string {
+  const art = stageArt(files, unit);
+  const role = teamOn ? "On your team" : "Stage NPC";
+  const summary = teamOn ? "Starts on your team's start tiles." : "Not on your team, so it starts as a stage NPC.";
+  return `<section class="stage-preview" data-stage-preview><p class="stage-preview-kicker">Preview on stage</p><div class="stage-preview-card">${swatch(art, false)}<div class="stage-preview-copy"><strong>${esc(name)}</strong><span class="stage-role">${esc(role)}</span><p class="sub">${esc(summary)}</p></div></div></section>`;
+}
+function artPanel(files: DocText, unit: Obj): string {
+  const art = stageArt(files, unit);
+  if (art.id === NO_SPRITE) {
+    return `<section class="art-card" data-art-tab><div class="art-stage">${swatch(art, true)}</div><p class="art-fallback">No custom sprite linked — using default token</p></section>`;
+  }
+  const frame = art.frame === "" ? "" : `<p class="art-meta">${esc(art.frame)}</p>`;
+  return `<section class="art-card" data-art-tab><div class="art-stage">${swatch(art, true)}</div><p class="art-meta">Sprite: ${esc(art.label)}</p><p class="art-meta">Linked asset: ${esc(art.id)}</p>${frame}</section>`;
+}
 export function unitTail(files: DocText, readOnly: boolean): string {
   const bag = bagOf(files); if (bag === null) return "";
   const cards = shown(bag, sess.hidden).map((row) => `<div data-act="u:open:${esc(row.id)}" class="card">${thumb("units")}<button type="button" class="grow card-hit" data-act="u:open:${esc(row.id)}"><span class="name">${esc(row.name)}</span></button>${readOnly ? "" : `<button type="button" class="btn icon" data-act="u:menu:${esc(row.id)}" aria-label="Menu ${esc(row.name)}">${icon("more")}</button>`}</div>`).join("");
@@ -162,9 +227,10 @@ export function unitPage(files: DocText, readOnly: boolean, banner: string | nul
   const note = banner === null ? "" : `<p class="banner bad" role="alert">${esc(banner)}</p>`;
   const rename = readOnly ? "" : `<button type="button" class="btn ghost unit-name-btn" data-act="u:rename">${icon("edit")}${esc(name)}</button>`;
   const head = rename === "" && roleBtn === "" ? "" : `<div class="unit-head">${rename}${roleBtn}</div>`;
-  const tabs = `<div class="unit-tabs" role="tablist" aria-label="Unit sections"><button type="button" class="unit-tab" role="tab" aria-selected="${sess.tab === "abilities" ? "true" : "false"}" data-act="u:tab:abilities">Abilities</button><button type="button" class="unit-tab" role="tab" aria-selected="${sess.tab === "stats" ? "true" : "false"}" data-act="u:tab:stats">Stats</button></div>`;
-  const panel = sess.tab === "abilities" ? abilities : `${stats}${team}`;
-  return studioShell("unit", "u:back", name, `<div class="body" data-unit="${esc(sess.unit)}" data-tab="${sess.tab}">${note}${head}${tabs}${panel}</div>`) + (sess.mode === "rename" ? sheet() : "") + roleSheet;
+  const tabs = `<div class="unit-tabs" role="tablist" aria-label="Unit sections"><button type="button" class="unit-tab" role="tab" aria-selected="${sess.tab === "abilities" ? "true" : "false"}" data-act="u:tab:abilities">Abilities</button><button type="button" class="unit-tab" role="tab" aria-selected="${sess.tab === "stats" ? "true" : "false"}" data-act="u:tab:stats">Stats</button><button type="button" class="unit-tab" role="tab" aria-selected="${sess.tab === "art" ? "true" : "false"}" data-act="u:tab:art">Art</button></div>`;
+  const panel = sess.tab === "abilities" ? abilities : sess.tab === "stats" ? `${stats}${team}` : artPanel(files, hit.doc);
+  const preview = previewCard(files, hit.doc, name, onTeam(bag, sess.unit));
+  return studioShell("unit", "u:back", name, `<div class="body" data-unit="${esc(sess.unit)}" data-tab="${sess.tab}">${note}${head}${preview}${tabs}${panel}</div>`) + (sess.mode === "rename" ? sheet() : "") + roleSheet;
 }
 async function applySnap(io: UnitIo, host: Host, snap: Snap, prevStack: unknown[], prevRedo: Edit[], toast: string | null): Promise<UnitHit> {
   const next: Record<string, string> = { ...host.files };
@@ -213,8 +279,8 @@ function clamp(knob: Obj, value: number): number {
 export async function unitClick(act: string, host: Host, io: UnitIo): Promise<UnitHit> {
   if (act === "u:close") { sess.mode = sess.mode === "rename" || sess.mode === "role" ? "edit" : null; sess.hint = ""; sess.lines = []; return kept(host); }
   if (act === "u:back") { sess.mode = null; sess.hint = ""; addShut(); return kept(host); }
-  if (act === "u:tab:abilities" || act === "u:tab:stats") {
-    sess.tab = act === "u:tab:stats" ? "stats" : "abilities";
+  if (act === "u:tab:abilities" || act === "u:tab:stats" || act === "u:tab:art") {
+    sess.tab = act === "u:tab:stats" ? "stats" : act === "u:tab:art" ? "art" : "abilities";
     return kept(host);
   }
   if (act === "u:undo") {
