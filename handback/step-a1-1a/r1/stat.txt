@@ -1,0 +1,6 @@
+ src/art/index.ts                       |   1 +
+ src/art/recipe-bake.ts                 |  18 ++++-
+ src/art/recipe-inspect.ts              |  76 +++++++++++++++++++
+ tests/FLOOR                            |   2 +-
+ tests/art/a1-1a-op-attribution.test.ts | 134 +++++++++++++++++++++++++++++++++
+ 5 files changed, 227 insertions(+), 4 deletions(-)

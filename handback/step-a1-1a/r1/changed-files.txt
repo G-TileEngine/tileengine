@@ -1,0 +1,5 @@
+M	src/art/index.ts
+M	src/art/recipe-bake.ts
+A	src/art/recipe-inspect.ts
+M	tests/FLOOR
+A	tests/art/a1-1a-op-attribution.test.ts
