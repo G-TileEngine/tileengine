@@ -43,4 +43,16 @@ const amp = String.fromCharCode(38), esc = (t        )         => t.replace(/[&<
 /** F5 compact card (style-spec §7): the 5 x 5 centre of the 7 x 7 reach grid, the unit's own cell marked. */
 export const MINI = { from: 1, to: 5, centre: 3 }         ;
 export function miniHtml(view             )         { return "reason" in view ? diagramHtml(view) : `<div class="reach-grid mini" role="img" aria-label="Reach">${view.cells.filter((cell) => cell.c >= MINI.from && cell.c <= MINI.to && cell.r >= MINI.from && cell.r <= MINI.to).map((cell) => `<span class="${cell.c === MINI.centre && cell.r === MINI.centre ? "me" : cell.on ? "on" : "off"}"></span>`).join("")}</div>`; }
-export function diagramHtml(view             )         { return "reason" in view ? `<p class="sub" data-diagram="off">${esc(playLine(view.reason))}</p>` : `<div class="reach-grid" role="img" aria-label="Reach">${view.cells.map((cell) => `<span${cell.on ? ' class="on"' : ""}>${cell.on ? "reach" : ""}</span>`).join("")}</div>`; }
+export function diagramHtml(view             )         {
+  if ("reason" in view) {
+    return `<p class="sub" data-diagram="off">${esc(playLine(view.reason))}</p>`;
+  }
+  const cells = view.cells.map((cell) => {
+    const me = cell.c === MINI.centre && cell.r === MINI.centre;
+    const cls = me ? "me" : cell.on ? "on" : "off";
+    const attr = me ? ' data-caster="true"' : "";
+    const label = me ? "You" : cell.on ? "reach" : "";
+    return `<span class="${cls}"${attr}>${label}</span>`;
+  }).join("");
+  return `<div class="reach-grid" role="img" aria-label="Reach">${cells}</div>`;
+}
