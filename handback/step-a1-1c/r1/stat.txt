@@ -1,0 +1,5 @@
+ src/art/art-health-2.ts              | 176 +++++++++++++++++++++++++++++++++++
+ src/art/index.ts                     |   1 +
+ tests/FLOOR                          |   2 +-
+ tests/art/a1-1c-art-health-2.test.ts | 169 +++++++++++++++++++++++++++++++++
+ 4 files changed, 347 insertions(+), 1 deletion(-)
