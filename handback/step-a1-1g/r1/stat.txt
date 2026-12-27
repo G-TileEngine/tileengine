@@ -1,0 +1,5 @@
+ src/art/debug-panels.ts                 | 185 ++++++++++++++++++++++++++++++++
+ src/art/index.ts                        |   1 +
+ tests/FLOOR                             |   2 +-
+ tests/art/a1-1g-panels-variants.test.ts | 124 +++++++++++++++++++++
+ 4 files changed, 311 insertions(+), 1 deletion(-)
