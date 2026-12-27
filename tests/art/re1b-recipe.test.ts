@@ -17,8 +17,9 @@ const MOSS_SHA = "5c8bbaec5d76e966b82415fbcfc1db7dcf3cbdbca4e4090e0a73fe5996a0e0
 const sha = (buf: Uint8Array): string => createHash("sha256").update(buf).digest("hex");
 test("RE1b validator: accepts valid art-recipe v1 and rejects formatVersion, id, base placement, ramp/step, and budgets", () => {
   assert.equal(validateArtRecipe(MOSS_CRATE).ok, true);
+  assert.equal(validateArtRecipe({ ...MOSS_CRATE, formatVersion: 2 }).ok, true);
   const cases: readonly (readonly [Record<string, unknown>, string])[] = [
-    [{ formatVersion: undefined }, "recipeInvalid"], [{ formatVersion: 1.5 }, "recipeInvalid"], [{ formatVersion: 2 }, "recipeInvalid"],
+    [{ formatVersion: undefined }, "recipeInvalid"], [{ formatVersion: 1.5 }, "recipeInvalid"], [{ formatVersion: 3 }, "recipeInvalid"],
     [{ id: "Bad_ID" }, "recipeInvalid"], [{ version: 0 }, "recipeInvalid"], [{ size: { w: 257, h: 16 } }, "recipeOverBudget"],
     [{ ops: [] }, "recipeInvalid"], [{ ops: Array.from({ length: 257 }, () => ({ op: "put", points: [[0, 0]], mat: "leaf", step: 4 })) }, "recipeOverBudget"],
     [{ params: Object.fromEntries(Array.from({ length: 17 }, (_, i) => [`p${i}`, { type: "bool", default: false }])) }, "recipeOverBudget"],

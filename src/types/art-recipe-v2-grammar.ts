@@ -186,7 +186,7 @@ function opOf(raw: unknown, i: number, c: Ctx): RecipeV2Fail | null {
   if (op === "put") {
     if (!Array.isArray(raw["points"]) || !raw["points"].every((p) => isPair(p, isInt))) return bad(`op[${i}] bad put`);
     if ((raw["step"] !== undefined && !goodStep(len, raw["step"])) || (raw["shade"] !== undefined && (!isNum(raw["shade"]) || raw["shade"] < 0 || raw["shade"] > 1))) return bad(`op[${i}] bad put value`);
-    return tone && (raw["step"] !== undefined || raw["shade"] !== undefined) ? bad("tone conflicts with step/shade") : null;
+    return (tone ? 1 : 0) + (raw["step"] !== undefined ? 1 : 0) + (raw["shade"] !== undefined ? 1 : 0) > 1 ? bad("tone conflicts with step/shade") : null;
   }
   if (op === "rect" || op === "ellipse") {
     const placed = anchored ? (v: unknown): boolean => v === undefined || isInt(v) : isInt;
