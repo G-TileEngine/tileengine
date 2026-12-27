@@ -1,0 +1,4 @@
+M	src/art/index.ts
+A	src/art/ref-palette.ts
+M	tests/FLOOR
+A	tests/art/a1-1f-ref-palette.test.ts
