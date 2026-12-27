@@ -1,0 +1,4 @@
+M	src/art/index.ts
+A	src/art/readability.ts
+M	tests/FLOOR
+A	tests/art/a1-1d-readability.test.ts

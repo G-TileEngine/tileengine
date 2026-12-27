@@ -1,0 +1,5 @@
+ src/art/index.ts                    |   1 +
+ src/art/readability.ts              | 208 ++++++++++++++++++++++++++++++++++++
+ tests/FLOOR                         |   2 +-
+ tests/art/a1-1d-readability.test.ts | 136 +++++++++++++++++++++++
+ 4 files changed, 346 insertions(+), 1 deletion(-)
