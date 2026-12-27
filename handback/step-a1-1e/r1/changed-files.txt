@@ -1,0 +1,4 @@
+M	src/art/index.ts
+A	src/art/shade-modes.ts
+M	tests/FLOOR
+A	tests/art/a1-1e-shade-modes.test.ts

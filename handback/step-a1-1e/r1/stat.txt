@@ -1,0 +1,5 @@
+ src/art/index.ts                    |   1 +
+ src/art/shade-modes.ts              | 123 +++++++++++++++++++++
+ tests/FLOOR                         |   2 +-
+ tests/art/a1-1e-shade-modes.test.ts | 210 ++++++++++++++++++++++++++++++++++++
+ 4 files changed, 335 insertions(+), 1 deletion(-)
