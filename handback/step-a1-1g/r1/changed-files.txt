@@ -1,0 +1,4 @@
+A	src/art/debug-panels.ts
+M	src/art/index.ts
+M	tests/FLOOR
+A	tests/art/a1-1g-panels-variants.test.ts
