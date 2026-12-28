@@ -34,6 +34,10 @@ function createSink(ops: readonly ArtRecipeOp[]): { readonly sink: AttributionSi
       opIndex[i] = cur;
       at(tally, cur).painted += 1;
     },
+    cleared(i): void {
+      if (i < 0 || i >= opIndex.length) return;
+      opIndex[i] = NO_OP;
+    },
   };
   const finish = (rgba: Uint8Array): OpAttribution => {
     for (let i = 0; i < opIndex.length; i++) {

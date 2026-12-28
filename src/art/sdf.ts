@@ -2,7 +2,7 @@ type Obj = Record<string, unknown>;
 type Pt = readonly [number, number];
 export type SdfBox = readonly [number, number, number, number];
 /** Named caps and defaults (Law 12, Law 13) for the v2 SDF engine (A2-1a, EA architecture section 5.1, DSK data contract sections 1.4 and 1.8). */
-export const SDF_LIMITS = { maxDepth: 4, maxNodes: 16, maxEvals: 2097152, peak: 0.5, overhang: 0, fullTurn: 360, halfTurn: 180, quarterTurn: 90, centre: 0.5 } as const;
+export const SDF_LIMITS = { maxDepth: 4, maxNodes: 16, maxEvals: 2097152, peak: 0.5, overhang: 0, fullTurn: 360, halfTurn: 180, quarterTurn: 90, centre: 0.5, sminK: 1 } as const;
 const L = SDF_LIMITS, ZERO = 0, ONE = 1, TWO = 2, ORIGIN: Pt = [ZERO, ZERO];
 const num = (v: unknown): number => v as number;
 const pair = (v: unknown): Pt => (Array.isArray(v) ? [num(v[ZERO]), num(v[ONE])] : ORIGIN);
@@ -61,10 +61,13 @@ export function sdfArc(px: number, py: number, c: Pt, r: number, t: number, a0: 
   if (within || sweep >= L.fullTurn) return Math.abs(hypot(dx, dy) - r) - half;
   return Math.min(hypot(dx - r * sx, dy - r * sy), hypot(dx - r * ex, dy - r * ey)) - half;
 }
-/** Polynomial smooth minimum (DSK section 1.8). A2-1b owns its use in trees; exported so the math lives in one place. */
-export function sdfSmin(a: number, b: number, k: number): number {
-  const t = Math.min(Math.max(L.centre + (L.centre * (b - a)) / k, ZERO), ONE);
-  return b * (ONE - t) + a * t - k * t * (ONE - t);
+/** Named default blend radius for a smooth min whose k is absent (Law 12). The grammar requires k > 0, so validated trees always carry k. */
+export const SMIN_DEFAULT_K = SDF_LIMITS.sminK;
+/** Polynomial smooth minimum (DSK section 1.8). k absent uses SMIN_DEFAULT_K; k <= 0 or a non-finite k falls back to the hard union min(a, b); a non-finite result also falls back, so the output is always finite for finite inputs. */
+export function sdfSmin(a: number, b: number, k: number = SMIN_DEFAULT_K): number {
+  if (!(k > ZERO) || !Number.isFinite(k)) return Math.min(a, b);
+  const t = Math.min(Math.max(L.centre + (L.centre * (b - a)) / k, ZERO), ONE), s = b * (ONE - t) + a * t - k * t * (ONE - t);
+  return Number.isFinite(s) ? s : Math.min(a, b);
 }
 const LEAVES = new Set(["circle", "box", "roundBox", "capsule", "poly", "triangle", "arc", "roofGable"]);
 function leaf(t: Obj, px: number, py: number): number {
@@ -85,7 +88,7 @@ function leaf(t: Obj, px: number, py: number): number {
   }
   return sdfPoly(px, py, k === "poly" ? (t["points"] as unknown[]).map(pair) : [pair(t["a"]), pair(t["b"]), pair(t["c"])]);
 }
-/** Signed distance of a validated v2 SDF tree at (px, py). hardSmin (A2-1a interim) reads smin as a plain union until A2-1b. */
+/** Signed distance of a validated v2 SDF tree at (px, py). smin is the polynomial smooth min (A2-1b), and hardSmin = true reads smin as a plain union. Combinators fold their items left to right. */
 export function sdfEval(tree: unknown, px: number, py: number, hardSmin: boolean): number {
   const t = tree as Obj, k = t["kind"];
   if (typeof k === "string" && LEAVES.has(k)) return leaf(t, px, py);
@@ -94,7 +97,7 @@ export function sdfEval(tree: unknown, px: number, py: number, hardSmin: boolean
   let d = sdfEval(items[ZERO], px, py, hardSmin);
   for (let i = ONE; i < items.length; i++) {
     const e = sdfEval(items[i], px, py, hardSmin);
-    d = k === "intersect" ? Math.max(d, e) : k === "smin" && !hardSmin ? sdfSmin(d, e, num(t["k"])) : Math.min(d, e);
+    d = k === "intersect" ? Math.max(d, e) : k === "smin" && !hardSmin ? sdfSmin(d, e, opt(t["k"], SMIN_DEFAULT_K)) : Math.min(d, e);
   }
   return d;
 }
