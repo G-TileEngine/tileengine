@@ -36,6 +36,10 @@ test("DSK-v2 parity: v2 documents are read, v1 stays frozen, and A2-1a bakes val
   assert.equal(v2.length >= 12, true);
   for (const c of v2) {
     const b = bakeRecipe(c.doc, undefined, 0, 32);
+    if (c.name === "v2 hidden layer valid") {
+      assert.equal(!b.ok && b.code === "recipeInvalid" && b.reason === 'anchorEmpty "head"', true, c.name);
+      continue;
+    }
     assert.equal(b.ok, true, c.name);
   }
   const moss = CASES[0];

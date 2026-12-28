@@ -15,3 +15,4 @@ export { DEBUG_PANEL_DEFAULTS, canonicalJson, debugPanels, mulberry32, opColour,
 export { SEL_OUT_DEFAULTS, applyContactAo, applyFinishSelOutAo, applySelOut, type AoOptions, type FinishOptions, type SelOutGrid, type SelOutOptions, type SelOutResult, type SelOutRoles } from "./sel-out.ts";
 export { SDF_LIMITS, SMIN_DEFAULT_K, countSdfLeaves, countSdfNodes, sdfBounds, sdfCapsule, sdfCos, sdfEval, sdfPoly, sdfSin, sdfSmin, type SdfBox } from "./sdf.ts";
 export { V2_DEFAULTS, applyV2Op, resolveV2Mats, v2Material, type V2Sink, type V2State, type V2Target } from "./recipe-v2-ops.ts";
+export { ANCHOR_DEFAULT, AT_OFFSET_DEFAULT, AT_POS_DEFAULT, placeAt, registerAnchors, resolveAt, writtenBox, type AnchorBook, type AnchorBox, type AnchorPoint } from "./sockets.ts";
