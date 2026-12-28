@@ -1,0 +1,5 @@
+ src/art/index.ts                   |   1 +
+ src/art/normal-map.ts              | 130 +++++++++++++++++++++++++++++++++
+ tests/FLOOR                        |   2 +-
+ tests/art/a2-1f-normal-map.test.ts | 143 +++++++++++++++++++++++++++++++++++++
+ 4 files changed, 275 insertions(+), 1 deletion(-)
