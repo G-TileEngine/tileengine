@@ -1,0 +1,8 @@
+ src/art/index.ts                   |  2 +-
+ src/art/recipe-bake.ts             | 10 +++--
+ src/art/recipe-inspect.ts          |  4 ++
+ src/art/recipe-v2-ops.ts           | 56 ++++++++++++++++++++---
+ src/art/sdf.ts                     | 17 ++++---
+ tests/FLOOR                        |  2 +-
+ tests/art/a2-1b-bool-carve.test.ts | 92 ++++++++++++++++++++++++++++++++++++++
+ 7 files changed, 165 insertions(+), 18 deletions(-)
