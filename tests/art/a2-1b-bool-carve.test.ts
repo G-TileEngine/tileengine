@@ -76,7 +76,7 @@ test("A2-1b carve: rect, ellipse and shape masks erase to never-painted pixels, 
   const params = { cut: { type: "bool", default: false } };
   assert.equal(owners(v2([plate, { ...hole, when: { param: "cut", eq: true } }], { params })), owners(v2([plate])));
   assert.equal(owners(v2([plate, { ...hole, layer: "off" }], layers)), owners(v2([plate])));
-  assert.equal(owners(v2([plate, { ...hole, at: "canvas" }])), owners(v2([plate])));
+  assert.equal(owners(v2([plate, { ...hole, at: "canvas" }])), owners(v2([plate, { op: "carve", mask: { kind: "rect", x: 13, y: 13, w: 4, h: 4 } }])));
 });
 test("A2-1b budgets and v1 goldens: carve evaluations count toward SDF_MAX_EVALS, and moss-crate stays byte-identical", () => {
   const full = { op: "carve", mask: { kind: "shape", tree: { kind: "union", items: [circle(128, 128, 4), circle(120, 120, 3)] } } };

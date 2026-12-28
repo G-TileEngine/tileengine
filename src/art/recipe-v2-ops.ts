@@ -129,7 +129,6 @@ export function applyV2Op(raw: unknown, doc: Obj, tg: V2Target, st: V2State, res
   if (!isObj(raw)) return "skip";
   if (typeof raw["layer"] === "string" && hiddenLayers(doc).has(raw["layer"])) return "skip";
   if (!whenPasses(raw["when"], resolved)) return "skip";
-  if (raw["at"] !== undefined) return "skip";
   if (raw["op"] === "carve") return isObj(raw["mask"]) ? rasterCarve(raw, tg, st) : "skip";
   if (raw["op"] === "shape") return rasterShape(raw, doc, tg, st, shadeAt, seed);
   return "v1";

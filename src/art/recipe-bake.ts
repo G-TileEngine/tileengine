@@ -3,6 +3,7 @@ import { at, clamp, fbm, sphere, vnoise } from "./blocks.ts";
 import { PALETTE, ramp } from "./palette.ts";
 import { colourise, type Shadow, type Sprite, type Tile } from "./sprite.ts";
 import { applyV2Op, resolveV2Mats, v2ShadowAuto, type V2State } from "./recipe-v2-ops.ts";
+import { placeAt, registerAnchors, resolveAt, writtenBox, type AnchorBook } from "./sockets.ts";
 import { finishV2, v2FinishWanted } from "./recipe-finish.ts";
 import { RECIPE_DEFAULT_K, RECIPE_DEFAULT_OCTAVES, RECIPE_DEFAULT_SALT, RECIPE_DEFAULT_SEED, RECIPE_MAX_DIM, RECIPE_MAX_WRITES, validateArtRecipe, type ArtRecipe, type ArtRecipeOp, type ArtRecipeParam, type ArtRecipeShade, type ArtRecipeWhen, type RecipeFail } from "./recipe-validate.ts";
 export type RecipeParamValues = Readonly<Record<string, string | number | boolean>>;
@@ -82,18 +83,27 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
     }
     return true;
   };
+  const book: AnchorBook | null = v2 ? registerAnchors(v2doc, w, h, foot) : null;
   const applyOp = (rawOp: ArtRecipeOp): boolean | RecipeFail => {
     let op = rawOp;
+    let placed: unknown = rawOp;
     if (v2) {
+      const src = rawOp as unknown as Record<string, unknown>;
+      const hiddenNow = typeof src["layer"] === "string" && Array.isArray(v2doc["layers"]) && v2doc["layers"].some((l) => typeof l === "object" && l !== null && (l as Record<string, unknown>)["id"] === src["layer"] && (l as Record<string, unknown>)["visible"] === false);
+      if (src["at"] !== undefined && book !== null && !hiddenNow && whenPasses(rawOp.when, resolved)) {
+        const hit = resolveAt(src, curOp, { ...book, foot });
+        if (!hit.ok) return hit;
+        placed = placeAt(src, hit.p);
+      }
       v2s.writes = writes;
-      curLayer = typeof (rawOp as unknown as Record<string, unknown>)["layer"] === "string" ? ((rawOp as unknown as Record<string, unknown>)["layer"] as string) : null;
-      const r = applyV2Op(rawOp, v2doc, { w, h, mat, step, sh, nolin, sink, ownLayer, layer: curLayer, owner, op: curOp }, v2s, resolved, shadeCell, seed);
+      curLayer = typeof src["layer"] === "string" ? src["layer"] : null;
+      const r = applyV2Op(placed, v2doc, { w, h, mat, step, sh, nolin, sink, ownLayer, layer: curLayer, owner, op: curOp }, v2s, resolved, shadeCell, seed);
       if (r === "skip") return true;
       if (r !== "v1") {
         writes = v2s.writes;
         return r === null ? true : r;
       }
-      op = resolveV2Mats(rawOp, v2doc) as ArtRecipeOp;
+      op = resolveV2Mats(placed, v2doc) as ArtRecipeOp;
     }
     if (!whenPasses(op.when, resolved)) return true;
     if (op.op === "base") {
@@ -166,8 +176,16 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
       sink.beginOp(oi);
     }
     curOp = oi;
-    const done = applyOp(at(recipe.ops, oi));
+    const rawOp = at(recipe.ops, oi);
+    const src = rawOp as unknown as Record<string, unknown>;
+    const before = v2 && src["op"] === "carve" ? owner.slice() : null;
+    const done = applyOp(rawOp);
     if (done !== true) return done === false ? { ok: false, code: "recipeOverBudget", reason: "pixel writes exceeded 262144" } : done;
+    if (book !== null && typeof src["id"] === "string") {
+      const hidden = typeof src["layer"] === "string" && Array.isArray(v2doc["layers"]) && v2doc["layers"].some((l) => typeof l === "object" && l !== null && (l as Record<string, unknown>)["id"] === src["layer"] && (l as Record<string, unknown>)["visible"] === false);
+      const skipped = hidden || !whenPasses(rawOp.when, resolved);
+      book.boxes.set(src["id"], skipped ? null : writtenBox(owner, before, oi, w, src["op"] === "carve"));
+    }
   }
   const sprite: Sprite = { w, h, foot, mat, step, sh, nolin }, rgba = v2 && v2FinishWanted(v2doc, recipe.ops) ? finishV2(sprite, v2doc, recipe.ops, owner, seed) : colourise(sprite);
   return { ok: true, baked: { w, h, rgba, foot, k, shadow, warnings } };

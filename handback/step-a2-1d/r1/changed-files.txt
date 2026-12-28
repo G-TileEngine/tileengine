@@ -1,0 +1,8 @@
+M	src/art/index.ts
+M	src/art/recipe-bake.ts
+M	src/art/recipe-v2-ops.ts
+A	src/art/sockets.ts
+M	tests/FLOOR
+M	tests/art/a2-1b-bool-carve.test.ts
+A	tests/art/a2-1d-sockets.test.ts
+M	tests/recipe-parity.test.ts
