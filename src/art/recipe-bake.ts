@@ -50,6 +50,7 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
   if (typeof tile !== "number" || !Number.isInteger(tile) || tile < 1) return { ok: false, code: "invalidValue", reason: "tile must be a positive integer" };
   const checked = validateArtRecipe(doc);
   if (!checked.ok) return checked;
+  if (checked.recipe.formatVersion !== 1) return { ok: false, code: "recipeInvalid", reason: "formatVersion must be integer 1" };
   seed = seed === undefined ? RECIPE_DEFAULT_SEED : seed;
   const recipe = checked.recipe, { resolved, warnings } = resolveParams(recipe, params), baseTile: Tile = tile === RECIPE_BASE_TILE_48 ? RECIPE_BASE_TILE_48 : RECIPE_BASE_TILE_32;
   const first = recipe.ops[0], baseMake = first !== undefined && first.op === "base" && whenPasses(first.when, resolved) && Object.hasOwn(BASES, first.id) ? BASES[first.id] : undefined;

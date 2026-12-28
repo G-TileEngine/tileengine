@@ -1,0 +1,9 @@
+M	src/art/recipe-bake.ts
+M	src/art/recipe-validate.ts
+M	src/project/read/recipe.ts
+M	src/types/art-recipe-v2-grammar.ts
+M	tests/FLOOR
+M	tests/art/re1b-recipe.test.ts
+A	tests/fixtures/recipe-parity/cases.json
+M	tests/project/re1c1-recipe-doc.test.ts
+A	tests/recipe-parity.test.ts

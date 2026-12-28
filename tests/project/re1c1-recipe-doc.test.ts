@@ -25,8 +25,9 @@ test("RE1c1 readRecipeDoc: accepts valid v1, enforces filename match and formatV
   const mis = readRecipeDoc(VALID, "other", 1);
   assert.equal(mis.ok, false);
   assert.equal(!mis.ok && mis.code === "recipeInvalid", true);
-  const v2 = readRecipeDoc({ ...VALID, formatVersion: 2 });
+  const v2 = readRecipeDoc({ ...VALID, formatVersion: 3 });
   assert.equal(v2.ok, false);
+  assert.equal(readRecipeDoc({ ...VALID, formatVersion: 2 }).ok, true);
   if (!v2.ok) {
     assert.equal(v2.code, "recipeInvalid");
     assert.equal(v2.needsMigration, true);

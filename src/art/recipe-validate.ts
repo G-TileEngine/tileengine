@@ -1,4 +1,5 @@
 import { BASES } from "./bases.ts";
+import { checkRecipeV2 } from "../types/art-recipe-v2-grammar.ts";
 import { PALETTE } from "./palette.ts";
 import type { Shadow } from "./sprite.ts";
 export type ArtRecipeParam = { readonly type: "ramp" | "int" | "bool"; readonly default: string | number | boolean; readonly min?: number; readonly max?: number };
@@ -7,7 +8,7 @@ export type ArtRecipeNoise = { readonly kind: "vnoise" | "fbm"; readonly scale: 
 export type ArtRecipeShade = ({ readonly kind: "flat"; readonly step: number } | { readonly kind: "flat"; readonly shade: number } | { readonly kind: "sphere"; readonly cx?: number; readonly cy?: number; readonly r?: number } | { readonly kind: "lightShift"; readonly base: number; readonly delta: number }) & { readonly noise?: ArtRecipeNoise };
 export type ArtRecipeOp = ({ readonly op: "base"; readonly id: string } | { readonly op: "put"; readonly points: readonly (readonly [number, number])[]; readonly mat: string; readonly step?: number; readonly shade?: number } | { readonly op: "rect"; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly mat: string; readonly shade: ArtRecipeShade } | { readonly op: "ellipse"; readonly cx: number; readonly cy: number; readonly rx: number; readonly ry: number; readonly mat: string; readonly shade: ArtRecipeShade } | { readonly op: "stamp"; readonly x: number; readonly y: number; readonly mat: string; readonly rows: readonly string[]; readonly flip?: boolean; readonly shift?: number } | { readonly op: "place"; readonly x: number; readonly y: number; readonly rows: readonly string[]; readonly legend: Readonly<Record<string, { readonly mat: string; readonly step: number }>>; readonly keep?: readonly string[] }) & { readonly when?: ArtRecipeWhen };
 export type ArtRecipe = { readonly kind: "art-recipe"; readonly formatVersion: 1; readonly id: string; readonly version: number; readonly name: string; readonly size: { readonly w: number; readonly h: number }; readonly foot?: readonly [number, number]; readonly k?: number; readonly footprint?: readonly [number, number]; readonly params?: Readonly<Record<string, ArtRecipeParam>>; readonly ops: readonly ArtRecipeOp[]; readonly shadow?: readonly Shadow[] };
-export type RecipeFail = { readonly ok: false; readonly code: "recipeInvalid" | "recipeOverBudget" | "invalidValue"; readonly reason: string };
+export type RecipeFail = { readonly ok: false; readonly code: "recipeInvalid" | "recipeOverBudget" | "invalidValue"; readonly reason: string; readonly needsMigration?: boolean };
 export type RecipeCheck = { readonly ok: true; readonly recipe: ArtRecipe } | RecipeFail;
 export const RECIPE_MAX_DIM = 256, RECIPE_MAX_OPS = 256, RECIPE_MAX_PARAMS = 16, RECIPE_MAX_WRITES = 262144;
 export const RECIPE_DEFAULT_K = 1, RECIPE_DEFAULT_SEED = 0, RECIPE_DEFAULT_OCTAVES = 4, RECIPE_DEFAULT_SALT = 0;
@@ -113,8 +114,12 @@ function checkOp(o: unknown, i: number, paramKeys: ReadonlySet<string>): string 
 }
 export function validateArtRecipe(doc: unknown): RecipeCheck {
   if (!isRec(doc) || doc.kind !== "art-recipe") return fail("kind must be art-recipe");
+  if (doc.formatVersion === 2) {
+    const v2 = checkRecipeV2(doc);
+    return v2 === null ? { ok: true, recipe: doc as unknown as ArtRecipe } : v2;
+  }
   if (!onlyKeys(doc, DOC_KEYS)) return fail("unknown key");
-  if (!isInt(doc.formatVersion) || doc.formatVersion !== 1) return fail("formatVersion must be integer 1");
+  if (!isInt(doc.formatVersion) || doc.formatVersion !== 1) return isInt(doc.formatVersion) ? { ok: false, code: "recipeInvalid", reason: "formatVersion must be integer 1", needsMigration: true } : fail("formatVersion must be integer 1");
   if (typeof doc.id !== "string" || !ID_RE.test(doc.id) || !isInt(doc.version) || doc.version < 1 || typeof doc.name !== "string" || doc.name.length < 1 || doc.name.length > 40) return fail("invalid header");
   if (!isRec(doc.size) || !onlyKeys(doc.size, SIZE_KEYS) || !isInt(doc.size.w) || !isInt(doc.size.h) || doc.size.w < 1 || doc.size.h < 1) return fail("invalid size");
   if (doc.size.w > RECIPE_MAX_DIM || doc.size.h > RECIPE_MAX_DIM) return fail("size exceeds 256", "recipeOverBudget");

@@ -1,5 +1,6 @@
 import type { Doc } from "../load/types.ts";
 import { TILE_SIZE_DEFAULT } from "./placed.ts";
+import { checkRecipeV2 } from "../../types/art-recipe-v2-grammar.ts";
 
 type Obj = Record<string, unknown>;
 export const RECIPE_ID_RE = /^[a-z0-9][a-z0-9_-]{0,47}$/;
@@ -105,6 +106,11 @@ function checkOp(o: unknown, i: number, paramKeys: ReadonlySet<string>): string 
 /** Validates one art-recipe v1 JSON document strictly (unknown keys, undeclared when.param, caps, optional filename match). */
 export function readRecipeDoc(doc: unknown, expectedId?: string, expectedVersion?: number): RecipeDocResult {
   if (!isObj(doc) || doc["kind"] !== "art-recipe") return fail("kind must be art-recipe");
+  if (doc["formatVersion"] === 2) {
+    if ((expectedId !== undefined && doc["id"] !== expectedId) || (expectedVersion !== undefined && doc["version"] !== expectedVersion)) return fail("filename mismatch");
+    const v2 = checkRecipeV2(doc);
+    return v2 === null ? { ok: true, ref: `${String(doc["id"])}@${String(doc["version"])}`, doc } : v2;
+  }
   if (!onlyKeys(doc, DOC_KEYS)) return fail("unknown key");
   if (!isInt(doc["formatVersion"])) return fail("formatVersion must be integer");
   if (doc["formatVersion"] !== 1) return fail("formatVersion must be 1", "recipeInvalid", true);

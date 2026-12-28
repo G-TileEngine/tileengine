@@ -1,0 +1,10 @@
+ src/art/recipe-bake.ts                  |  1 +
+ src/art/recipe-validate.ts              |  9 ++++-
+ src/project/read/recipe.ts              |  6 +++
+ src/types/art-recipe-v2-grammar.ts      |  2 +-
+ tests/FLOOR                             |  2 +-
+ tests/art/re1b-recipe.test.ts           |  3 +-
+ tests/fixtures/recipe-parity/cases.json | 67 +++++++++++++++++++++++++++++++++
+ tests/project/re1c1-recipe-doc.test.ts  |  3 +-
+ tests/recipe-parity.test.ts             | 48 +++++++++++++++++++++++
+ 9 files changed, 135 insertions(+), 6 deletions(-)
