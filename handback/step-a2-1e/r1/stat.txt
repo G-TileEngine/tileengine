@@ -1,0 +1,6 @@
+ src/art/recipe-bake.ts                |  50 +++++++++--
+ src/art/recipe-v2-ops.ts              |  45 ++++++++++
+ src/art/sockets.ts                    |  91 +++++++++++++++++++-
+ tests/FLOOR                           |   2 +-
+ tests/art/a2-1e-mirror-shadow.test.ts | 157 ++++++++++++++++++++++++++++++++++
+ 5 files changed, 335 insertions(+), 10 deletions(-)
