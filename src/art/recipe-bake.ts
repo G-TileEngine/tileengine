@@ -2,8 +2,8 @@ import { BASES } from "./bases.ts";
 import { at, clamp, fbm, sphere, vnoise } from "./blocks.ts";
 import { PALETTE, ramp } from "./palette.ts";
 import { colourise, type Shadow, type Sprite, type Tile } from "./sprite.ts";
-import { applyV2Op, resolveV2Mats, v2ShadowAuto, type V2State } from "./recipe-v2-ops.ts";
-import { placeAt, registerAnchors, resolveAt, writtenBox, type AnchorBook } from "./sockets.ts";
+import { applyV2Op, mirrorOverEvals, mirrorShade, resolveV2Mats, v2ShadowAuto, type V2State } from "./recipe-v2-ops.ts";
+import { autoShadow, mirrorAxis, mirrorOwned, placeAt, registerAnchors, resolveAt, shadowPivot, writtenBox, type AnchorBook } from "./sockets.ts";
 import { finishV2, v2FinishWanted } from "./recipe-finish.ts";
 import { RECIPE_DEFAULT_K, RECIPE_DEFAULT_OCTAVES, RECIPE_DEFAULT_SALT, RECIPE_DEFAULT_SEED, RECIPE_MAX_DIM, RECIPE_MAX_WRITES, validateArtRecipe, type ArtRecipe, type ArtRecipeOp, type ArtRecipeParam, type ArtRecipeShade, type ArtRecipeWhen, type RecipeFail } from "./recipe-validate.ts";
 export type RecipeParamValues = Readonly<Record<string, string | number | boolean>>;
@@ -101,7 +101,12 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
       if (r === "skip") return true;
       if (r !== "v1") {
         writes = v2s.writes;
-        return r === null ? true : r;
+        if (r !== null) {
+          return r;
+        }
+        const m = mirrorNow(placed);
+        writes = v2s.writes;
+        return m === null ? true : m;
       }
       op = resolveV2Mats(placed, v2doc) as ArtRecipeOp;
     }
@@ -123,7 +128,7 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
     }
     if (op.op === "put") {
       const st = op.step !== undefined ? op.step : op.shade !== undefined ? -1 : ZERO_STEP, sv = op.shade !== undefined ? op.shade : 0;
-      return op.points.every(([px, py]) => putPx(px, py, op.mat, st, sv));
+      return op.points.every(([px, py]) => putPx(px, py, op.mat, st, sv)) ? mirrorNow(placed) : false;
     }
     if (op.op === "rect") {
       const ry0 = Math.max(op.y, 0), ry1 = Math.min(op.y + op.h, h), rx0 = Math.max(op.x, 0), rx1 = Math.min(op.x + op.w, w);
@@ -133,7 +138,7 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
           if (!putPx(x, y, op.mat, st, sv)) return false;
         }
       }
-      return true;
+      return mirrorNow(placed);
     }
     if (op.op === "ellipse") {
       const ey0 = Math.max(Math.floor(op.cy - op.ry), 0), ey1 = Math.min(Math.ceil(op.cy + op.ry), h - 1), ex0 = Math.max(Math.floor(op.cx - op.rx), 0), ex1 = Math.min(Math.ceil(op.cx + op.rx), w - 1);
@@ -145,7 +150,7 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
           if (!putPx(x, y, op.mat, st, sv)) return false;
         }
       }
-      return true;
+      return mirrorNow(placed);
     }
     if (op.op === "stamp") {
       const top = ramp(op.mat).length - 1, shift = op.shift === undefined ? 0 : op.shift;
@@ -156,7 +161,7 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
           if (ch !== "." && ch !== " " && !putPx(op.x + i, op.y + j, op.mat, clamp(Number(ch) + shift, 0, top), 0)) return false;
         }
       }
-      return true;
+      return mirrorNow(placed);
     }
     const keepSet = op.keep === undefined ? null : new Set(op.keep);
     for (let j = 0; j < op.rows.length; j++) {
@@ -169,7 +174,33 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
         if (!putPx(px, py, entry.mat, entry.step, 0)) return false;
       }
     }
-    return true;
+    return mirrorNow(placed);
+  };
+  const mirrorNow = (placed: unknown): boolean | RecipeFail => {
+    if (!v2 || book === null || typeof placed !== "object" || placed === null) {
+      return true;
+    }
+    const axis = mirrorAxis(placed as Record<string, unknown>, curOp, book, foot);
+    if (!axis.ok) {
+      return axis;
+    }
+    if (axis.a === null) {
+      return true;
+    }
+    const budget = { writes };
+    let over = false;
+    const relight = (sx: number, sy: number, dx: number, dy: number): readonly [number, number] | null => {
+      const lit = mirrorShade(placed as Record<string, unknown>, v2doc, v2s, shadeCell, seed, sx, sy, dx, dy);
+      over = over || mirrorOverEvals(lit);
+      return lit;
+    };
+    const m = mirrorOwned({ w, h, mat, step, sh, nolin, ownLayer, owner, sink }, curOp, axis.a, relight, budget);
+    writes = budget.writes;
+    v2s.writes = writes;
+    if (over) {
+      return { ok: false, code: "recipeOverBudget", reason: "sdf evaluations exceeded 2097152" };
+    }
+    return m === null ? true : m;
   };
   for (let oi = 0; oi < recipe.ops.length; oi++) {
     if (sink !== undefined) {
@@ -188,5 +219,8 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
     }
   }
   const sprite: Sprite = { w, h, foot, mat, step, sh, nolin }, rgba = v2 && v2FinishWanted(v2doc, recipe.ops) ? finishV2(sprite, v2doc, recipe.ops, owner, seed) : colourise(sprite);
+  if (v2 && v2ShadowAuto(recipe.shadow) && book !== null) {
+    shadow = autoShadow(mat, w, shadowPivot(book, foot));
+  }
   return { ok: true, baked: { w, h, rgba, foot, k, shadow, warnings } };
 }

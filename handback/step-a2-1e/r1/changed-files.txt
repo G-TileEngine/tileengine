@@ -1,0 +1,5 @@
+M	src/art/recipe-bake.ts
+M	src/art/recipe-v2-ops.ts
+M	src/art/sockets.ts
+M	tests/FLOOR
+A	tests/art/a2-1e-mirror-shadow.test.ts
