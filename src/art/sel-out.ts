@@ -1,7 +1,8 @@
 import { clamp } from "./blocks.ts";
 import { PALETTE, ramp, type Rgb } from "./palette.ts";
-import { NO_OP } from "./recipe-inspect.ts";
 import { RECIPE_MAX_DIM } from "./recipe-validate.ts";
+/** Sentinel op-ID for transparent, never painted, or outline pixels (same value as recipe-inspect NO_OP; kept local so recipe-bake can use sel-out without an import cycle). */
+const NO_OP = -1;
 
 /** Internal selective outlining (sel-out) and contact AO creases (A1-1h, EA architecture section 4.4). Pure pre-outline passes on the material grid, the pre-outline RGBA and the op-ID attribution. Recipe wiring waits for the v2 finish block (A2-1c). */
 export type SelOutGrid = { readonly w: number; readonly h: number; readonly rgba: Uint8Array; readonly mat: readonly (string | null)[]; readonly step: readonly number[]; readonly opIndex: ArrayLike<number> };
