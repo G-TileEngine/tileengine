@@ -1,0 +1,8 @@
+ src/art/index.ts            |   2 +
+ src/art/recipe-bake.ts      |  21 +++++--
+ src/art/recipe-v2-ops.ts    | 117 ++++++++++++++++++++++++++++++++++++
+ src/art/sdf.ts              | 143 ++++++++++++++++++++++++++++++++++++++++++++
+ tests/FLOOR                 |   2 +-
+ tests/art/a2-1a-sdf.test.ts |  58 ++++++++++++++++++
+ tests/recipe-parity.test.ts |   7 +--
+ 7 files changed, 340 insertions(+), 10 deletions(-)

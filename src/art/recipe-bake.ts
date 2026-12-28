@@ -2,6 +2,7 @@ import { BASES } from "./bases.ts";
 import { at, clamp, fbm, sphere, vnoise } from "./blocks.ts";
 import { PALETTE, ramp } from "./palette.ts";
 import { colourise, type Shadow, type Sprite, type Tile } from "./sprite.ts";
+import { applyV2Op, resolveV2Mats, v2ShadowAuto, type V2State } from "./recipe-v2-ops.ts";
 import { RECIPE_DEFAULT_K, RECIPE_DEFAULT_OCTAVES, RECIPE_DEFAULT_SALT, RECIPE_DEFAULT_SEED, RECIPE_MAX_DIM, RECIPE_MAX_WRITES, validateArtRecipe, type ArtRecipe, type ArtRecipeOp, type ArtRecipeParam, type ArtRecipeShade, type ArtRecipeWhen, type RecipeFail } from "./recipe-validate.ts";
 export type RecipeParamValues = Readonly<Record<string, string | number | boolean>>;
 export type RecipeWarning = { readonly code: "recipeParamInvalid"; readonly param: string; readonly reason: string };
@@ -50,7 +51,6 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
   if (typeof tile !== "number" || !Number.isInteger(tile) || tile < 1) return { ok: false, code: "invalidValue", reason: "tile must be a positive integer" };
   const checked = validateArtRecipe(doc);
   if (!checked.ok) return checked;
-  if (checked.recipe.formatVersion !== 1) return { ok: false, code: "recipeInvalid", reason: "formatVersion must be integer 1" };
   seed = seed === undefined ? RECIPE_DEFAULT_SEED : seed;
   const recipe = checked.recipe, { resolved, warnings } = resolveParams(recipe, params), baseTile: Tile = tile === RECIPE_BASE_TILE_48 ? RECIPE_BASE_TILE_48 : RECIPE_BASE_TILE_32;
   const first = recipe.ops[0], baseMake = first !== undefined && first.op === "base" && whenPasses(first.when, resolved) && Object.hasOwn(BASES, first.id) ? BASES[first.id] : undefined;
@@ -61,7 +61,8 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
     sink.start(w, h);
   }
   let writes = 0, foot: readonly [number, number] = recipe.foot === undefined ? [Math.floor(w / 2), h - 1] : recipe.foot;
-  let k = recipe.k === undefined ? RECIPE_DEFAULT_K : recipe.k, shadow: readonly Shadow[] = recipe.shadow === undefined ? NO_SHADOW : recipe.shadow;
+  let k = recipe.k === undefined ? RECIPE_DEFAULT_K : recipe.k, shadow: readonly Shadow[] = recipe.shadow === undefined || v2ShadowAuto(recipe.shadow) ? NO_SHADOW : recipe.shadow;
+  const v2 = (recipe.formatVersion as number) === 2, v2doc = recipe as unknown as Record<string, unknown>, v2s: V2State = { writes: 0, evals: 0 };
   const putPx = (x: number, y: number, m: string, st: number, s: number): boolean => {
     if (x < 0 || y < 0 || x >= w || y >= h) return true;
     writes += 1;
@@ -76,7 +77,18 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
     }
     return true;
   };
-  const applyOp = (op: ArtRecipeOp): boolean => {
+  const applyOp = (rawOp: ArtRecipeOp): boolean | RecipeFail => {
+    let op = rawOp;
+    if (v2) {
+      v2s.writes = writes;
+      const r = applyV2Op(rawOp, v2doc, { w, h, mat, step, sh, nolin, sink }, v2s, resolved, shadeCell, seed);
+      if (r === "skip") return true;
+      if (r !== "v1") {
+        writes = v2s.writes;
+        return r === null ? true : r;
+      }
+      op = resolveV2Mats(rawOp, v2doc) as ArtRecipeOp;
+    }
     if (!whenPasses(op.when, resolved)) return true;
     if (op.op === "base") {
       const make = Object.hasOwn(BASES, op.id) ? BASES[op.id] : undefined;
@@ -147,7 +159,8 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
     if (sink !== undefined) {
       sink.beginOp(oi);
     }
-    if (!applyOp(at(recipe.ops, oi))) return { ok: false, code: "recipeOverBudget", reason: "pixel writes exceeded 262144" };
+    const done = applyOp(at(recipe.ops, oi));
+    if (done !== true) return done === false ? { ok: false, code: "recipeOverBudget", reason: "pixel writes exceeded 262144" } : done;
   }
   const sprite: Sprite = { w, h, foot, mat, step, sh, nolin };
   return { ok: true, baked: { w, h, rgba: colourise(sprite), foot, k, shadow, warnings } };

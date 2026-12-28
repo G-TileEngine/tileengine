@@ -1,0 +1,7 @@
+M	src/art/index.ts
+M	src/art/recipe-bake.ts
+A	src/art/recipe-v2-ops.ts
+A	src/art/sdf.ts
+M	tests/FLOOR
+A	tests/art/a2-1a-sdf.test.ts
+M	tests/recipe-parity.test.ts

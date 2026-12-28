@@ -31,15 +31,12 @@ test("DSK-v2 parity: readRecipeDoc and validateArtRecipe agree on every shared v
     }
   }
 });
-test("DSK-v2 parity: v2 documents are read, v1 stays frozen, and the v2 bake waits for A2-1a", () => {
+test("DSK-v2 parity: v2 documents are read, v1 stays frozen, and A2-1a bakes valid v2 documents", () => {
   const v2 = CASES.filter((c) => c.ok && c.name.startsWith("v2"));
   assert.equal(v2.length >= 12, true);
   for (const c of v2) {
     const b = bakeRecipe(c.doc, undefined, 0, 32);
-    assert.equal(b.ok, false, c.name);
-    if (!b.ok) {
-      assert.equal(b.reason, "formatVersion must be integer 1");
-    }
+    assert.equal(b.ok, true, c.name);
   }
   const moss = CASES[0];
   assert.equal(moss === undefined ? false : bakeRecipe(moss.doc, undefined, 0, 32).ok, true);
