@@ -162,3 +162,48 @@ export function resolveV2Mats(raw: unknown, doc: Obj): unknown {
   return out;
 }
 export const v2ShadowAuto = (s: unknown): boolean => s === "auto";
+const GRAD_EVALS = 4;
+/** Shade of a mirrored copy at destination (dx, dy), recomputed so the top-left light stays put (DSK 1.7). null = copy the source shade (tone, step, flat, stamp, place, light none). Sphere and lightShift use the source pixel's shape normal with nx flipped; SDF lighting uses the source gradient with gx flipped. Noise is sampled at the destination. */
+export function mirrorShade(op: Obj, doc: Obj, st: V2State, shadeAt: ShadeFn, seed: number, sx: number, sy: number, dx: number, dy: number): readonly [number, number] | null {
+  const kind = op["op"], s = op["shade"];
+  if (kind === "shape") {
+    if (typeof op["tone"] === "string" || isObj(s) || op["light"] === "none") {
+      if (!isObj(s) || typeof op["tone"] === "string" || s["kind"] === "flat") {
+        return null;
+      }
+    }
+    const [bx, by, bw, bh] = evalBox(op), mat = v2Material(op["mat"], doc), px = sx + SDF_LIMITS.centre, py = sy + SDF_LIMITS.centre;
+    if (isObj(s)) {
+      const nx = ONE - ((px - bx) / bw) * TWO, ny = ((py - by) / bh) * TWO - ONE, lit: Obj = { ...s };
+      if (s["kind"] === "sphere" && typeof s["cx"] === "number") {
+        lit["cx"] = dx + SDF_LIMITS.centre + (px - s["cx"]);
+      }
+      return shadeAt(lit as ArtRecipeShade, mat, dx + SDF_LIMITS.centre, dy + SDF_LIMITS.centre, nx, ny, seed);
+    }
+    st.evals += GRAD_EVALS * countSdfLeaves(op["tree"]);
+    if (st.evals > SDF_LIMITS.maxEvals) {
+      return [OVER_EVALS_STEP, ZERO];
+    }
+    return [litStepMirrored(op["tree"], px, py, ramp(mat).length), ZERO];
+  }
+  if ((kind !== "rect" && kind !== "ellipse") || typeof op["tone"] === "string" || !isObj(s) || s["kind"] === "flat") {
+    return null;
+  }
+  const px = sx + SDF_LIMITS.centre, py = sy + SDF_LIMITS.centre;
+  const nx = kind === "rect" ? ONE - (((sx - num(op["x"])) + SDF_LIMITS.centre) / num(op["w"])) * TWO : -((px - num(op["cx"])) / num(op["rx"]));
+  const ny = kind === "rect" ? (((sy - num(op["y"])) + SDF_LIMITS.centre) / num(op["h"])) * TWO - ONE : (py - num(op["cy"])) / num(op["ry"]);
+  const lit: Obj = { ...s };
+  if (s["kind"] === "sphere" && typeof s["cx"] === "number") {
+    lit["cx"] = dx + SDF_LIMITS.centre + (px - s["cx"]);
+  }
+  return shadeAt(lit as ArtRecipeShade, v2Material(op["mat"], doc), dx + SDF_LIMITS.centre, dy + SDF_LIMITS.centre, nx, ny, seed);
+}
+const OVER_EVALS_STEP = -2;
+export const mirrorOverEvals = (v: readonly [number, number] | null): boolean => v !== null && v[ZERO] === OVER_EVALS_STEP;
+function litStepMirrored(tree: unknown, px: number, py: number, n: number): number {
+  const g = V2_DEFAULTS.gradStep;
+  const gx = sdfEval(tree, px - g, py, false) - sdfEval(tree, px + g, py, false), gy = sdfEval(tree, px, py + g, false) - sdfEval(tree, px, py - g, false);
+  const nz = Math.sqrt(Math.max(ZERO, ONE - gx * gx - gy * gy)), len = Math.sqrt(gx * gx + gy * gy + nz * nz);
+  const t = len > ZERO ? V2_DEFAULTS.flatShade + V2_DEFAULTS.flatShade * (gx * at(LIGHT, ZERO) + gy * at(LIGHT, ONE) + nz * at(LIGHT, TWO)) / len : V2_DEFAULTS.flatShade;
+  return band(t, n);
+}

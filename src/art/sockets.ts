@@ -1,5 +1,5 @@
 import { RECIPE_V2_BODY_BASES } from "../types/art-recipe-v2-grammar.ts";
-import type { RecipeFail } from "./recipe-validate.ts";
+import { RECIPE_MAX_WRITES, type RecipeFail } from "./recipe-validate.ts";
 /** Inclusive pixel box [x0, y0, x1, y1]. null means the named op registered an empty entry. */
 export type AnchorBox = readonly [number, number, number, number];
 export type AnchorPoint = readonly [number, number];
@@ -193,3 +193,92 @@ export function writtenBox(owner: Int16Array, before: Int16Array | null, op: num
   }
   return x1 < ZERO ? null : [x0, y0, x1, y1];
 }
+export const SHADOW_AUTO_FOOT_ROWS = 3;
+export const SHADOW_AUTO_DX = 0.6;
+export const SHADOW_AUTO_RY = 1.5;
+export const MIRROR_AXIS_FOOT = "foot";
+export const MIRROR_AXIS_CANVAS = "canvas";
+type ShadowEllipse = readonly ["e", number, number, number, number];
+/** Mirror axis A for one op: true or axis "foot" = foot[0]; "canvas" = (w - 1) / 2; an earlier op id = centre x of that op's written box. null = no mirror. */
+export function mirrorAxis(op: Obj, index: number, book: AnchorBook, foot: readonly [number, number]): { readonly ok: true; readonly a: number | null } | RecipeFail {
+  const m = op["mirrorX"], kind = op["op"];
+  if (m === undefined || m === false || kind === "base" || kind === "carve") {
+    return { ok: true, a: null };
+  }
+  const axis = isObj(m) && typeof m["axis"] === "string" ? m["axis"] : MIRROR_AXIS_FOOT;
+  if (axis === MIRROR_AXIS_FOOT) {
+    return { ok: true, a: foot[ZERO] };
+  }
+  if (axis === MIRROR_AXIS_CANVAS) {
+    return { ok: true, a: (book.w - ONE) / TWO };
+  }
+  const idAt = book.ids.get(axis);
+  if (idAt !== undefined && idAt >= index) {
+    return fail("anchorForwardRef");
+  }
+  if (idAt === undefined) {
+    return fail(`unknown anchor target "${axis}"`);
+  }
+  const box = book.boxes.get(axis);
+  if (box === undefined || box === null) {
+    return fail(`anchorEmpty "${axis}"`);
+  }
+  return { ok: true, a: (box[ZERO] + box[TWO]) / TWO };
+}
+export type MirrorGrids = { readonly w: number; readonly h: number; readonly mat: (string | null)[]; readonly step: number[]; readonly sh: number[]; readonly nolin: boolean[]; readonly ownLayer: (string | null)[]; readonly owner: Int16Array; readonly sink: { wrote(i: number): void } | undefined };
+type MirrorSrc = { readonly i: number; readonly mat: string | null; readonly step: number; readonly sh: number; readonly nolin: boolean; readonly layer: string | null };
+export type MirrorShade = (sx: number, sy: number, dx: number, dy: number) => readonly [number, number] | null;
+/** Copies each pixel this op wrote and still owns to x' = 2A - x (DSK 1.7). relight null keeps the copied shade (tone, step, flat); otherwise the shade is recomputed for the destination. Copies count as writes. Source values are snapshotted first, so a copy that lands on another owned pixel never feeds a later copy. */
+export function mirrorOwned(g: MirrorGrids, op: number, a: number, relight: MirrorShade, budget: { writes: number }): RecipeFail | null {
+  const src: MirrorSrc[] = [];
+  for (let i = ZERO; i < g.owner.length; i++) {
+    if (g.owner[i] === op) {
+      src.push({ i, mat: g.mat[i] ?? null, step: g.step[i] ?? -ONE, sh: g.sh[i] ?? ZERO, nolin: g.nolin[i] ?? false, layer: g.ownLayer[i] ?? null });
+    }
+  }
+  for (const p of src) {
+    const x = p.i % g.w, y = Math.floor(p.i / g.w), mx = TWO * a - x;
+    if (mx === x || mx < ZERO || mx >= g.w) {
+      continue;
+    }
+    budget.writes += ONE;
+    if (budget.writes > RECIPE_MAX_WRITES) {
+      return { ok: false, code: "recipeOverBudget", reason: "pixel writes exceeded 262144" };
+    }
+    const j = y * g.w + mx, lit = relight(x, y, mx, y);
+    g.mat[j] = p.mat;
+    g.step[j] = lit === null ? p.step : lit[ZERO];
+    g.sh[j] = lit === null ? p.sh : lit[ONE];
+    g.nolin[j] = p.nolin;
+    g.ownLayer[j] = p.layer;
+    g.owner[j] = op;
+    if (g.sink !== undefined) {
+      g.sink.wrote(j);
+    }
+  }
+  return null;
+}
+/** shadow: "auto" (DSK 1.9): one CN-030 ellipse from the pre-outline material grid. pivot = recipe ground_pivot, else bodyBase ground_pivot, else foot. */
+export function autoShadow(mat: readonly (string | null)[], w: number, pivot: AnchorPoint): readonly ShadowEllipse[] {
+  let y1 = -ONE;
+  for (let i = mat.length - ONE; i >= ZERO && y1 < ZERO; i--) {
+    if (mat[i] !== null && mat[i] !== undefined) {
+      y1 = Math.floor(i / w);
+    }
+  }
+  if (y1 < ZERO) {
+    return [];
+  }
+  let xa = w, xb = -ONE;
+  for (let y = Math.max(y1 - SHADOW_AUTO_FOOT_ROWS + ONE, ZERO); y <= y1; y++) {
+    for (let x = ZERO; x < w; x++) {
+      const m = mat[y * w + x];
+      if (m !== null && m !== undefined) {
+        xa = Math.min(xa, x);
+        xb = Math.max(xb, x);
+      }
+    }
+  }
+  return [["e", (xa + xb) / TWO - pivot[ZERO] + SHADOW_AUTO_DX, y1 - pivot[ONE], (xb - xa + ONE) / TWO + ONE, SHADOW_AUTO_RY]];
+}
+export const shadowPivot = (book: AnchorBook, foot: readonly [number, number]): AnchorPoint => own(book.sockets, "ground_pivot") ?? foot;
