@@ -3,10 +3,10 @@ import { ramp } from "./palette.ts";
 import { countSdfLeaves, sdfBounds, sdfEval, SDF_LIMITS, type SdfBox } from "./sdf.ts";
 import { RECIPE_MAX_WRITES, type ArtRecipeShade, type RecipeFail } from "./recipe-validate.ts";
 /** The optional A1-1a attribution sink (same shape as the recipe-bake AttributionSink), typed here to avoid an import cycle. */
-export type V2Sink = { start(w: number, h: number): void; beginOp(index: number): void; wrote(i: number): void };
+export type V2Sink = { start(w: number, h: number): void; beginOp(index: number): void, wrote(i: number): void, cleared?(i: number): void };
 export type Obj = Record<string, unknown>;
 /** Grids the v2 rasteriser writes, shared with the v1 bake loop. */
-export type V2Target = { readonly w: number; readonly h: number; readonly mat: (string | null)[]; readonly step: number[]; readonly sh: number[]; readonly nolin: boolean[]; readonly sink: V2Sink | undefined };
+export type V2Target = { readonly w: number; readonly h: number; readonly mat: (string | null)[]; readonly step: number[]; readonly sh: number[]; readonly nolin: boolean[]; readonly sink: V2Sink | undefined; readonly ownLayer: (string | null)[]; readonly layer: string | null };
 export type V2State = { writes: number; evals: number };
 export const V2_DEFAULTS = { tone: "mid", light: "topLeft", gradStep: 0.5, flatShade: 0.5, autoStep: -1 } as const;
 const TONE_T: Readonly<Record<string, number>> = { dark: 0, shadow: 0.25, mid: 0.5, light: 0.75, rim: 1 };
@@ -35,7 +35,7 @@ function evalBox(op: Obj): readonly [number, number, number, number] {
 }
 function litStep(tree: unknown, px: number, py: number, n: number): number {
   const g = V2_DEFAULTS.gradStep;
-  const gx = sdfEval(tree, px + g, py, true) - sdfEval(tree, px - g, py, true), gy = sdfEval(tree, px, py + g, true) - sdfEval(tree, px, py - g, true);
+  const gx = sdfEval(tree, px + g, py, false) - sdfEval(tree, px - g, py, false), gy = sdfEval(tree, px, py + g, false) - sdfEval(tree, px, py - g, false);
   const nz = Math.sqrt(Math.max(ZERO, ONE - gx * gx - gy * gy)), len = Math.sqrt(gx * gx + gy * gy + nz * nz);
   const t = len > ZERO ? V2_DEFAULTS.flatShade + V2_DEFAULTS.flatShade * (gx * at(LIGHT, ZERO) + gy * at(LIGHT, ONE) + nz * at(LIGHT, TWO)) / len : V2_DEFAULTS.flatShade;
   return band(t, n);
@@ -61,7 +61,7 @@ function rasterShape(op: Obj, doc: Obj, tg: V2Target, st: V2State, shadeAt: Shad
   for (let y = y0; y < y1; y++) {
     for (let x = x0; x < x1; x++) {
       const px = x + SDF_LIMITS.centre, py = y + SDF_LIMITS.centre;
-      if (sdfEval(tree, px, py, true) > ZERO) continue;
+      if (sdfEval(tree, px, py, false) > ZERO) continue;
       st.writes += ONE;
       if (st.writes > RECIPE_MAX_WRITES) return OVER_WRITES;
       const i = y * tg.w + x, [pst, psh] = paintOf(op, mat, tree, px, py, [bx, by, bw, bh], shadeAt, seed);
@@ -69,8 +69,54 @@ function rasterShape(op: Obj, doc: Obj, tg: V2Target, st: V2State, shadeAt: Shad
       tg.step[i] = pst;
       tg.sh[i] = psh;
       tg.nolin[i] = false;
+      tg.ownLayer[i] = tg.layer;
       if (tg.sink !== undefined) {
         tg.sink.wrote(i);
+      }
+    }
+  }
+  return null;
+}
+type Box = readonly [number, number, number, number];
+/** Carve mask box [x, y, w, h]: rect is its own box, ellipse is its extent rounded outward, shape uses the tree box. Counted in full, even outside the canvas. */
+function maskBox(m: Obj): Box {
+  if (m["kind"] === "rect") return [num(m["x"]), num(m["y"]), num(m["w"]), num(m["h"])];
+  if (m["kind"] === "ellipse") {
+    const cx = num(m["cx"]), cy = num(m["cy"]), rx = num(m["rx"]), ry = num(m["ry"]), x0 = Math.floor(cx - rx), y0 = Math.floor(cy - ry);
+    return [x0, y0, Math.ceil(cx + rx) - x0 + ONE, Math.ceil(cy + ry) - y0 + ONE];
+  }
+  const t: SdfBox = sdfBounds(m["tree"]), x0 = Math.floor(t[ZERO]), y0 = Math.floor(t[ONE]);
+  return [x0, y0, Math.ceil(t[TWO]) - x0, Math.ceil(t[3]) - y0];
+}
+const num = (v: unknown): number => v as number;
+/** Hard mask test at the pixel centre (px, py): rect covers [x, x + w) x [y, y + h), ellipse the v1 ellipse test, shape distance <= 0. */
+function maskHit(m: Obj, px: number, py: number): boolean {
+  if (m["kind"] === "rect") return px >= num(m["x"]) && px < num(m["x"]) + num(m["w"]) && py >= num(m["y"]) && py < num(m["y"]) + num(m["h"]);
+  if (m["kind"] === "ellipse") {
+    const nx = (px - num(m["cx"])) / num(m["rx"]), ny = (py - num(m["cy"])) / num(m["ry"]);
+    return nx * nx + ny * ny <= ONE;
+  }
+  return sdfEval(m["tree"], px, py, false) <= ZERO;
+}
+/** Standalone carve (A2-1b): every painted pixel inside the mask becomes exactly a never-painted pixel (mat null, step -1, sh 0, nolin false) and the sink resets its opIndex to -1. With target, only pixels whose current owner op is on that layer are erased. */
+function rasterCarve(op: Obj, tg: V2Target, st: V2State): RecipeFail | null {
+  const m = op["mask"] as Obj, [bx, by, bw, bh] = maskBox(m), target = typeof op["target"] === "string" ? op["target"] : null;
+  st.evals += (m["kind"] === "shape" ? countSdfLeaves(m["tree"]) : ONE) * bw * bh;
+  if (st.evals > SDF_LIMITS.maxEvals) return OVER_EVALS;
+  const y0 = Math.max(by, ZERO), y1 = Math.min(by + bh, tg.h), x0 = Math.max(bx, ZERO), x1 = Math.min(bx + bw, tg.w);
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0; x < x1; x++) {
+      const i = y * tg.w + x;
+      if (tg.mat[i] === null || tg.mat[i] === undefined || (target !== null && tg.ownLayer[i] !== target) || !maskHit(m, x + SDF_LIMITS.centre, y + SDF_LIMITS.centre)) continue;
+      st.writes += ONE;
+      if (st.writes > RECIPE_MAX_WRITES) return OVER_WRITES;
+      tg.mat[i] = null;
+      tg.step[i] = -ONE;
+      tg.sh[i] = ZERO;
+      tg.nolin[i] = false;
+      tg.ownLayer[i] = null;
+      if (tg.sink !== undefined && tg.sink.cleared !== undefined) {
+        tg.sink.cleared(i);
       }
     }
   }
@@ -82,7 +128,7 @@ export function applyV2Op(raw: unknown, doc: Obj, tg: V2Target, st: V2State, res
   if (typeof raw["layer"] === "string" && hiddenLayers(doc).has(raw["layer"])) return "skip";
   if (!whenPasses(raw["when"], resolved)) return "skip";
   if (raw["at"] !== undefined) return "skip";
-  if (raw["op"] === "carve") return "skip";
+  if (raw["op"] === "carve") return isObj(raw["mask"]) ? rasterCarve(raw, tg, st) : "skip";
   if (raw["op"] === "shape") return rasterShape(raw, doc, tg, st, shadeAt, seed);
   return "v1";
 }

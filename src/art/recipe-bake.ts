@@ -10,7 +10,7 @@ export type BakedRecipe = { readonly w: number; readonly h: number; readonly rgb
 export type BakeResult = { readonly ok: true; readonly baked: BakedRecipe } | RecipeFail;
 export const RECIPE_BASE_TILE_32: Tile = 32, RECIPE_BASE_TILE_48: Tile = 48;
 /** Optional inspect-only attribution sink (A1-1a): the rasteriser reports the canvas size once, then each op index and every in-canvas pixel write. Absent on the runtime path, so bakeRecipe allocates nothing extra. */
-export type AttributionSink = { start(w: number, h: number): void; beginOp(index: number): void; wrote(i: number): void };
+export type AttributionSink = { start(w: number, h: number): void; beginOp(index: number): void, wrote(i: number): void, cleared?(i: number): void };
 const NO_SINK: AttributionSink | undefined = undefined;
 const NO_PARAMS: Readonly<Record<string, ArtRecipeParam>> = {}, NO_SHADOW: readonly Shadow[] = [], ZERO_STEP = 0;
 function paramOk(s: ArtRecipeParam, v: unknown): boolean {
@@ -61,8 +61,8 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
     sink.start(w, h);
   }
   let writes = 0, foot: readonly [number, number] = recipe.foot === undefined ? [Math.floor(w / 2), h - 1] : recipe.foot;
-  let k = recipe.k === undefined ? RECIPE_DEFAULT_K : recipe.k, shadow: readonly Shadow[] = recipe.shadow === undefined || v2ShadowAuto(recipe.shadow) ? NO_SHADOW : recipe.shadow;
-  const v2 = (recipe.formatVersion as number) === 2, v2doc = recipe as unknown as Record<string, unknown>, v2s: V2State = { writes: 0, evals: 0 };
+  let curLayer: string | null = null, k = recipe.k === undefined ? RECIPE_DEFAULT_K : recipe.k, shadow: readonly Shadow[] = recipe.shadow === undefined || v2ShadowAuto(recipe.shadow) ? NO_SHADOW : recipe.shadow;
+  const v2 = (recipe.formatVersion as number) === 2, ownLayer: (string | null)[] = v2 ? Array.from({ length: n }, () => null) : [], v2doc = recipe as unknown as Record<string, unknown>, v2s: V2State = { writes: 0, evals: 0 };
   const putPx = (x: number, y: number, m: string, st: number, s: number): boolean => {
     if (x < 0 || y < 0 || x >= w || y >= h) return true;
     writes += 1;
@@ -72,6 +72,7 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
     step[i] = st;
     sh[i] = s;
     nolin[i] = false;
+    ownLayer[i] = curLayer;
     if (sink !== undefined) {
       sink.wrote(i);
     }
@@ -81,7 +82,8 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
     let op = rawOp;
     if (v2) {
       v2s.writes = writes;
-      const r = applyV2Op(rawOp, v2doc, { w, h, mat, step, sh, nolin, sink }, v2s, resolved, shadeCell, seed);
+      curLayer = typeof (rawOp as unknown as Record<string, unknown>)["layer"] === "string" ? ((rawOp as unknown as Record<string, unknown>)["layer"] as string) : null;
+      const r = applyV2Op(rawOp, v2doc, { w, h, mat, step, sh, nolin, sink, ownLayer, layer: curLayer }, v2s, resolved, shadeCell, seed);
       if (r === "skip") return true;
       if (r !== "v1") {
         writes = v2s.writes;
