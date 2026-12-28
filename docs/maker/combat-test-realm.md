@@ -128,4 +128,12 @@ These are known gaps, not bugs in the shipped slices.
 - **Phase 2 Enemy Turn Budget & Tiered `CTR` (27 Dec 2026):**
   - **Kit & action cap:** Each enemy has `1` basic attack, `1` skill on a `2`-turn cooldown, and counter-attack support, with a data-driven per-tier action budget (normal early mobs `1` action/turn; elites and bosses up to `2` actions/turn).
   - **Tiered `CTR`:** Elites and bosses only — **elites every `4` hits**, **bosses every `2` hits** (paired with the nanobot friend's `CTR`-suppress window for boss bursts).
+- **Ability Effects Live Outside the Character Sprite (28 Dec 2026):** Keep character animation and ability effects separate so abilities are never trapped inside a sprite-sheet frame (an effect painted inside a fixed frame cell gets visibly clipped when it touches the edge).
+  - **Body sheet = pose only:** the character's sheet holds the windup/brace/release pose. Effects that stay on the body (sword glint, eye glow, core light) may stay on the sheet.
+  - **Anchor point:** each body frame marks a launch point (e.g. chestplate, hand, muzzle) so the engine knows where the effect starts on every frame and facing.
+  - **Anything that leaves the body is its own world-space layer, drawn in code:** beams, projectiles, shockwaves, summons, trails and ground cracks. They are sized by the arena, walls and targets, not the frame, so they can bend, chain, bounce or fill the stage. UX's rocket preview already works this way.
+  - **Overlay layer:** sparks, heat shimmer, floor light flashes and screen shake sit above everything and can spill across the whole map.
+  - **Grid stays the rule:** hit tiles are computed on the grid (e.g. a 180° half-circle cone), and the visual matches that shape.
+  - **Example:** a cyborg fires a wide 180° beam from its chestplate. The sheet only shows the brace and the chest opening; the engine draws a flickering half-circle fan from the chest anchor (white-hot core fading to colour) out to the walls.
+  - **Why:** AI only has to draw a small, consistent pose; the engine makes the spectacle, in line with the code-generated art direction.
 - _(Add new notes below.)_
