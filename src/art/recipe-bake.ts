@@ -3,6 +3,7 @@ import { at, clamp, fbm, sphere, vnoise } from "./blocks.ts";
 import { PALETTE, ramp } from "./palette.ts";
 import { colourise, type Shadow, type Sprite, type Tile } from "./sprite.ts";
 import { applyV2Op, resolveV2Mats, v2ShadowAuto, type V2State } from "./recipe-v2-ops.ts";
+import { finishV2, v2FinishWanted } from "./recipe-finish.ts";
 import { RECIPE_DEFAULT_K, RECIPE_DEFAULT_OCTAVES, RECIPE_DEFAULT_SALT, RECIPE_DEFAULT_SEED, RECIPE_MAX_DIM, RECIPE_MAX_WRITES, validateArtRecipe, type ArtRecipe, type ArtRecipeOp, type ArtRecipeParam, type ArtRecipeShade, type ArtRecipeWhen, type RecipeFail } from "./recipe-validate.ts";
 export type RecipeParamValues = Readonly<Record<string, string | number | boolean>>;
 export type RecipeWarning = { readonly code: "recipeParamInvalid"; readonly param: string; readonly reason: string };
@@ -62,7 +63,9 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
   }
   let writes = 0, foot: readonly [number, number] = recipe.foot === undefined ? [Math.floor(w / 2), h - 1] : recipe.foot;
   let curLayer: string | null = null, k = recipe.k === undefined ? RECIPE_DEFAULT_K : recipe.k, shadow: readonly Shadow[] = recipe.shadow === undefined || v2ShadowAuto(recipe.shadow) ? NO_SHADOW : recipe.shadow;
-  const v2 = (recipe.formatVersion as number) === 2, ownLayer: (string | null)[] = v2 ? Array.from({ length: n }, () => null) : [], v2doc = recipe as unknown as Record<string, unknown>, v2s: V2State = { writes: 0, evals: 0 };
+  const v2 = (recipe.formatVersion as number) === 2, owner = new Int16Array(v2 ? n : ZERO_STEP).fill(-1);
+  let curOp = ZERO_STEP;
+  const ownLayer: (string | null)[] = v2 ? Array.from({ length: n }, () => null) : [], v2doc = recipe as unknown as Record<string, unknown>, v2s: V2State = { writes: 0, evals: 0 };
   const putPx = (x: number, y: number, m: string, st: number, s: number): boolean => {
     if (x < 0 || y < 0 || x >= w || y >= h) return true;
     writes += 1;
@@ -73,6 +76,7 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
     sh[i] = s;
     nolin[i] = false;
     ownLayer[i] = curLayer;
+    owner[i] = curOp;
     if (sink !== undefined) {
       sink.wrote(i);
     }
@@ -83,7 +87,7 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
     if (v2) {
       v2s.writes = writes;
       curLayer = typeof (rawOp as unknown as Record<string, unknown>)["layer"] === "string" ? ((rawOp as unknown as Record<string, unknown>)["layer"] as string) : null;
-      const r = applyV2Op(rawOp, v2doc, { w, h, mat, step, sh, nolin, sink, ownLayer, layer: curLayer }, v2s, resolved, shadeCell, seed);
+      const r = applyV2Op(rawOp, v2doc, { w, h, mat, step, sh, nolin, sink, ownLayer, layer: curLayer, owner, op: curOp }, v2s, resolved, shadeCell, seed);
       if (r === "skip") return true;
       if (r !== "v1") {
         writes = v2s.writes;
@@ -161,9 +165,10 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
     if (sink !== undefined) {
       sink.beginOp(oi);
     }
+    curOp = oi;
     const done = applyOp(at(recipe.ops, oi));
     if (done !== true) return done === false ? { ok: false, code: "recipeOverBudget", reason: "pixel writes exceeded 262144" } : done;
   }
-  const sprite: Sprite = { w, h, foot, mat, step, sh, nolin };
-  return { ok: true, baked: { w, h, rgba: colourise(sprite), foot, k, shadow, warnings } };
+  const sprite: Sprite = { w, h, foot, mat, step, sh, nolin }, rgba = v2 && v2FinishWanted(v2doc, recipe.ops) ? finishV2(sprite, v2doc, recipe.ops, owner, seed) : colourise(sprite);
+  return { ok: true, baked: { w, h, rgba, foot, k, shadow, warnings } };
 }

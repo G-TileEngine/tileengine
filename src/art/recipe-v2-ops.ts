@@ -6,13 +6,13 @@ import { RECIPE_MAX_WRITES, type ArtRecipeShade, type RecipeFail } from "./recip
 export type V2Sink = { start(w: number, h: number): void; beginOp(index: number): void, wrote(i: number): void, cleared?(i: number): void };
 export type Obj = Record<string, unknown>;
 /** Grids the v2 rasteriser writes, shared with the v1 bake loop. */
-export type V2Target = { readonly w: number; readonly h: number; readonly mat: (string | null)[]; readonly step: number[]; readonly sh: number[]; readonly nolin: boolean[]; readonly sink: V2Sink | undefined; readonly ownLayer: (string | null)[]; readonly layer: string | null };
+export type V2Target = { readonly w: number; readonly h: number; readonly mat: (string | null)[]; readonly step: number[]; readonly sh: number[]; readonly nolin: boolean[]; readonly sink: V2Sink | undefined; readonly ownLayer: (string | null)[]; readonly layer: string | null; readonly owner: Int16Array; readonly op: number };
 export type V2State = { writes: number; evals: number };
 export const V2_DEFAULTS = { tone: "mid", light: "topLeft", gradStep: 0.5, flatShade: 0.5, autoStep: -1 } as const;
 const TONE_T: Readonly<Record<string, number>> = { dark: 0, shadow: 0.25, mid: 0.5, light: 0.75, rim: 1 };
 const OVER_WRITES: RecipeFail = { ok: false, code: "recipeOverBudget", reason: "pixel writes exceeded 262144" };
 const OVER_EVALS: RecipeFail = { ok: false, code: "recipeOverBudget", reason: "sdf evaluations exceeded 2097152" };
-const ZERO = 0, ONE = 1, TWO = 2;
+const ZERO = 0, ONE = 1, TWO = 2, NO_OWNER = -1;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 /** "$slot" names a v2 material slot; any other name is a ramp. */
 export function v2Material(m: unknown, doc: Obj): string {
@@ -70,6 +70,7 @@ function rasterShape(op: Obj, doc: Obj, tg: V2Target, st: V2State, shadeAt: Shad
       tg.sh[i] = psh;
       tg.nolin[i] = false;
       tg.ownLayer[i] = tg.layer;
+      tg.owner[i] = tg.op;
       if (tg.sink !== undefined) {
         tg.sink.wrote(i);
       }
@@ -115,6 +116,7 @@ function rasterCarve(op: Obj, tg: V2Target, st: V2State): RecipeFail | null {
       tg.sh[i] = ZERO;
       tg.nolin[i] = false;
       tg.ownLayer[i] = null;
+      tg.owner[i] = NO_OWNER;
       if (tg.sink !== undefined && tg.sink.cleared !== undefined) {
         tg.sink.cleared(i);
       }

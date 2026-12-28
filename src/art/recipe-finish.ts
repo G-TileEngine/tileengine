@@ -1,0 +1,92 @@
+import { at, band, clamp } from "./blocks.ts";
+import { PALETTE, ramp, rgb, type Rgb } from "./palette.ts";
+import { applyFinishSelOutAo, type FinishOptions } from "./sel-out.ts";
+import { bayerStep, textureOffset, type TextureKind } from "./shade-modes.ts";
+import { colourise, outlineOf, type Sprite } from "./sprite.ts";
+/** v2 finish wiring (A2-1c): per-op shade.texture / shade.dither after the ops, then the CN-037 section 6 finish order sel-out, AO, dither, outer outline. v2 documents only; v1 bakes never call this module. */
+export type Obj = Record<string, unknown>;
+/** Named defaults (Law 12). The ink outline colour is PALETTE.outline.colour (#2a1630), the DSK v2 data contract ink colour. */
+export const FINISH_DEFAULTS = { selout: false, dither: "none", outline: "tinted", autoStep: -1, noBias: 0, clear: 0 } as const;
+const NO_OP = -1, F = FINISH_DEFAULTS, STRIDE = 4, ALPHA = 3, RED = 0, GREEN = 1, BLUE = 2, ZERO = 0, ONE = 1;
+const TEXTURES: ReadonlySet<string> = new Set(["shingle", "brick", "bark", "leafCluster"]);
+const NO_RGB: Rgb = [ZERO, ZERO, ZERO];
+const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
+const shadeOf = (op: unknown): Obj | null => (isObj(op) && isObj(op["shade"]) ? op["shade"] : null);
+/** True when a v2 op carries a known shade.texture or shade.dither "bayer4". Unknown stored texture values are skipped (Law 10). */
+function shaded(op: unknown): boolean {
+  const s = shadeOf(op);
+  return s !== null && ((typeof s["texture"] === "string" && TEXTURES.has(s["texture"])) || s["dither"] === "bayer4");
+}
+const finishOf = (doc: Obj): Obj | null => (isObj(doc["finish"]) ? doc["finish"] : null);
+/** True when a v2 document asks for any per-op shade mode or any finish pass, so the bake must track opIndex. */
+export function v2FinishWanted(doc: Obj, ops: readonly unknown[]): boolean {
+  return finishOf(doc) !== null || ops.some(shaded);
+}
+/** Continuous ramp position (in ramp steps) and shown step of an authored pixel, exactly as colourise computes them: a locked step is its own value, an auto pixel uses sh + bias + the top/left rim. */
+function shadeAt(s: Sprite, i: number, m: string): readonly [number, number] {
+  const n = ramp(m).length, st = at(s.step, i);
+  if (st >= ZERO) {
+    return [st, st];
+  }
+  const rim = !at(s.nolin, i) && (!(i >= s.w && at(s.mat, i - s.w) !== null) || !(i % s.w > ZERO && at(s.mat, i - ONE) !== null));
+  const t = Math.fround(at(s.sh, i) + Math.fround(PALETTE.bias[m] ?? F.noBias)) + (rim ? PALETTE.rim : ZERO);
+  return [clamp(t, ZERO, ONE) * (n - ONE), band(t, n)];
+}
+const put = (rgba: Uint8Array, i: number, c: Rgb): void => {
+  rgba.set([c[RED], c[GREEN], c[BLUE]], i * STRIDE);
+};
+/** Per-op shade modes on the pixels each op still owns: dither picks the step from the continuous shade with Bayer 4x4, then texture adds its -1/0/+1 offset. The result is a locked step. */
+function opShadeModes(s: Sprite, step: number[], owner: Int16Array, ops: readonly unknown[], seed: number): void {
+  for (let i = ZERO; i < owner.length; i++) {
+    const o = owner[i] ?? NO_OP, m = at(s.mat, i), sh = o === NO_OP || m === null ? null : shadeOf(ops[o]);
+    if (sh === null || m === null || !shaded(ops[o])) {
+      continue;
+    }
+    const x = i % s.w, y = Math.floor(i / s.w), n = ramp(m).length, [cont, shown] = shadeAt(s, i, m);
+    const dithered = sh["dither"] === "bayer4" ? bayerStep(cont, x, y, n) : shown, tex = sh["texture"];
+    const off = typeof tex === "string" && TEXTURES.has(tex) ? textureOffset(tex as TextureKind, x, y, { seed, opIndex: o }) : ZERO;
+    step[i] = clamp(dithered + off, ZERO, n - ONE);
+  }
+}
+/** Whole-sprite finish dither on the pre-outline RGBA: each authored pixel takes bayerStep of its continuous ramp position (a locked or sel-out/AO step is its own position, so it stays). */
+function finishDither(w: number, h: number, rgba: Uint8Array, mat: readonly (string | null)[], step: readonly number[], sh: readonly number[], nolin: readonly boolean[], owner: Int16Array): void {
+  const s: Sprite = { w, h, foot: [ZERO, ZERO], mat, step, sh, nolin };
+  for (let i = ZERO; i < owner.length; i++) {
+    const m = at(mat, i);
+    if (m === null || (owner[i] ?? NO_OP) === NO_OP || (rgba[i * STRIDE + ALPHA] ?? F.clear) === F.clear) {
+      continue;
+    }
+    const colours = ramp(m), [cont] = shadeAt(s, i, m), next = bayerStep(cont, i % w, Math.floor(i / w), colours.length);
+    put(rgba, i, colours[next] ?? NO_RGB);
+  }
+}
+/** Runs the v2 finish for one baked sprite and returns the final RGBA. Order: per-op shade modes, colourise, sel-out, AO, finish dither, outer outline (tinted or ink). Inputs are never mutated. */
+export function finishV2(sprite: Sprite, doc: Obj, ops: readonly unknown[], owner: Int16Array, seed: number): Uint8Array {
+  const { w, h, mat, nolin } = sprite, step = [...sprite.step], fin = finishOf(doc);
+  opShadeModes(sprite, step, owner, ops, seed);
+  const shadedSprite: Sprite = { ...sprite, step }, full = colourise(shadedSprite), edge = outlineOf(shadedSprite), rgba = full.slice();
+  for (let i = ZERO; i < edge.length; i++) {
+    if (at(mat, i) === null) {
+      rgba.fill(F.clear, i * STRIDE, i * STRIDE + STRIDE);
+    }
+  }
+  const sel = fin?.["selout"] === true, ao = fin !== null && isObj(fin["ao"]) ? fin["ao"] : undefined;
+  const roles = ops.map((op) => (isObj(op) && typeof op["role"] === "string" ? op["role"] : undefined));
+  const finishOpts: FinishOptions = ao === undefined ? { selout: sel } : { selout: sel, ao: typeof ao["radius"] === "number" ? { radius: ao["radius"] } : {} };
+  const so = sel || ao !== undefined ? applyFinishSelOutAo({ w, h, rgba, mat, step, opIndex: owner }, finishOpts, roles) : null;
+  const out = so === null ? rgba : so.rgba, outStep = so === null ? step : so.step;
+  if (fin?.["dither"] === "bayer4") {
+    finishDither(w, h, out, mat, outStep, sprite.sh, nolin, owner);
+  }
+  const ink = (fin?.["outline"] ?? F.outline) === "ink" ? rgb(PALETTE.outline.colour) : null;
+  for (let i = ZERO; i < edge.length; i++) {
+    if (at(mat, i) !== null || at(edge, i) === null) {
+      continue;
+    }
+    out.set(full.subarray(i * STRIDE, i * STRIDE + STRIDE), i * STRIDE);
+    if (ink !== null) {
+      put(out, i, ink);
+    }
+  }
+  return out;
+}
