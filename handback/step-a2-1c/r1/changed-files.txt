@@ -1,0 +1,6 @@
+M	src/art/recipe-bake.ts
+A	src/art/recipe-finish.ts
+M	src/art/recipe-v2-ops.ts
+M	src/art/sel-out.ts
+M	tests/FLOOR
+A	tests/art/a2-1c-finish.test.ts

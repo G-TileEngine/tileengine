@@ -1,0 +1,7 @@
+ src/art/recipe-bake.ts         |  13 ++--
+ src/art/recipe-finish.ts       |  92 +++++++++++++++++++++++++
+ src/art/recipe-v2-ops.ts       |   6 +-
+ src/art/sel-out.ts             |   3 +-
+ tests/FLOOR                    |   2 +-
+ tests/art/a2-1c-finish.test.ts | 151 +++++++++++++++++++++++++++++++++++++++++
+ 6 files changed, 259 insertions(+), 8 deletions(-)
