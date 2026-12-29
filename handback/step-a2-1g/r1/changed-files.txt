@@ -1,0 +1,4 @@
+M	src/art/index.ts
+A	src/art/tile-seamless.ts
+M	tests/FLOOR
+A	tests/art/a2-1g-seamless-tiles.test.ts

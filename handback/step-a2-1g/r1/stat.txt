@@ -1,0 +1,5 @@
+ src/art/index.ts                       |   1 +
+ src/art/tile-seamless.ts               | 166 +++++++++++++++++++++++++++++++
+ tests/FLOOR                            |   2 +-
+ tests/art/a2-1g-seamless-tiles.test.ts | 175 +++++++++++++++++++++++++++++++++
+ 4 files changed, 343 insertions(+), 1 deletion(-)
