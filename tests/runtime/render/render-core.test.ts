@@ -110,6 +110,7 @@ test("the dirty flag redraws on state, camera, size and anim ticks, and skips id
   const fake = new FakeRenderer(); present(fake, fit1, on, "#000"); assert.deepEqual(fake.calls, ["begin", ...on.cmds.map(() => "image"), "end"]);
 });
 
+const NO_SPEC = "";
 test("the render core stays pure: no DOM, no wall time, no frame loop, imports only its own folder (step 27)", () => {
   const dir = new URL("../../../src/runtime/render/", import.meta.url);
   const entries = readdirSync(dir, { withFileTypes: true });
@@ -120,7 +121,16 @@ test("the render core stays pure: no DOM, no wall time, no frame loop, imports o
   for (const entry of entries) {
     const text = readFileSync(new URL(entry.name, dir), "utf8").replace(/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/.*$/gm, "$1");
     assert.equal(banned.test(text), false, entry.name);
-    for (const hit of text.matchAll(spec)) assert.match(hit[1] ?? "", /^\.\/[^/]+\.ts$|^\.\.\/\.\.\/types\/core-types\.ts$/, entry.name);
+    for (const hit of text.matchAll(spec)) assert.match(hit[1] ?? NO_SPEC, entry.name === "fx-look.ts" ? /^\.\/[^/]+\.ts$|^\.\.\/\.\.\/types\/core-types\.ts$|^\.\.\/\.\.\/art\/clean-edge\.ts$/ : /^\.\/[^/]+\.ts$|^\.\.\/\.\.\/types\/core-types\.ts$/, entry.name);
     for (const line of text.split("\n")) if (line.includes("types/core-types.ts")) assert.match(line, /^import type \{[^}]*\} from "\.\.\/\.\.\/types\/core-types\.ts";$/, entry.name); // 33b-3: type-only core-types imports (CN-018)
   }
+});
+
+test("A2-1j-R1: src/art/clean-edge.ts has no imports and passes the render-core banned-identifier check", () => {
+  const text = readFileSync(new URL("../../../src/art/clean-edge.ts", import.meta.url), "utf8").replace(/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/.*$/gm, "$1");
+  const banned = /\b(document|window|globalThis|HTMLCanvasElement|CanvasRenderingContext2D|OffscreenCanvas|Image|Date|performance|requestAnimationFrame|setTimeout|setInterval|setImmediate|process|eval|Function|Intl|Temporal|global|self|require)\b|Math\.random|\bimport\s*\(/;
+  const spec = /(?:from|import)\s*[`'"]([^`'"]+)[`'"]/g;
+  assert.equal([...text.matchAll(spec)].length, 0);
+  assert.equal(/^\s*import\b/m.test(text), false);
+  assert.equal(banned.test(text), false, "clean-edge.ts");
 });

@@ -1,0 +1,7 @@
+M	src/art/clean-edge.ts
+M	src/art/index.ts
+M	src/runtime/render/fx-look.ts
+M	tests/FLOOR
+A	tests/art/a2-1j-clean-edge-rotate.test.ts
+M	tests/runtime/render/render-core.test.ts
+M	tests/tools/pause3-release-export.test.ts

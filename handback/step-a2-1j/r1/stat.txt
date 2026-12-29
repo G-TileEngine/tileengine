@@ -1,0 +1,8 @@
+ src/art/clean-edge.ts                     |  89 ++++++++++++-
+ src/art/index.ts                          |   2 +-
+ src/runtime/render/fx-look.ts             |  23 +++-
+ tests/FLOOR                               |   2 +-
+ tests/art/a2-1j-clean-edge-rotate.test.ts | 212 ++++++++++++++++++++++++++++++
+ tests/runtime/render/render-core.test.ts  |  12 +-
+ tests/tools/pause3-release-export.test.ts |   6 +-
+ 7 files changed, 331 insertions(+), 15 deletions(-)
