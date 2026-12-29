@@ -1,0 +1,1 @@
+{"kind":"art-recipe","formatVersion":2,"id":"fire-naive","version":1,"name":"Fire Naive","size":{"w":24,"h":24},"foot":[12,20],"materials":{"flame":"plume"},"ops":[{"op":"shape","id":"tongue","role":"body","tree":{"kind":"triangle","a":[12,0],"b":[20,20],"c":[4,20]},"mat":"$flame","tone":"mid","light":"none"}],"shadow":"auto"}

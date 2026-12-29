@@ -1,0 +1,1 @@
+{"kind":"art-recipe","formatVersion":2,"id":"bridge-naive","version":1,"name":"Bridge Naive","size":{"w":48,"h":32},"foot":[24,30],"materials":{"stone":"stone"},"ops":[{"op":"rect","id":"block","role":"wall","x":0,"y":10,"w":48,"h":21,"mat":"$stone","tone":"mid","shade":{"kind":"flat"}}],"shadow":"auto"}
