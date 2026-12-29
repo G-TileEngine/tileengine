@@ -1,0 +1,7 @@
+ src/art/index.ts                    |   3 +-
+ src/art/recipe-lint.ts              | 205 ++++++++++++++++++++++++++++++++++--
+ src/art/recipe-macros.ts            |  37 +++++++
+ tests/FLOOR                         |   2 +-
+ tests/art/bg-1a-recipe-lint.test.ts |   4 +-
+ tests/art/bg-1b-recipe-lint.test.ts |  97 +++++++++++++++++
+ 6 files changed, 334 insertions(+), 14 deletions(-)
