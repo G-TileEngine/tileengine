@@ -1,0 +1,5 @@
+ src/art/autotile.ts              | 194 +++++++++++++++++++++++++++++++++++++++
+ src/art/index.ts                 |   1 +
+ tests/FLOOR                      |   2 +-
+ tests/art/a2-1h-autotile.test.ts | 152 ++++++++++++++++++++++++++++++
+ 4 files changed, 348 insertions(+), 1 deletion(-)
