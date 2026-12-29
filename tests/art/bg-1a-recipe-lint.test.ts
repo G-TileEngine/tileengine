@@ -28,10 +28,10 @@ const NAIVE: Readonly<Record<string, readonly string[]>> = {
 test("BG-1a envelope, formatVersion 1, score, and info", () => {
   const knight = reportOf(lintRecipe(load("hardened", "knight"), { kind: "character" }));
   assert.equal(knight.formatVersion, 1);
-  assert.deepEqual(knight.checks.map((c) => c.id), ["edgeClip", "floatIslands", "fillRatio", "footGap", "vfxGroundShadow", "occludedOps", "mirrorWeaponTrap", "contrastSpan", "readability1x", "outlineDoubles", "sdfBoundsHint"]);
+  assert.deepEqual(knight.checks.map((c) => c.id), ["edgeClip", "floatIslands", "fillRatio", "footGap", "vfxGroundShadow", "occludedOps", "mirrorWeaponTrap", "contrastSpan", "readability1x", "outlineDoubles", "bgContrast", "frameJitter", "tileSeam", "paletteLock", "sdfBoundsHint"]);
   assert.equal(knight.metrics.interFrameCentroidJitterPx, null);
   assert.equal(knight.metrics.interFrameFootJitterPx, null);
-  for (const check of knight.checks) assert.equal("fixHint" in check, false);
+  for (const check of knight.checks) assert.equal("fixHint" in check, check.level !== "pass");
   const naive = reportOf(lintRecipe(load("naive", "knight"), { kind: "character" }));
   const fails = naive.checks.filter((c) => c.level === "fail").length, warns = naive.checks.filter((c) => c.level === "warn").length;
   assert.equal(naive.score, Math.max(0, 100 - 25 * fails - 12 * warns));
