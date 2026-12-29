@@ -22,9 +22,9 @@ const stamp = readdirSync(join(site, "maker")).find((name) => name !== "index.ht
 const filesIn = (dir: string): string[] => readdirSync(dir, { recursive: true, withFileTypes: true }).flatMap((e) => (e.isFile() ? [relative(dir, join(e.parentPath, e.name)).replaceAll("\\", "/")] : [])).sort();
 const tree = (dir: string): Record<string, string> => Object.fromEntries(filesIn(dir).map((rel) => [rel, readFileSync(join(dir, rel), "utf8")]));
 const sha = (text: string): string => createHash("sha256").update(text).digest("hex");
-const interpreter = (names: readonly string[]): string[] => names.filter((n) => n.startsWith("src/art/") || n.endsWith("recipe-objects.js") || n.endsWith("placed-frozen.js"));
+const interpreter = (names: readonly string[]): string[] => names.filter((n) => (n.startsWith("src/art/") && n !== "src/art/clean-edge.js") || n.endsWith("recipe-objects.js") || n.endsWith("placed-frozen.js"));
 
-test("Pause3 release tree: play-game/<stamp>/ ships no recipe interpreter, keeps the Test tree whole, and its build.json names every file by sha256", () => {
+test("Pause3 release tree: play-game/<stamp>/ ships no recipe interpreter (src/art/clean-edge.js, the pure pixel kernel used by fx-look c<n>, is allowed), keeps the Test tree whole, and its build.json names every file by sha256", () => {
   const testDir = join(site, "play-stage", stamp), gameDir = join(site, "play-game", stamp);
   assert.equal(statSync(join(gameDir, "build.json")).isFile(), true);
   const testFiles = filesIn(testDir), gameFiles = filesIn(gameDir);
@@ -48,7 +48,7 @@ test("Pause3 release tree: play-game/<stamp>/ ships no recipe interpreter, keeps
   assert.match(readFileSync(join(testDir, "tools/play-stage/placed-source.js"), "utf8"), /recipe-objects/);
 });
 
-test("Pause3 Build game reads the release tree, and the exported demo zip has zero src/art/*.js and zero recipe-objects.js", async () => {
+test("Pause3 Build game reads the release tree, and the exported demo zip has zero recipe-interpreter src/art/*.js (src/art/clean-edge.js allowed) and zero recipe-objects.js", async () => {
   assert.equal(gameBase("http://127.0.0.1/maker/abc123def456/tools/maker/home.js"), "http://127.0.0.1/play-game/abc123def456/");
   assert.equal(playBase("http://127.0.0.1/maker/abc123def456/tools/maker/home.js"), "http://127.0.0.1/play-stage/abc123def456/");
   assert.match(readFileSync(join(root, "tools/maker/home.ts"), "utf8"), /gameBase\(import\.meta\.url\)/);

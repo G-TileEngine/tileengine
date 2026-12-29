@@ -1,5 +1,6 @@
-import { clamp } from "./blocks.ts";
-import { RECIPE_MAX_DIM } from "./recipe-validate.ts";
+/** CLEAN_EDGE_MAX_DIM equals RECIPE_MAX_DIM (256); local so this module stays import-free (EA ruling A2-1j-R1). */
+export const CLEAN_EDGE_MAX_DIM = 256;
+const clamp = (v: number, lo: number, hi: number): number => Math.min(Math.max(v, lo), hi);
 
 /** cleanEdge slope-aware pixel-art upscaler and dialogue portrait helper (A2-1i, EA section 5.5). Pure RGBA -> RGBA, no DOM. */
 export const CLEAN_EDGE_MIN_SCALE = 2;
@@ -105,7 +106,7 @@ function nearestUpscale(src: CleanEdgeSource, scale: number): CleanEdgeImage {
 
 /** Slope-aware pixel-art upscaler at integer scale 2, 3 or 4. Allocates one output RGBA buffer per call and never mutates src. */
 export function cleanEdgeUpscale(src: CleanEdgeSource, scale: number): CleanEdgeImage {
-  validateInput(src, scale, RECIPE_MAX_DIM, "cleanEdge");
+  validateInput(src, scale, CLEAN_EDGE_MAX_DIM, "cleanEdge");
   const { w, h } = src;
   const premul = premultiply(src.rgba, w * h);
   const outW = w * scale, outH = h * scale;
@@ -156,4 +157,86 @@ export function portraitPixels(src: CleanEdgeSource, scale: number, mode?: Portr
   }
   validateInput(src, scale, PORTRAIT_MAX_SIDE, "portrait");
   return chosen === "cleanEdge" ? cleanEdgeUpscale(src, scale) : nearestUpscale(src, scale);
+}
+
+export const CLEAN_EDGE_ROTATE_DEFAULT_SCALE = 3;
+const CLEAN_EDGE_KEEP_UPSCALED_DEFAULT = false;
+const CLEAN_EDGE_DEG_CIRCLE = 360, CLEAN_EDGE_DEG_HALF = 180, CLEAN_EDGE_DEG_90 = 90, CLEAN_EDGE_DEG_270 = 270;
+export type CleanEdgeRotateOptions = { readonly keepUpscaled?: boolean };
+
+export const CLEAN_EDGE_ROTATE_KEEP_MAX_SIDE = CLEAN_EDGE_MAX_DIM * CLEAN_EDGE_MAX_SCALE;
+
+/** Whether cleanEdgeRotate accepts this source, angle and scale with the default output size; shares its validation. */
+export function cleanEdgeCanRotate(src: CleanEdgeSource, degrees: number, scale = CLEAN_EDGE_ROTATE_DEFAULT_SCALE): boolean {
+  if (typeof degrees !== "number" || !Number.isFinite(degrees)) {
+    return false;
+  }
+  try {
+    validateInput(src, scale, CLEAN_EDGE_MAX_DIM, "cleanEdge");
+    return true;
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return false;
+    }
+    throw error;
+  }
+}
+
+/** Upscales with cleanEdgeUpscale, then rotates by inverse mapping with nearest sampling in the upscaled grid. Default output is the centred art-resolution square used by r<n>; keepUpscaled keeps side * scale. */
+export function cleanEdgeRotate(src: CleanEdgeSource, degrees: number, scale = CLEAN_EDGE_ROTATE_DEFAULT_SCALE, options?: CleanEdgeRotateOptions): CleanEdgeImage {
+  if (typeof degrees !== "number" || !Number.isFinite(degrees)) {
+    throw new RangeError("art: cleanEdgeRotate degrees must be a finite number");
+  }
+  validateInput(src, scale, CLEAN_EDGE_MAX_DIM, "cleanEdge");
+  const keep = options?.keepUpscaled ?? CLEAN_EDGE_KEEP_UPSCALED_DEFAULT;
+  const side = Math.ceil(Math.hypot(src.w, src.h));
+  if (keep && side * scale > CLEAN_EDGE_ROTATE_KEEP_MAX_SIDE) {
+    throw new RangeError(`art: cleanEdgeRotate keepUpscaled side must be at most ${CLEAN_EDGE_ROTATE_KEEP_MAX_SIDE}`);
+  }
+  const big = cleanEdgeUpscale(src, scale);
+  const outSide = keep ? side * scale : side;
+  const sampleMul = keep ? ONE : scale;
+  const halfOut = outSide * HALF;
+  const halfW = (keep ? big.w : src.w) * HALF;
+  const halfH = (keep ? big.h : src.h) * HALF;
+  const norm = ((degrees % CLEAN_EDGE_DEG_CIRCLE) + CLEAN_EDGE_DEG_CIRCLE) % CLEAN_EDGE_DEG_CIRCLE;
+  let cs: number;
+  let sn: number;
+  if (norm === ZERO) {
+    cs = ONE;
+    sn = ZERO;
+  } else if (norm === CLEAN_EDGE_DEG_90) {
+    cs = ZERO;
+    sn = ONE;
+  } else if (norm === CLEAN_EDGE_DEG_HALF) {
+    cs = -ONE;
+    sn = ZERO;
+  } else if (norm === CLEAN_EDGE_DEG_270) {
+    cs = ZERO;
+    sn = -ONE;
+  } else {
+    const rad = (degrees * Math.PI) / CLEAN_EDGE_DEG_HALF;
+    cs = Math.cos(rad);
+    sn = Math.sin(rad);
+  }
+  const rgba = new Uint8ClampedArray(outSide * outSide * STRIDE);
+  for (let y = ZERO; y < outSide; y++) {
+    const dy = y + HALF - halfOut;
+    const rowBase = y * outSide;
+    for (let x = ZERO; x < outSide; x++) {
+      const dx = x + HALF - halfOut;
+      const sx = Math.floor((cs * dx + sn * dy + halfW) * sampleMul);
+      const sy = Math.floor((-sn * dx + cs * dy + halfH) * sampleMul);
+      if (sx < ZERO || sy < ZERO || sx >= big.w || sy >= big.h) {
+        continue;
+      }
+      const si = (sy * big.w + sx) * STRIDE;
+      const oi = (rowBase + x) * STRIDE;
+      rgba[oi] = big.rgba[si] ?? ZERO;
+      rgba[oi + 1] = big.rgba[si + 1] ?? ZERO;
+      rgba[oi + 2] = big.rgba[si + 2] ?? ZERO;
+      rgba[oi + 3] = big.rgba[si + 3] ?? ZERO;
+    }
+  }
+  return { w: outSide, h: outSide, rgba };
 }
