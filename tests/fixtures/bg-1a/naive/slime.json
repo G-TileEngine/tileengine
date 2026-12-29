@@ -1,0 +1,1 @@
+{"kind":"art-recipe","formatVersion":2,"id":"slime-naive","version":1,"name":"Slime Naive","size":{"w":24,"h":24},"foot":[12,22],"materials":{"gel":"water"},"ops":[{"op":"rect","id":"blob","role":"body","x":5,"y":6,"w":14,"h":12,"mat":"$gel","tone":"mid","shade":{"kind":"flat"}},{"op":"put","role":"eyes","points":[[9,12],[14,12]],"mat":"$gel","tone":"shadow"}],"shadow":"auto"}

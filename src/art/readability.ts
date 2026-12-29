@@ -14,6 +14,7 @@ export const READABILITY_DEFAULTS = {
 const NO_HEXES: readonly string[] = [], NO_ROLE = "";
 const D = READABILITY_DEFAULTS, ZERO = 0, ONE = 1, STRIDE = 4, ALPHA = 3;
 const N4: readonly (readonly [number, number])[] = [[0, -1], [-1, 0], [1, 0], [0, 1]];
+const N8: readonly (readonly [number, number])[] = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
 const FACE_ROLES: readonly string[] = ["face", "head", "eyes"], WEAPON_ROLES: readonly string[] = ["weapon", "held"];
 type Box = { x0: number; y0: number; x1: number; y1: number };
 type Regions = { face: Uint8Array; eyes: Uint8Array; weapon: Uint8Array; faceByRole: boolean; weaponByRole: boolean; eyesByRole: boolean };
@@ -128,16 +129,21 @@ function checkFace(px: ArtHealthPixels, attr: OpAttribution | undefined, r: Regi
   flag(out, m.facePixels + m.eyePixels < m.minPixels, "faceTooSmall", listOf(px, r.face));
   flag(out, groups.length === ONE && m.eyePixels >= D.eyeMinPx + ONE && eyeBox !== null && eyeBox.x1 - eyeBox.x0 + ONE >= D.eyeBarMinWidth, "eyesMerged", listOf(px, r.eyes));
   flag(out, groups.length === ZERO || groups.some((g) => g.length < D.eyeMinPx), "eyeTooSmall", groups.filter((g) => g.length < D.eyeMinPx).flat());
-  let sum = ZERO, pairs = ZERO;
+  let sum = ZERO, pairs = ZERO, faceSum = ZERO, facePairs = ZERO;
   for (const e of listOf(px, r.eyes)) {
     for (const [dx, dy] of N4) {
       const nx = e.x + dx, ny = e.y + dy;
       if (!inside(px, nx, ny) || r.face[ny * px.w + nx] !== ONE) continue;
-      sum += Math.abs(lumaAt(px, e.x, e.y) - lumaAt(px, nx, ny));
+      const diff = Math.abs(lumaAt(px, e.x, e.y) - lumaAt(px, nx, ny));
+      sum += diff;
       pairs += ONE;
+      if (r.eyes[ny * px.w + nx] !== ONE) {
+        faceSum += diff;
+        facePairs += ONE;
+      }
     }
   }
-  m.contrast = pairs === ZERO ? ZERO : sum / pairs;
+  m.contrast = facePairs > ZERO ? faceSum / facePairs : pairs === ZERO ? ZERO : sum / pairs;
   flag(out, m.eyePixels > ZERO && m.contrast < D.eyeLumaGap, "eyeContrast", listOf(px, r.eyes));
   return out;
 }
@@ -187,7 +193,7 @@ function speckles(px: ArtHealthPixels, attr: OpAttribution | undefined, r: Regio
     for (let x = ZERO; x < px.w; x++) {
       const i = y * px.w + x, inFace = faceChecked && area !== null && inBox(area, x, y), c = colourAt(px, x, y);
       if (!opaqueAt(px, x, y) || outlineAt(px, attr, x, y) || (!inFace && r.weapon[i] !== ONE)) continue;
-      if (N4.every(([dx, dy]) => !opaqueAt(px, x + dx, y + dy) || colourAt(px, x + dx, y + dy) !== c)) {
+      if (N8.every(([dx, dy]) => !opaqueAt(px, x + dx, y + dy) || colourAt(px, x + dx, y + dy) !== c)) {
         spots.push({ x, y });
       }
     }
