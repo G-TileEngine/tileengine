@@ -1,0 +1,5 @@
+ src/art/clean-edge.ts              | 159 +++++++++++++++++++++++++++++++++++
+ src/art/index.ts                   |   1 +
+ tests/FLOOR                        |   2 +-
+ tests/art/a2-1i-clean-edge.test.ts | 166 +++++++++++++++++++++++++++++++++++++
+ 4 files changed, 327 insertions(+), 1 deletion(-)
