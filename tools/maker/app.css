@@ -305,3 +305,25 @@ button:active:not(:disabled):not(.cell) { filter: brightness(0.94); }
 .fx-card-copy { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
 .fx-card-copy .name { font-weight: 700; font-size: 0.92rem; } .fx-card-copy .sub { color: var(--muted); font-size: 0.8rem; }
 .fx-card-tag { flex: none; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); font-size: 0.72rem; font-weight: 600; }
+
+/* SB-1a: Bake Sketchbook shell, sticky preview card, zoom/Grid/Foot controls, thumb bar, empty state. */
+[data-studio="sketchbook"] { padding: 0; gap: 0; box-sizing: border-box; }
+.sb-chip { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); font-size: 0.78rem; font-weight: 600; white-space: nowrap; }
+.sb-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); display: inline-block; }
+.sb-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 10px 12px 0; box-sizing: border-box; overflow: hidden; }
+.sb-card { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-sizing: border-box; }
+.sb-head { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.sb-name { font-weight: 700; font-size: 0.98rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.sb-ver { flex: none; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); font-size: 0.76rem; font-weight: 700; }
+.sb-meta { margin-left: auto; flex: none; color: var(--muted); font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
+.sb-stage { flex: 1; min-height: 160px; display: grid; place-items: center; overflow: auto; border-radius: 12px; border: 1px solid var(--line); background-color: var(--bg); background-image: linear-gradient(45deg, var(--surface-2) 25%, transparent 25%), linear-gradient(-45deg, var(--surface-2) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, var(--surface-2) 75%), linear-gradient(-45deg, transparent 75%, var(--surface-2) 75%); background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0; }
+.sb-canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+.sb-ctrls { display: flex; align-items: center; gap: 8px; flex: none; }
+.sb-seg { display: flex; flex: 1 1 auto; gap: 6px; }
+.sb-ctrls .pick { min-height: 44px; min-width: 44px; padding: 0 10px; flex: 1 1 0; font-size: 0.86rem; font-weight: 700; }
+.sb-note { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--warn-soft); border: 1px solid var(--warn-line); color: var(--ink); font-size: 0.82rem; flex: none; }
+.sb-bar { flex: none; padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); }
+.sb-main { width: 100%; min-height: 52px; font-size: 0.98rem; font-weight: 700; border-radius: 14px; }
+.sb-empty-area { flex: 1; display: grid; place-items: center; }
+.sb-empty { max-width: 320px; text-align: center; display: flex; flex-direction: column; gap: 8px; padding: 18px; }
+.sb-empty h2 { margin: 0; font-size: 1.05rem; }

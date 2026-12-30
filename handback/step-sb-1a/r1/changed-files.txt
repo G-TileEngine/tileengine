@@ -1,0 +1,9 @@
+M	tests/FLOOR
+M	tests/tools/f4a-tools.test.ts
+A	tests/tools/sb-1a-sketchbook.test.ts
+M	tools/maker/app.css
+M	tools/maker/home.ts
+A	tools/maker/sketchbook.ts
+M	tools/maker/stage.ts
+M	tools/maker/studio.ts
+M	tools/maker/tool-bar.ts

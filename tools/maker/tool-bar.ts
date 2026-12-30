@@ -9,7 +9,7 @@ export type Chip = { readonly id: string; readonly label: string; readonly tone:
 export type StudioGroup = "Art & Sprites" | "Effects & Combat" | "Scenes, Story & Game UI" | "Share & Extend";
 export type StudioEntry = { readonly id: string; readonly group: StudioGroup; readonly label: string; readonly glyph: IconName; readonly needs: readonly string[] };
 export const STUDIO_GROUPS: readonly StudioGroup[] = ["Art & Sprites", "Effects & Combat", "Scenes, Story & Game UI", "Share & Extend"];
-export const STUDIO_CAPS: readonly string[] = [];
+export const STUDIO_CAPS: readonly string[] = ["bakeSketchbook"];
 export const STUDIOS: readonly StudioEntry[] = [
   { id: "bakeSketchbook", group: "Art & Sprites", label: "Bake Sketchbook", glyph: "image", needs: ["bakeSketchbook"] },
   { id: "spriteFitter", group: "Art & Sprites", label: "Sprite Fitter", glyph: "image", needs: ["spriteFitter"] },

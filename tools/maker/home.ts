@@ -19,6 +19,7 @@ import { DEV } from "./dev.ts"; // dev-only
 import { rememberRule, rulesAct, rulesOpen, rulesShut } from "./rules-panel.ts";
 import { levelsAct, levelsOpen, levelsSection, levelsSheet, rememberLevels } from "./levels.ts";
 import { effectCount, effectsAct, effectsSection, effectsSheet, fxOpen } from "./effects.ts";
+import { mountSketchCanvas, openSketchbook, sketchAct, sketchReset, sketchSheet } from "./sketchbook.ts";
 import { mountPreview, stopPreview } from "./fx-preview.ts";
 import { browserDriver } from "./fx-strip.ts";
 import { bindStage, dropUndo, rememberTalk, stageClick, stageCommit, stageLine, stageRows, stageScreen, stageSess, stageTapCell, stageRadialTap } from "./stage.ts";
@@ -166,7 +167,7 @@ function paint(): void {
   if (state.screen === "load") { mount(root, state.screen, `<header class="topbar"><h1>My games</h1></header><div class="body">${banner}<p>Loading your games…</p></div>`); return; }
   if (state.screen === "stage" && state.current !== null && state.stageId !== null) {
     const edit = unitEditing() ? `<div class="scrim studio-scrim">${unitPage(state.files, state.readOnly, state.banner)}</div>` : "";
-    const child = roomSheet(state.files) + unitSheet() + levelsSheet(state.files, state.readOnly) + effectsSheet(state.files, state.readOnly) + buildSheet(built);
+    const child = roomSheet(state.files) + unitSheet() + levelsSheet(state.files, state.readOnly) + effectsSheet(state.files, state.readOnly) + sketchSheet() + buildSheet(built);
     const menu = built === null && edit === "" ? menuSheet(state.stageId) : "";
     const scrollSnap = captureStudioScroll(root);
     mount(root, state.screen, stageScreen(state.stageId, { files: state.files, rev: state.rev, readOnly: state.readOnly, banner: state.banner, dirty: state.dirty }) + menu + child + artSheet(state.files, state.stageId, state.readOnly) + edit + toast, state.stageId);
@@ -178,6 +179,7 @@ function paint(): void {
     applyCamera(root, state.stageId);
     placeRadial(root);
     mountPreview(root, browserDriver);
+    mountSketchCanvas(root);
     return;
   }
   const list = (state.screen === "trash" ? state.trash : state.rows).map((row) => state.screen === "trash" ? `<article class="card"><div class="grow"><div class="name">${esc(row.name)}</div><p class="sub">${esc(row.error ?? "In trash")}</p></div><button type="button" class="btn ghost" data-act="restore:${row.id}">Restore</button></article>` : rowHtml(row)).join("");
@@ -218,6 +220,7 @@ async function leaveGame(): Promise<void> {
   rulesShut();
   railShut();
   hideArt();
+  sketchReset();
   menuSet("none");
   forgetBuild();
   state.screen = "home";
@@ -357,6 +360,21 @@ async function run(act: string): Promise<void> {
     state.files = hit.files; state.rev = hit.rev; state.banner = hit.banner; state.dirty = hit.dirty;
     if (hit.toast !== undefined) { window.clearTimeout(timer); state.toast = hit.toast; state.undo = hit.toast === null ? null : "level"; if (hit.toast !== null) timer = window.setTimeout(() => { state.toast = null; state.undo = null; if (state.screen === "stage") paint(); }, 6000); }
     paint(); return;
+  }
+  if (act === "sb:open" && state.screen === "stage" && state.stageId !== null) {
+    const snap = stageSess();
+    studioOpen(state.stageId, snap);
+    openSketchbook(state.files, state.stageId, snap.sel);
+    paint();
+    return;
+  }
+  if (act.startsWith("sb:") && state.screen === "stage") {
+    const res = sketchAct(act);
+    if (res.closed && state.stageId !== null) {
+      studioBack(state.stageId, stageSess());
+    }
+    paint();
+    return;
   }
   if ((((act.startsWith("e:") || (fxOpen() && act.startsWith("k:"))) && state.screen === "stage") || (act === "undo" && state.undo === "effect")) && store !== null && state.current !== null) {
     if (state.stageId !== null && (act.startsWith("e:open:") || act === "e:new")) {
