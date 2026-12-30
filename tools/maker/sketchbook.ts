@@ -1,0 +1,186 @@
+import { bakeRecipe, RECIPE_DEFAULT_SEED, type BakedRecipe, type BakeResult, type RecipeParamValues } from "../../src/art/index.ts";
+import type { DocText } from "../../src/editor/project/home.ts";
+import { readRecipeDoc, RECIPE_FILE_RE, resolveRecipeTile } from "../../src/project/read/index.ts";
+import { parseProject } from "./project-files.ts";
+import { esc } from "./html.ts";
+import { starterEmpty, starterRecipes } from "./starter.ts";
+import { studioShell } from "./studio.ts";
+export type SketchZoom = 1 | 2 | 4;
+export type SketchEmptyKind = "invalid" | "starters" | "default";
+export type SketchRecipeItem = { readonly ref: string; readonly id: string; readonly version: number; readonly name: string; readonly doc: unknown };
+export type Canvas2DLike = { createImageData(w: number, h: number): { readonly data: Uint8ClampedArray }; putImageData(img: { readonly data: Uint8ClampedArray }, x: number, y: number): void };
+export const SB_ZOOM_LEVELS: readonly SketchZoom[] = [1, 2, 4];
+export const SB_DEFAULT_ZOOM: SketchZoom = 4;
+export const SB_GRID_STEP_1X = 8;
+const GRID_RGB = 255, GRID_A = 0.28, FOOT_R = 255, FOOT_G = 214, FOOT_B = 102, FOOT_A = 0.92, MAX_BYTE = 255, RGBA_STEP = 4, DEFAULT_TILE = 16, ZERO = 0;
+const EMPTY_TITLE = "No recipes in this game yet", DEFAULT_EMPTY: SketchEmptyKind = "default";
+const EMPTY_COPY: Readonly<Record<SketchEmptyKind, string>> = { invalid: "This project's art recipes can't be shown. Open a project with working recipes to see its art here.", starters: "This project doesn't have any art recipes. Go back to the stage and place a starter recipe from Objects to see it here.", default: "This project doesn't have any art recipes. Open a project that includes recipes to see its art here." };
+const OFFLINE_CHIP = '<span class="sb-chip" role="status"><span class="sb-dot" aria-hidden="true"></span>Offline</span>';
+type Obj = Readonly<Record<string, unknown>>;
+type SketchState = { open: boolean; empty: SketchEmptyKind | null; item: SketchRecipeItem | null; seed: number; params: RecipeParamValues | undefined; tile: number; zoom: SketchZoom; grid: boolean; foot: boolean; toast: string | null; baked: BakeResult | null };
+const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
+const isInt = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v);
+const blankState = (): SketchState => ({ open: false, empty: null, item: null, seed: RECIPE_DEFAULT_SEED, params: undefined, tile: DEFAULT_TILE, zoom: SB_DEFAULT_ZOOM, grid: false, foot: false, toast: null, baked: null });
+let state: SketchState = blankState();
+/** List every valid art recipe in the open project's own recipes/ folder in UX v2 §3.5 order. */
+export function listProjectRecipes(files: Obj): SketchRecipeItem[] {
+  const byId = new Map<string, SketchRecipeItem[]>();
+  for (const [path, raw] of Object.entries(files)) {
+    const match = RECIPE_FILE_RE.exec(path);
+    if (match === null) continue;
+    const id = match[1], ver = Number(match[2]);
+    if (id === undefined || !Number.isInteger(ver)) continue;
+    const checked = readRecipeDoc(raw, id, ver);
+    if (!checked.ok) continue;
+    const rawName = checked.doc["name"], name = typeof rawName === "string" && rawName.length > ZERO ? rawName : id;
+    const entry: SketchRecipeItem = { ref: id + "@" + String(ver), id, version: ver, name, doc: raw };
+    const list = byId.get(id);
+    if (list === undefined) {
+      byId.set(id, [entry]);
+    } else {
+      list.push(entry);
+    }
+  }
+  const groups = [...byId.values()].map((list) => [...list].sort((a, b) => b.version - a.version));
+  groups.sort((a, b) => {
+    const headA = a[ZERO], headB = b[ZERO];
+    if (headA === undefined || headB === undefined) return ZERO;
+    const byName = headA.name.localeCompare(headB.name, undefined, { sensitivity: "base" });
+    return byName !== ZERO ? byName : headA.id.localeCompare(headB.id);
+  });
+  return groups.flat();
+}
+function readPlacedRecipe(parsed: Obj, stageId: string, sel: unknown): { readonly ref: string; readonly seed: number; readonly params: RecipeParamValues | undefined } | null {
+  if (!isObj(sel) || !["object"].includes(String(sel["kind"]))) return null;
+  const selRef = typeof sel["ref"] === "string" ? sel["ref"] : "", stage = parsed["stages/" + stageId + ".json"];
+  if (!isObj(stage) || typeof stage["mapRef"] !== "string") return null;
+  const map = parsed["maps/" + stage["mapRef"] + ".json"];
+  if (!isObj(map) || !Array.isArray(map["objects"])) return null;
+  const hit = (map["objects"] as unknown[]).find((o, i) => isObj(o) && (o["id"] === selRef || String(i) === selRef));
+  if (!isObj(hit) || !isObj(hit["recipe"]) || typeof hit["recipe"]["ref"] !== "string") return null;
+  const rec = hit["recipe"], seed = isInt(rec["seed"]) ? rec["seed"] : RECIPE_DEFAULT_SEED;
+  return { ref: rec["ref"] as string, seed, params: isObj(rec["params"]) ? (rec["params"] as RecipeParamValues) : undefined };
+}
+function tileForStage(parsed: Obj, stageId: string): number {
+  const root = parsed["project.json"], proj = isObj(root) && isObj(root["project"]) ? root["project"] : {};
+  const stage = parsed["stages/" + stageId + ".json"], mapRef = isObj(stage) && typeof stage["mapRef"] === "string" ? stage["mapRef"] : "";
+  const map = mapRef === "" ? {} : parsed["maps/" + mapRef + ".json"];
+  return resolveRecipeTile(isObj(map) ? map : {}, proj["settings"]);
+}
+export const sketchOpen = (): boolean => state.open;
+export const sketchState = (): Readonly<SketchState> => state;
+export function sketchReset(): void {
+  state = blankState();
+}
+export function openSketchbook(files: DocText, stageId: string, sel: unknown): { readonly toast: string | null } {
+  const parsed = parseProject(files), docs: Obj = parsed.ok ? parsed.files : {};
+  const items = listProjectRecipes(docs), tile = tileForStage(docs, stageId);
+  if (items.length === ZERO) {
+    const hasFiles = Object.keys(files).some((p) => p.startsWith("recipes/") && p.endsWith(".json"));
+    const hasStarters = starterEmpty(files) && Object.keys(starterRecipes(files)).length > ZERO;
+    const empty: SketchEmptyKind = hasFiles ? "invalid" : hasStarters ? "starters" : "default";
+    state = { ...blankState(), open: true, empty, tile };
+    return { toast: null };
+  }
+  const placed = readPlacedRecipe(docs, stageId, sel), exact = placed === null ? undefined : items.find((it) => it.ref === placed.ref), chosen = exact ?? items[ZERO];
+  if (chosen === undefined) {
+    state = { ...blankState(), open: true, empty: "default", tile };
+    return { toast: null };
+  }
+  const seed = exact !== undefined && placed !== null ? placed.seed : RECIPE_DEFAULT_SEED;
+  const params = exact !== undefined && placed !== null ? placed.params : undefined;
+  const toast = placed !== null && exact === undefined ? "This object's recipe can't be shown. Showing " + chosen.name + "." : null;
+  const baked = bakeRecipe(chosen.doc, params, seed, tile);
+  state = { open: true, empty: null, item: chosen, seed, params, tile, zoom: SB_DEFAULT_ZOOM, grid: false, foot: false, toast, baked };
+  return { toast };
+}
+export function sketchAct(act: string): { readonly closed: boolean } {
+  if (!state.open) return { closed: false };
+  if (act === "sb:close") {
+    state = blankState();
+    return { closed: true };
+  }
+  if (act === "sb:zoom:1" || act === "sb:zoom:2" || act === "sb:zoom:4") {
+    state = { ...state, zoom: Number(act.slice(8)) as SketchZoom };
+    return { closed: false };
+  }
+  if (act === "sb:grid") {
+    state = { ...state, grid: !state.grid };
+    return { closed: false };
+  }
+  if (act === "sb:foot") {
+    state = { ...state, foot: !state.foot };
+    return { closed: false };
+  }
+  if (act === "sb:bake" && state.item !== null) {
+    state = { ...state, toast: null, baked: bakeRecipe(state.item.doc, state.params, state.seed, state.tile) };
+    return { closed: false };
+  }
+  return { closed: false };
+}
+/** Pure nearest-neighbour canvas renderer + Grid (1 px cell at 2x/4x, 8 px at 1x) + Foot overlay. */
+export function drawSketchPreview(ctx: Canvas2DLike, baked: BakedRecipe, zoom: SketchZoom, grid: boolean, foot: boolean): void {
+  const cw = baked.w * zoom, ch = baked.h * zoom, img = ctx.createImageData(cw, ch), dst = img.data, src = baked.rgba;
+  for (let py = ZERO; py < baked.h; py++) {
+    for (let px = ZERO; px < baked.w; px++) {
+      const si = (py * baked.w + px) * RGBA_STEP;
+      for (let dy = ZERO; dy < zoom; dy++) {
+        for (let dx = ZERO; dx < zoom; dx++) {
+          const di = ((py * zoom + dy) * cw + (px * zoom + dx)) * RGBA_STEP;
+          dst[di] = src[si] ?? ZERO;
+          dst[di + 1] = src[si + 1] ?? ZERO;
+          dst[di + 2] = src[si + 2] ?? ZERO;
+          dst[di + 3] = src[si + 3] ?? ZERO;
+        }
+      }
+    }
+  }
+  const tint = (x: number, y: number, r: number, g: number, b: number, a: number): void => {
+    const i = (y * cw + x) * RGBA_STEP, inv = 1 - a;
+    dst[i] = Math.round((dst[i] ?? ZERO) * inv + r * a);
+    dst[i + 1] = Math.round((dst[i + 1] ?? ZERO) * inv + g * a);
+    dst[i + 2] = Math.round((dst[i + 2] ?? ZERO) * inv + b * a);
+    dst[i + 3] = Math.max(dst[i + 3] ?? ZERO, Math.round(MAX_BYTE * a));
+  };
+  if (grid) {
+    const step = zoom === 1 ? SB_GRID_STEP_1X : 1;
+    for (let px = step; px < baked.w; px += step) {
+      for (let y = ZERO; y < ch; y++) tint(px * zoom, y, GRID_RGB, GRID_RGB, GRID_RGB, GRID_A);
+    }
+    for (let py = step; py < baked.h; py += step) {
+      for (let x = ZERO; x < cw; x++) tint(x, py * zoom, GRID_RGB, GRID_RGB, GRID_RGB, GRID_A);
+    }
+  }
+  if (foot) {
+    const fx = Math.min(cw - 1, Math.max(ZERO, Math.round((baked.foot[ZERO] + 0.5) * zoom))), fy = Math.min(ch - 1, Math.max(ZERO, Math.round((baked.foot[1] + 0.5) * zoom)));
+    for (let x = ZERO; x < cw; x++) tint(x, fy, FOOT_R, FOOT_G, FOOT_B, FOOT_A);
+    for (let y = ZERO; y < ch; y++) tint(fx, y, FOOT_R, FOOT_G, FOOT_B, FOOT_A);
+  }
+  ctx.putImageData(img, ZERO, ZERO);
+}
+export type CanvasHost = { querySelector(sel: string): { getContext?: (k: "2d") => Canvas2DLike | null } | null };
+export function mountSketchCanvas(root: CanvasHost): void {
+  if (!state.open || state.baked === null || !state.baked.ok) return;
+  const el = root.querySelector('canvas[data-sb-canvas="1"]');
+  if (el === null || typeof el.getContext !== "function") return;
+  const ctx = el.getContext("2d");
+  if (ctx === null) return;
+  drawSketchPreview(ctx, state.baked.baked, state.zoom, state.grid, state.foot);
+}
+export function sketchSheet(): string {
+  if (!state.open) return "";
+  if (state.empty !== null || state.item === null) {
+    const kind: SketchEmptyKind = state.empty ?? DEFAULT_EMPTY;
+    const body = '<div class="sb-wrap"><div class="sb-empty-area"><section class="card sb-empty"><h2>' + EMPTY_TITLE + '</h2><p class="sub">' + esc(EMPTY_COPY[kind]) + '</p></section></div><div class="sb-bar"><button type="button" class="btn primary sb-main" data-act="sb:close">Back to Stage</button></div></div>';
+    return '<div class="scrim studio-scrim">' + studioShell("sketchbook", "sb:close", "Bake Sketchbook", body, "←", OFFLINE_CHIP) + "</div>";
+  }
+  const baked = state.baked;
+  const size = baked !== null && baked.ok ? String(baked.baked.w) + "×" + String(baked.baked.h) + " · " + String(state.zoom) + "×" : String(state.zoom) + "×";
+  const stageHtml = baked !== null && baked.ok
+    ? '<canvas class="sb-canvas" data-sb-canvas="1" width="' + String(baked.baked.w * state.zoom) + '" height="' + String(baked.baked.h * state.zoom) + '" style="width:' + String(baked.baked.w * state.zoom) + "px;height:" + String(baked.baked.h * state.zoom) + 'px" aria-label="' + esc(state.item.name) + ' preview"></canvas>'
+    : '<p class="banner bad" role="alert">' + esc(baked === null ? "Could not bake this recipe." : baked.reason) + "</p>";
+  const zooms = SB_ZOOM_LEVELS.map((z) => '<button type="button" class="pick" data-act="sb:zoom:' + String(z) + '" aria-pressed="' + (z === state.zoom ? "true" : "false") + '">' + String(z) + "×</button>").join("");
+  const toastHtml = state.toast === null ? "" : '<p class="sb-note" role="status">' + esc(state.toast) + "</p>";
+  const body = '<div class="sb-wrap"><section class="sb-card"><div class="sb-head"><span class="sb-name">' + esc(state.item.name) + '</span><span class="sb-ver">v' + String(state.item.version) + '</span><span class="sb-meta">' + esc(size) + '</span></div><div class="sb-stage">' + stageHtml + '</div><div class="sb-ctrls"><div class="sb-seg" role="group" aria-label="Zoom">' + zooms + '</div><button type="button" class="pick" data-act="sb:grid" aria-pressed="' + (state.grid ? "true" : "false") + '">Grid</button><button type="button" class="pick" data-act="sb:foot" aria-pressed="' + (state.foot ? "true" : "false") + '">Foot</button></div></section>' + toastHtml + '<div class="sb-bar"><button type="button" class="btn primary sb-main" data-act="sb:bake">Bake</button></div></div>';
+  return '<div class="scrim studio-scrim">' + studioShell("sketchbook", "sb:close", "Bake Sketchbook", body, "←", OFFLINE_CHIP) + "</div>";
+}

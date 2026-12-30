@@ -115,7 +115,7 @@ test("F4a Events (M1-1n: stage links moved from Objects): Stairs, Door, Gate wit
 test("F4a More: M1-1m Studios launcher shows flat Effects card (including in read-only); active-stage actions hand on from Stages & maps", async () => {
   const { host, io } = await open("f4amore", DEMO);
   let out = await step("s:tool:more", host, io);
-  assert.deepEqual(rows(stageScreen(STAGE, out)), [["effects", "Effects", "", ""]]);
+  assert.deepEqual(rows(stageScreen(STAGE, out)), [["bakeSketchbook", "Bake Sketchbook", "", ""], ["effects", "Effects", "", ""]]);
   const map = JSON.parse(DEMO[`stages/${STAGE}.json`] ?? "{}").mapRef;
   const then: (readonly string[] | undefined)[] = [];
   for (const name of ["effects", "art", "fresh", "resize", "rename"]) then.push((await step(`s:more:${name}`, out, io)).then);
@@ -123,7 +123,7 @@ test("F4a More: M1-1m Studios launcher shows flat Effects card (including in rea
   assert.equal(stageScreen(STAGE, out).includes('class="tool-sheet"'), false);
   const ro = await open("f4aro", DEMO, true);
   out = await step("s:tool:more", ro.host, ro.io);
-  assert.deepEqual(rows(stageScreen(STAGE, out)).map((r) => r[0]), ["effects"]);
+  assert.deepEqual(rows(stageScreen(STAGE, out)).map((r) => r[0]), ["bakeSketchbook", "effects"]);
 });
 
 test("F4a switching: a tool switch or Rules commits open painting like Done; a tool never opens Add-here on top of itself; with no tool, a tile tap opens today's Add-here sheet", async () => {

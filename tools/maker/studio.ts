@@ -30,9 +30,9 @@ export function studioBack(stage: string, sess: StageSnap): boolean {
 }
 export const studioHeld = (): string | null => (held === null ? null : held.stage);
 /** Shared full-screen 390x844 Studio Sheet shell: a calm r62 header with "← Back to Stage" over the sheet body. */
-export function studioShell(kind: string, backAct: string, title: string, body: string, backLabel = "← Back to Stage"): string {
+export function studioShell(kind: string, backAct: string, title: string, body: string, backLabel = "← Back to Stage", tail = ""): string {
   const back = `<button type="button" class="btn ghost studio-back" data-act="${esc(backAct)}">${esc(backLabel)}</button>`;
-  return `<section class="sheet studio" data-studio="${esc(kind)}" role="dialog" aria-modal="true"><header class="topbar studio-head">${back}<h1>${esc(title)}</h1></header><div class="studio-body">${body}</div></section>`;
+  return `<section class="sheet studio" data-studio="${esc(kind)}" role="dialog" aria-modal="true"><header class="topbar studio-head">${back}<h1>${esc(title)}</h1>${tail}</header><div class="studio-body">${body}</div></section>`;
 }
 /** M1-1a r2: the last HTML string mount() wrote into #app, or null when something else wrote #app since. Compared with the new string, never with the browser's serialization of root.innerHTML (Chrome writes `<path/>` back as `<path></path>`). */
 let lastHtml: string | null = null;
