@@ -34,7 +34,7 @@ test("M1-1e starter pack: Empty is detected, Demo is not; starter baked objects 
   const objs = starterObjects(empty.text).map((o) => o.id).sort();
   assert.deepEqual(objs, ["asset_07aac8f778572536", "asset_4e35d3f410735c07", "asset_fdf4ea322976111f"]);
   assert.deepEqual(starterObjects(demo.text), []);
-  assert.deepEqual(Object.keys(starterRecipes(empty.text)), ["recipes/moss-crate@1.json"]);
+  assert.deepEqual(Object.keys(starterRecipes(empty.text)).sort(), ["recipes/moss-crate@1.json", "recipes/stone-lantern@1.json"]);
   assert.deepEqual(Object.keys(starterFiles(demo.text)).sort(), Object.keys(demo.text).sort());
   assert.equal(starterRecipeDoc(demo.text, "recipes/none@1.json"), undefined);
 });

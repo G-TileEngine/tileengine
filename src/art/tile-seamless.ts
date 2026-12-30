@@ -2,12 +2,13 @@ import { at, band, hash2 } from "./blocks.ts";
 import { PALETTE, ramp } from "./palette.ts";
 import { bakeRecipe, type BakeResult, type RecipeParamValues } from "./recipe-bake.ts";
 import { RECIPE_DEFAULT_OCTAVES, RECIPE_DEFAULT_SEED, RECIPE_MAX_DIM, type RecipeFail } from "./recipe-validate.ts";
+import { deriveVaryShift, NO_SHIFT, type VaryShift } from "./recipe-vary.ts";
 export const TILE_VARIANTS = 4, TILE_NOISE_SCALE = 6, TILE_TORUS_RADIUS = 1, TILE_HASH_SPAN = 4294967296, TILE_VARIANT_DEFAULT = 1, TILE_NOT_DECLARED = false, LINT_SEAM_DELTA_MAX = 0;
 export const TILE_SEAMLESS_DEFAULTS = { seed: RECIPE_DEFAULT_SEED, variant: 0, scale: TILE_NOISE_SCALE, octaves: RECIPE_DEFAULT_OCTAVES, kind: "fbm", mat: "grass", cell: 0 } as const;
 const D = TILE_SEAMLESS_DEFAULTS, ZERO = 0, ONE = 1, MIN_DIM = 1, STRIDE = 4, OPAQUE = 255, TAU = Math.PI * 2, OCTAVES_MAX = 8, HALF = 0.5;
 const HASH_X = 374761393, HASH_Y = 668265263, HASH_Z = 1442695041, HASH_W = 2246822519, HASH_S = 3266489917, HASH_MIX = 1274126177;
 export type TorusNoiseOptions = { readonly kind?: "vnoise" | "fbm"; readonly scale?: number; readonly octaves?: number };
-export type SeamlessTileOptions = TorusNoiseOptions & { readonly w: number; readonly h: number; readonly seed?: number; readonly variant?: number; readonly mat?: string };
+export type SeamlessTileOptions = TorusNoiseOptions & { readonly w: number; readonly h: number; readonly seed?: number; readonly variant?: number; readonly mat?: string; readonly shift?: VaryShift };
 export type TileSeamSource = { readonly w: number; readonly h: number; readonly rgba: ArrayLike<number>; readonly sample: (x: number, y: number) => ArrayLike<number> };
 export type SeamlessTile = TileSeamSource & { readonly rgba: Uint8Array; readonly variant: number; readonly seed: number };
 export type TileCell = { readonly c: number; readonly r: number };
@@ -91,8 +92,9 @@ export function bakeSeamlessTile(options: SeamlessTileOptions): SeamlessTile {
   torusOpts(options);
   const w = options.w, h = options.h, variant = options.variant ?? D.variant, seed = (options.seed ?? D.seed) + variant;
   const colours = ramp(options.mat ?? D.mat), own = { ...options };
+  const sh = options.shift ?? NO_SHIFT;
   const sample = (x: number, y: number): readonly number[] => {
-    const c = at(colours, band(torusNoise(x, y, w, h, seed, own), colours.length));
+    const c = at(colours, band(torusNoise(x + sh.dx, y + sh.dy, w, h, seed, own), colours.length));
     return [c[ZERO], c[ONE], c[2], OPAQUE];
   };
   const rgba = new Uint8Array(w * h * STRIDE);
@@ -140,7 +142,7 @@ export function bakeRecipeSeamlessTile(doc: unknown, params: RecipeParamValues |
     return { ok: true, seamless: false, variant: ZERO, tile: null, baked };
   }
   const c = cell?.c ?? D.cell, r = cell?.r ?? D.cell, variant = tileVariant(c, r, base, flags.variants);
-  const made = bakeSeamlessTile({ w: baked.baked.w, h: baked.baked.h, seed: base, variant, mat: firstMat(doc) });
+  const made = bakeSeamlessTile({ w: baked.baked.w, h: baked.baked.h, seed: base, variant, mat: firstMat(doc), shift: deriveVaryShift(doc, base) });
   return { ok: true, seamless: true, variant, tile: made, baked };
 }
 /** EA ruling A2-1g-R1: compare the stored column 0 and row 0 with samples one step past each edge, column w and row h, on the same source. Alpha is included. */
