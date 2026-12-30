@@ -1,0 +1,13 @@
+A	data/recipes/stone-lantern@1.json
+A	data/templates/demo.tileproj/recipes/stone-lantern@1.json
+M	src/art/debug-panels.ts
+M	src/art/index.ts
+M	src/art/recipe-bake.ts
+M	src/art/recipe-finish.ts
+A	src/art/recipe-vary.ts
+M	src/art/tile-seamless.ts
+M	tests/FLOOR
+A	tests/art/a2-1k-roll4-vary.test.ts
+M	tests/tools/f3b-pack.test.ts
+M	tests/tools/m1-1e-starter.test.ts
+M	tools/project/pack-template.ts

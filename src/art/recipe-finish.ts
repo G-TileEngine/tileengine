@@ -3,6 +3,7 @@ import { PALETTE, ramp, rgb, type Rgb } from "./palette.ts";
 import { applyFinishSelOutAo, type FinishOptions } from "./sel-out.ts";
 import { bayerStep, textureOffset, type TextureKind } from "./shade-modes.ts";
 import { colourise, outlineOf, type Sprite } from "./sprite.ts";
+import { NO_SHIFT, wrapCoord, type VaryShift } from "./recipe-vary.ts";
 /** v2 finish wiring (A2-1c): per-op shade.texture / shade.dither after the ops, then the CN-037 section 6 finish order sel-out, AO, dither, outer outline. v2 documents only; v1 bakes never call this module. */
 export type Obj = Record<string, unknown>;
 /** Named defaults (Law 12). The ink outline colour is PALETTE.outline.colour (#2a1630), the DSK v2 data contract ink colour. */
@@ -36,34 +37,37 @@ const put = (rgba: Uint8Array, i: number, c: Rgb): void => {
   rgba.set([c[RED], c[GREEN], c[BLUE]], i * STRIDE);
 };
 /** Per-op shade modes on the pixels each op still owns: dither picks the step from the continuous shade with Bayer 4x4, then texture adds its -1/0/+1 offset. The result is a locked step. */
-function opShadeModes(s: Sprite, step: number[], owner: Int16Array, ops: readonly unknown[], seed: number): void {
+function opShadeModes(s: Sprite, step: number[], owner: Int16Array, ops: readonly unknown[], seed: number, shift: VaryShift, seamless: boolean): void {
+  const hasShift = shift.dx !== ZERO || shift.dy !== ZERO;
   for (let i = ZERO; i < owner.length; i++) {
     const o = owner[i] ?? NO_OP, m = at(s.mat, i), sh = o === NO_OP || m === null ? null : shadeOf(ops[o]);
     if (sh === null || m === null || !shaded(ops[o])) {
       continue;
     }
-    const x = i % s.w, y = Math.floor(i / s.w), n = ramp(m).length, [cont, shown] = shadeAt(s, i, m);
-    const dithered = sh["dither"] === "bayer4" ? bayerStep(cont, x, y, n) : shown, tex = sh["texture"];
-    const off = typeof tex === "string" && TEXTURES.has(tex) ? textureOffset(tex as TextureKind, x, y, { seed, opIndex: o }) : ZERO;
+    const x = i % s.w, y = Math.floor(i / s.w), sx = hasShift ? (seamless ? wrapCoord(x + shift.dx, s.w) : x + shift.dx) : x, sy = hasShift ? (seamless ? wrapCoord(y + shift.dy, s.h) : y + shift.dy) : y;
+    const n = ramp(m).length, [cont, shown] = shadeAt(s, i, m), dithered = sh["dither"] === "bayer4" ? bayerStep(cont, sx, sy, n) : shown, tex = sh["texture"];
+    const texOpts = hasShift && seamless ? { seed, opIndex: o, wrap: { w: s.w, h: s.h } } : { seed, opIndex: o };
+    const off = typeof tex === "string" && TEXTURES.has(tex) ? textureOffset(tex as TextureKind, sx, sy, texOpts) : ZERO;
     step[i] = clamp(dithered + off, ZERO, n - ONE);
   }
 }
 /** Whole-sprite finish dither on the pre-outline RGBA: each authored pixel takes bayerStep of its continuous ramp position (a locked or sel-out/AO step is its own position, so it stays). */
-function finishDither(w: number, h: number, rgba: Uint8Array, mat: readonly (string | null)[], step: readonly number[], sh: readonly number[], nolin: readonly boolean[], owner: Int16Array): void {
-  const s: Sprite = { w, h, foot: [ZERO, ZERO], mat, step, sh, nolin };
+function finishDither(w: number, h: number, rgba: Uint8Array, mat: readonly (string | null)[], step: readonly number[], sh: readonly number[], nolin: readonly boolean[], owner: Int16Array, shift: VaryShift, seamless: boolean): void {
+  const s: Sprite = { w, h, foot: [ZERO, ZERO], mat, step, sh, nolin }, hasShift = shift.dx !== ZERO || shift.dy !== ZERO;
   for (let i = ZERO; i < owner.length; i++) {
     const m = at(mat, i);
     if (m === null || (owner[i] ?? NO_OP) === NO_OP || (rgba[i * STRIDE + ALPHA] ?? F.clear) === F.clear) {
       continue;
     }
-    const colours = ramp(m), [cont] = shadeAt(s, i, m), next = bayerStep(cont, i % w, Math.floor(i / w), colours.length);
+    const x = i % w, y = Math.floor(i / w), sx = hasShift ? (seamless ? wrapCoord(x + shift.dx, w) : x + shift.dx) : x, sy = hasShift ? (seamless ? wrapCoord(y + shift.dy, h) : y + shift.dy) : y;
+    const colours = ramp(m), [cont] = shadeAt(s, i, m), next = bayerStep(cont, sx, sy, colours.length);
     put(rgba, i, colours[next] ?? NO_RGB);
   }
 }
 /** Runs the v2 finish for one baked sprite and returns the final RGBA. Order: per-op shade modes, colourise, sel-out, AO, finish dither, outer outline (tinted or ink). Inputs are never mutated. */
-export function finishV2(sprite: Sprite, doc: Obj, ops: readonly unknown[], owner: Int16Array, seed: number): Uint8Array {
+export function finishV2(sprite: Sprite, doc: Obj, ops: readonly unknown[], owner: Int16Array, seed: number, shift: VaryShift = NO_SHIFT, seamless = false): Uint8Array {
   const { w, h, mat, nolin } = sprite, step = [...sprite.step], fin = finishOf(doc);
-  opShadeModes(sprite, step, owner, ops, seed);
+  opShadeModes(sprite, step, owner, ops, seed, shift, seamless);
   const shadedSprite: Sprite = { ...sprite, step }, full = colourise(shadedSprite), edge = outlineOf(shadedSprite), rgba = full.slice();
   for (let i = ZERO; i < edge.length; i++) {
     if (at(mat, i) === null) {
@@ -76,7 +80,7 @@ export function finishV2(sprite: Sprite, doc: Obj, ops: readonly unknown[], owne
   const so = sel || ao !== undefined ? applyFinishSelOutAo({ w, h, rgba, mat, step, opIndex: owner }, finishOpts, roles) : null;
   const out = so === null ? rgba : so.rgba, outStep = so === null ? step : so.step;
   if (fin?.["dither"] === "bayer4") {
-    finishDither(w, h, out, mat, outStep, sprite.sh, nolin, owner);
+    finishDither(w, h, out, mat, outStep, sprite.sh, nolin, owner, shift, seamless);
   }
   const ink = (fin?.["outline"] ?? F.outline) === "ink" ? rgb(PALETTE.outline.colour) : null;
   for (let i = ZERO; i < edge.length; i++) {

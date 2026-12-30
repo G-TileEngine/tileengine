@@ -5,6 +5,7 @@ import { colourise, type Shadow, type Sprite, type Tile } from "./sprite.ts";
 import { applyV2Op, mirrorOverEvals, mirrorShade, resolveV2Mats, v2ShadowAuto, type V2State } from "./recipe-v2-ops.ts";
 import { autoShadow, mirrorAxis, mirrorOwned, placeAt, registerAnchors, resolveAt, shadowPivot, writtenBox, type AnchorBook } from "./sockets.ts";
 import { finishV2, v2FinishWanted } from "./recipe-finish.ts";
+import { deriveVaryShift, NO_SHIFT, wrapCoord, type VaryShift } from "./recipe-vary.ts";
 import { RECIPE_DEFAULT_K, RECIPE_DEFAULT_OCTAVES, RECIPE_DEFAULT_SALT, RECIPE_DEFAULT_SEED, RECIPE_MAX_DIM, RECIPE_MAX_WRITES, validateArtRecipe, type ArtRecipe, type ArtRecipeOp, type ArtRecipeParam, type ArtRecipeShade, type ArtRecipeWhen, type RecipeFail } from "./recipe-validate.ts";
 export type RecipeParamValues = Readonly<Record<string, string | number | boolean>>;
 export type RecipeWarning = { readonly code: "recipeParamInvalid"; readonly param: string; readonly reason: string };
@@ -39,8 +40,9 @@ export function resolveParams(recipe: ArtRecipe, raw?: RecipeParamValues): { rea
 }
 export const canonicalParams = (recipe: ArtRecipe, raw?: RecipeParamValues): string => JSON.stringify(resolveParams(recipe, raw).resolved);
 const whenPasses = (w: ArtRecipeWhen | undefined, r: Readonly<Record<string, string | number | boolean>>): boolean => w === undefined || ((w.eq === undefined || r[w.param] === w.eq) && (w.gte === undefined || (typeof r[w.param] === "number" && (r[w.param] as number) >= w.gte)) && (w.lte === undefined || (typeof r[w.param] === "number" && (r[w.param] as number) <= w.lte)));
-function shadeCell(sh: ArtRecipeShade, mat: string, x: number, y: number, nx: number, ny: number, seed: number): readonly [number, number] {
-  const n = sh.noise === undefined ? 0 : ((sh.noise.kind === "vnoise" ? vnoise(x, y, sh.noise.scale, seed + (sh.noise.salt === undefined ? RECIPE_DEFAULT_SALT : sh.noise.salt)) : fbm(x, y, sh.noise.scale, seed + (sh.noise.salt === undefined ? RECIPE_DEFAULT_SALT : sh.noise.salt), sh.noise.octaves === undefined ? RECIPE_DEFAULT_OCTAVES : sh.noise.octaves)) - 0.5) * 2 * sh.noise.amp;
+function shadeCell(sh: ArtRecipeShade, mat: string, x: number, y: number, nx: number, ny: number, seed: number, shift: VaryShift = NO_SHIFT, seamless = false, w = 0, h = 0): readonly [number, number] {
+  const sx = shift.dx === 0 ? x : seamless ? wrapCoord(x + shift.dx, w) : x + shift.dx, sy = shift.dy === 0 ? y : seamless ? wrapCoord(y + shift.dy, h) : y + shift.dy;
+  const n = sh.noise === undefined ? 0 : ((sh.noise.kind === "vnoise" ? vnoise(sx, sy, sh.noise.scale, seed + (sh.noise.salt === undefined ? RECIPE_DEFAULT_SALT : sh.noise.salt)) : fbm(sx, sy, sh.noise.scale, seed + (sh.noise.salt === undefined ? RECIPE_DEFAULT_SALT : sh.noise.salt), sh.noise.octaves === undefined ? RECIPE_DEFAULT_OCTAVES : sh.noise.octaves)) - 0.5) * 2 * sh.noise.amp;
   const top = ramp(mat).length - 1;
   if (sh.kind === "flat") return "step" in sh ? (n === 0 ? [clamp(sh.step, 0, top), 0] : [-1, clamp(sh.step / Math.max(top, 1) + n, 0, 1)]) : [-1, clamp(sh.shade + n, 0, 1)];
   if (sh.kind === "sphere") {
@@ -83,6 +85,8 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
     }
     return true;
   };
+  const shift = v2 ? deriveVaryShift(v2doc, seed) : NO_SHIFT, seamless = v2 && typeof v2doc["tile"] === "object" && v2doc["tile"] !== null && (v2doc["tile"] as Record<string, unknown>)["seamless"] === true;
+  const shadeAt = shift.dx !== 0 || shift.dy !== 0 ? (s: ArtRecipeShade, m: string, x: number, y: number, nx: number, ny: number, sd: number): readonly [number, number] => shadeCell(s, m, x, y, nx, ny, sd, shift, seamless, w, h) : shadeCell;
   const book: AnchorBook | null = v2 ? registerAnchors(v2doc, w, h, foot) : null;
   const applyOp = (rawOp: ArtRecipeOp): boolean | RecipeFail => {
     let op = rawOp;
@@ -97,7 +101,7 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
       }
       v2s.writes = writes;
       curLayer = typeof src["layer"] === "string" ? src["layer"] : null;
-      const r = applyV2Op(placed, v2doc, { w, h, mat, step, sh, nolin, sink, ownLayer, layer: curLayer, owner, op: curOp }, v2s, resolved, shadeCell, seed);
+      const r = applyV2Op(placed, v2doc, { w, h, mat, step, sh, nolin, sink, ownLayer, layer: curLayer, owner, op: curOp }, v2s, resolved, shadeAt, seed);
       if (r === "skip") return true;
       if (r !== "v1") {
         writes = v2s.writes;
@@ -134,7 +138,7 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
       const ry0 = Math.max(op.y, 0), ry1 = Math.min(op.y + op.h, h), rx0 = Math.max(op.x, 0), rx1 = Math.min(op.x + op.w, w);
       for (let y = ry0; y < ry1; y++) {
         for (let x = rx0; x < rx1; x++) {
-          const [st, sv] = shadeCell(op.shade, op.mat, x + 0.5, y + 0.5, ((x - op.x + 0.5) / op.w) * 2 - 1, ((y - op.y + 0.5) / op.h) * 2 - 1, seed);
+          const [st, sv] = shadeAt(op.shade, op.mat, x + 0.5, y + 0.5, ((x - op.x + 0.5) / op.w) * 2 - 1, ((y - op.y + 0.5) / op.h) * 2 - 1, seed);
           if (!putPx(x, y, op.mat, st, sv)) return false;
         }
       }
@@ -146,7 +150,7 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
         for (let x = ex0; x <= ex1; x++) {
           const nx = (x + 0.5 - op.cx) / op.rx, ny = (y + 0.5 - op.cy) / op.ry;
           if (nx * nx + ny * ny > 1) continue;
-          const [st, sv] = shadeCell(op.shade, op.mat, x + 0.5, y + 0.5, nx, ny, seed);
+          const [st, sv] = shadeAt(op.shade, op.mat, x + 0.5, y + 0.5, nx, ny, seed);
           if (!putPx(x, y, op.mat, st, sv)) return false;
         }
       }
@@ -190,7 +194,7 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
     const budget = { writes };
     let over = false;
     const relight = (sx: number, sy: number, dx: number, dy: number): readonly [number, number] | null => {
-      const lit = mirrorShade(placed as Record<string, unknown>, v2doc, v2s, shadeCell, seed, sx, sy, dx, dy);
+      const lit = mirrorShade(placed as Record<string, unknown>, v2doc, v2s, shadeAt, seed, sx, sy, dx, dy);
       over = over || mirrorOverEvals(lit);
       return lit;
     };
@@ -218,7 +222,7 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
       book.boxes.set(src["id"], skipped ? null : writtenBox(owner, before, oi, w, src["op"] === "carve"));
     }
   }
-  const sprite: Sprite = { w, h, foot, mat, step, sh, nolin }, rgba = v2 && v2FinishWanted(v2doc, recipe.ops) ? finishV2(sprite, v2doc, recipe.ops, owner, seed) : colourise(sprite);
+  const sprite: Sprite = { w, h, foot, mat, step, sh, nolin }, rgba = v2 && v2FinishWanted(v2doc, recipe.ops) ? finishV2(sprite, v2doc, recipe.ops, owner, seed, shift, seamless) : colourise(sprite);
   if (v2 && v2ShadowAuto(recipe.shadow) && book !== null) {
     shadow = autoShadow(mat, w, shadowPivot(book, foot));
   }

@@ -5,6 +5,8 @@ import { gateReadability1x } from "./readability.ts";
 import { bakeRecipeInspect, NO_OP } from "./recipe-inspect.ts";
 import { RECIPE_DEFAULT_SEED, RECIPE_MAX_DIM, validateArtRecipe, type RecipeFail } from "./recipe-validate.ts";
 import { type RecipeParamValues } from "./recipe-bake.ts";
+import { mulberry32, rollVaryParams } from "./recipe-vary.ts";
+export { mulberry32 };
 import { sha256Hex } from "./ref-palette.ts";
 export type PanelPixels = { readonly w: number; readonly h: number; readonly rgba: Uint8Array };
 export type PanelId = "silhouette" | "valueCheck" | "stageZoom" | "onionFoot" | "opId" | "lintOverlay";
@@ -150,16 +152,6 @@ export function canonicalJson(v: unknown): string {
   return text === undefined ? NULL_TEXT : text;
 }
 export const recipeCanonicalHash = (doc: unknown): string => sha256Hex(new TextEncoder().encode(canonicalJson(doc)));
-export function mulberry32(seed: number): () => number {
-  let a = seed >>> ZERO;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> ZERO;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | ONE);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return (t ^ (t >>> 14)) >>> ZERO;
-  };
-}
 export function variantSeed(canonicalHash: string, baseSeed: number, slot: number): number {
   const hex = sha256Hex(new TextEncoder().encode(canonicalHash + ":" + String(baseSeed) + ":" + String(slot)));
   return Number.parseInt(hex.slice(ZERO, D.hashWordHex), SHIFT);
@@ -170,11 +162,12 @@ export function rollVariants(doc: unknown, params: RecipeParamValues | undefined
   const baseSeed = seed === undefined ? RECIPE_DEFAULT_SEED : seed >>> ZERO, canonicalHash = recipeCanonicalHash(doc), given = params ?? NO_PARAMS;
   const variants: VariantCandidate[] = [];
   for (let slot = ZERO; slot < D.variantsCount; slot++) {
-    const vs = variantSeed(canonicalHash, baseSeed, slot), seen = bakeRecipeInspect(checked.recipe, params, vs, tile);
+    const vs = variantSeed(canonicalHash, baseSeed, slot), slotParams = rollVaryParams(checked.recipe, given, vs);
+    const seen = bakeRecipeInspect(checked.recipe, slotParams, vs, tile);
     if (!seen.ok) return seen;
     const health = lintArtHealth(seen.baked, seen.attribution), read = gateReadability1x(seen.baked, seen.attribution);
     const reasons = [...health.findings.filter((f) => f.severity !== "info").map((f) => f.code), ...read.reasons];
-    variants.push({ slot, seed: vs, params: { ...given }, rgba: seen.baked.rgba, w: seen.baked.w, h: seen.baked.h, keeper: health.ok && read.pass, reasons });
+    variants.push({ slot, seed: vs, params: slotParams, rgba: seen.baked.rgba, w: seen.baked.w, h: seen.baked.h, keeper: health.ok && read.pass, reasons });
   }
   return { ok: true, canonicalHash, variants };
 }
