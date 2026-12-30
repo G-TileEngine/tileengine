@@ -1,6 +1,6 @@
 # TileEngine Feature Inventory
 
-Baseline: `main` `498246fb`, 24 Dec 2026 (Step H3b r1 merged, PR #205, 1581 tests).
+Baseline: `main` `d0985ba1`, 30 Dec 2026 (Step SB-1a2 r1 merged, PR #241, 1758 tests).
 Purpose: read weekly after reset against planned work, to avoid forgetting or duplicating existing features.
 
 ## Engine Core & Sim
@@ -23,7 +23,7 @@ Purpose: read weekly after reset against planned work, to avoid forgetting or du
 ## Renderer & FX
 - Canvas host, input, pan & standing-object scene renderer
 - Sun, lights, tile & crate shadows
-- Stepped-band sunny look in JS & GL (Bayer dither removed)
+- Stepped-band sunny look in JS & GL (renderer Bayer dither removed; art recipes still use `bayer4` dithering, A1-1e)
 - Time-of-day lighting regimes (`day`, `morning`, `evening`, `night`) & night light pools with lite-tier fallback
 - Optional object facing draws (`objects[].facing` N/E/S/W)
 - FX budgets & particle pool
@@ -39,6 +39,9 @@ Purpose: read weekly after reset against planned work, to avoid forgetting or du
 - Triple-A Combat HUD v2 shell: portrait plate, `W1/2 | 2X | ||` strip, HP & Aura orbs, skill deck & `steadyUi()`
 - Smart Target Picker, action queue (max 4), `READY` ribbon & `cancel_and_refund`
 - `WIRE` directional tile & orientation layer & direct empty-tile tap `MOVE`
+- Combat → Free Roam afterglow & `||` Pause/Fullscreen sheet (H4a)
+- Passage `>>`/`<<`, generic interactables, loot crate & `INTERACT` pad (H4b)
+- Combat Test Realm chaos test suite (H4c)
 
 ## Art & Recipes
 - Palette ramps, base shapes & procedural sprite/block baker
@@ -46,6 +49,19 @@ Purpose: read weekly after reset against planned work, to avoid forgetting or du
 - Project recipe reader (`recipes/`, `objects[].recipe` mutual exclusion)
 - Tile resolution chain (`map.tile` → `settings.tileSize` → `16`)
 - `moss-crate@1` showcase recipe (tile 32 & zero-crop tile 48)
+- Op-ID pixel attribution (`bakeRecipeInspect`, `opAt`, `occludedOps`, A1-1a)
+- Art Health lint I & II (`lintArtHealthI`, `lintArtHealthII`, `lintArtHealth`, A1-1b/A1-1c) & 1× readability gate (`gateReadability1x`, A1-1d)
+- Bayer 4×4 ordered dither & procedural micro-textures (`shingle`, `brick`, `bark`, `leafCluster`, A1-1e)
+- Reference palette extraction in Lab & guide underlay mask (`extractRefPalette`, `guideMask`, `downscaleRef`, A1-1f)
+- Creator debug panels (`debugPanels`, silhouette, value check, 4× stage zoom, onion foot, Op-ID, lint overlay) & deterministic Roll 4 (`rollVariants`, `pickVariant`, A1-1g)
+- Sel-out, contact AO & finish pass (`applySelOut`, `applyContactAo`, `applyFinishSelOutAo`, A1-1h)
+- Shared `art-recipe` v2 grammar (`src/types/art-recipe-v2-grammar.ts`), dual v2 readers & parity fixtures (DSK-v2a/DSK-v2b)
+- `art-recipe` v2 interpreter: SDF primitives & `shape` raster (A2-1a), smooth booleans (`smin`) & standalone `carve` (A2-1b), v2 finish wiring (`recipe-finish.ts`, A2-1c), sockets & `at` anchoring (A2-1d), `mirrorX` & `shadow: "auto"` (A2-1e)
+- Display-only normal map export (`bakeNormalMap`, `bakeRecipeNormalMap`, A2-1f)
+- Torus-wrapped seamless tiles & `tileSeam` check (A2-1g) and 16/47-mask autotile baker (`bakeAutotile`, A2-1h)
+- `cleanEdge` pixel-art upscaler, portrait modes, rotation & FX look (A2-1i/A2-1j)
+- `recipe-lint` envelope, remaining lint checks, fix hints & M1–M8 art macros (BG-1a/BG-1b)
+- Colourblind simulation (Viénot 1999 protan/deutan/tritan) & CIEDE2000 colour-pair verdict (`src/art/cvd.ts`, A4-1)
 
 ## Maker & Editor UI
 - Maker home, project list & local store
@@ -77,6 +93,8 @@ Purpose: read weekly after reset against planned work, to avoid forgetting or du
 - Collapsible active-canvas tray, Erase & Events dock tools
 - Colourful Toy-Box visual skin & picture icons
 - Phase 0 sweep: 44 px Blank cells, banner/toast clearance, friendly object names, lighting label, object Blocks toggle & Units slider toast
+- Unit Sheet v2: Units list, bottom toast, Unit Sheet home & tabs, inline stats reset (U-1a), Preview-on-stage card & read-only Art tab (U-1b), Abilities tab cards & searchable top-search picker (U-2a), Ability Details with reach pills, 7×7 grid, full-bleed effect preview & static effect cards (U-3)
+- Bake Sketchbook Studio Sheet: shell & live 1×/2×/4× Sketch preview with Grid/Foot toggles (SB-1a) and `Choose a recipe` modal bottom sheet with grouped versions & lazy thumbnails (SB-1a2)
 
 ## Data, Save & Export
 - `tile-project` v6 manifest & project loader
@@ -100,12 +118,14 @@ Purpose: read weekly after reset against planned work, to avoid forgetting or du
 - Idea entries (`npc-role`, `effect-reactions`, `tool-swing`)
 
 ## QA & Verification
-- `npm run green` full gate runner & `tests/FLOOR` (1581 tests)
+- `npm run green` full gate runner & `tests/FLOOR` (1758 tests)
 - TypeScript root check (`tsc --noEmit`), tools check (`typecheck:tools`) & ESLint zero-warning gate
-- `depcruise` boundary check (204 modules, 0 violations)
+- `depcruise` boundary check (224 modules, 0 violations)
 - `check:state`, `check:law`, `check:diff` & 400-line `step-size` cap
 - Doc citation checker (`doc-cites`)
 - Box-path scanner (`tools/checks/box-paths.ts`, Checks r1)
+- Kit pre-send checker (`tools/checks/kit-presend.ts` Parts 1–7, `--pixels`, `--ui`, shared pixel proof, Checks r2/r2b)
+- QA verification runner (`tools/checks/qa-verify.ts`: `publish`, `pr`, `phone`, `pixels`, Checks r3/r3b)
 - 37-check browser smoke harness (`step-f3c-b2s`, pinned)
 - Per-step mutation/plant harnesses (`plants-re1*.py`)
 - Editor↔Test parity, frozen-PNG export, perf & parity test suites
