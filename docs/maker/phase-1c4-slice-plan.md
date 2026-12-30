@@ -1,12 +1,12 @@
 # Phase 1c.4 slice plan — Bake Sketchbook + A4/A5 colourblind linter
 
-Status: amended plan for Phase 1c.4 (v4, 13 slices). Base `1b798218acfa7abae6532481d38c87c2a3636a3e` (A2-1k merged as PR #242 `e0a15bae`), `tests/FLOOR` 1765.
+Status: amended plan for Phase 1c.4 (v5, 14 slices). Base `1b798218acfa7abae6532481d38c87c2a3636a3e` (A2-1k merged as PR #242 `e0a15bae`), `tests/FLOOR` 1765.
 
 Precedence: `docs/maker/bake-sketchbook-colour-format-rulings.md` and `docs/maker/roll4-vary-rulings.md` win on shapes and bake rules. `docs/maker/master-plan-2026-12-23.md` line 71 wins on on-screen wording. The screen design is `docs/maker/bake-sketchbook-1c4-ux-v2.md`.
 
-## Why thirteen slices
+## Why fourteen slices
 
-`docs/maker/master-plan-2026-12-23.md` line 218 estimates about 4–5 slices for Phase 1c.4. This plan uses thirteen, each kept within the 350-line target:
+`docs/maker/master-plan-2026-12-23.md` line 218 estimates about 4–5 slices for Phase 1c.4. This plan uses fourteen, each kept within the 350-line target:
 
 - Splitting the recipe picker bottom sheet out of SB-1a into SB-1a2 (EA ruling SB-1a-R1) keeps both UI slices cleanly within the 350-line target instead of exceeding the 400-line cap.
 - Splitting the Debug tab (four creator panels) and first tab bar (`Sketch · Debug`) out of SB-1b into SB-1b1 (EA ruling SB-1b-R1) keeps both slices cleanly within the 350-line target instead of exceeding the 400-line cap (combined scope measured ~430 counted lines).
@@ -14,6 +14,7 @@ Precedence: `docs/maker/bake-sketchbook-colour-format-rulings.md` and `docs/make
 - Shipped `rollVariants` varies only the slot seed and does not yet apply `vary.params` or `vary.shift`. Implementing CN-038 §6 and `docs/maker/roll4-vary-rulings.md` before SB-1b is A2-1k.
 - The UX design proposes a Palette tab that no earlier slice filled. It is SB-1b2, split from SB-1b so the reference row and the Palette tab each stay within budget.
 - Splitting the Reference row and local file decode out of SB-1b into SB-1r (EA ruling SB-1b-R6) keeps SB-1b on the Roll 4 strip only. The combined Roll 4 + reference kit measured 400 counted lines, exactly the hard cap, and its reference decode took 7–8 s for 4000×3000 to 12000×9000 pictures on desktop headless Chrome.
+- The CEO approved fixing two v2 art-recipe gaps in Phase 1c.4, before Phase 1c.5 starts making art. Thin strokes, per-op outline/sel-out opt-outs, and open holes are the non-UI slice A2-1m (CN-039).
 - DSK places semantic-colour resolution and the session `colour-lint` v1 report outside pure `src/art/`, because they read project data and play-stage constants. That is the non-UI slice A4-2.
 - DSK records that play-stage paints unit tokens from the hardcoded `TEAM` table and does not read `team_colours`. Showing an Auto-Fix in Test is A5-3.
 
@@ -32,10 +33,11 @@ Tabs appear only once their content is built. A tab with nothing behind it would
 | 7 | SB-1b1 | Debug tab with the four creator panels (`Silhouette`, `Grey`, `1× / 4×`, `Onion`, read-only recipe name + `vN` sticky preview, no thumb bar before SB-1c), which adds the first tab bar (`Sketch · Debug`). Recipe choice and session seed/params survive tab switches; writes nothing to the project. Shipped, reuse, do not rebuild: `src/art/debug-panels.ts` (A1-1g: `debugPanels`, `panelSilhouette`, `panelValueCheck`, `panelStageZoom`, `panelOnionFoot`). | SB-1b |
 | 8 | SB-1b2 | Palette tab (`extractRefPalette`, guide toggle on Sketch, ramp highlight on Sketch, locked palette list, `Copy Ramps for AI`, `Clear Reference`). Shipped, reuse, do not rebuild: `src/art/ref-palette.ts` (A1-1f: `extractRefPalette`, `guideMask`, `downscaleRef`). | SB-1b1, SB-1r |
 | 9 | SB-1c | Debug tab additions: Op-ID, Marks, display-only Normals, Art Health accordion (`lintRecipe`, `1×` readability, `fixHint`), M1–M8 Macros accordion, `Copy checks.json`, `Copy Macros for AI`, `paletteLock` pill on Palette. | SB-1b2, shipped `lintRecipe` & macros |
-| 10 | A4-2 | Non-UI. Semantic-colour resolver (per DSK ruling §1) + `colour-lint` v1 session report (per DSK ruling §2). Includes `read-only` `stage` and `maker` checks; unit-tested with no UI. | A4-1 |
-| 11 | A5-1 | Colour tab in Sketchbook: split preview, mode pill, team-colour cards, advice-only cards (no numeric diff), `Copy for AI`, quiet badge on Bake. | A4-2, SB-1c |
-| 12 | A5-2 | `Auto-Fix Colours` + single undo step for `team_colours` pairs only (DSK ruling §3). Writes `project.json` under `project.settings.team_colours` via the existing atomic save path; never rewrites `recipes/` or `tilesets/`. | A5-1 |
-| 13 | A5-3 | `play-stage` reads `project.settings.team_colours` (defaulting to the existing `TEAM` constants when absent) so an Auto-Fix shows in Test; no format change. | A5-2 |
+| 10 | A2-1m | Non-UI. Thin strokes via the existing `capsule` (no new tree kind, no `stroke` role), per-op outline/sel-out opt-outs, and `finish.holes`, per CN-039 (`handoff/change-notices/CN-039-art-recipe-edges-holes.md`, project-format r49). Flat `outline?` and `selout?` booleans, default `true`, on `put`, `rect`, `ellipse`, `stamp`, `place` and `shape`; not allowed on `carve` or `base`. `outline: false` stops the op's pixels seeding the outer outline through a separate mask, not the sprite `nolin` flag. `selout: false` exempts the op's pixels from sel-out and AO darkening. Doc-level `finish.holes` `"fill"` or `"open"`, default `"fill"`; `"open"` leaves enclosed holes transparent. Optional, additive, no `formatVersion` bump (stays 2). Both readers use the CN-039 §3 validator messages: `op[i] bad outline`, `op[i] bad selout`, `op[i] unknown key`, `bad finish holes`, `bad finish`; add those cases to `tests/fixtures/recipe-parity/cases.json`. No lint check changes. Fixture: `pelican-bike@1` (UX's 36×32 v2, `share/pelican-bike-test/`) before/after, plus DSK's keyed variant `pelican-bike-cn039@1`: `holes: "open"` clears 70 outline px and the wheels become rings; adding `outline: false` on the frame (`frame_r`, `frame_b`, `frame_g`), handlebars, crank and leg brings it to 94 px, with no authored pixel changed. With the new keys absent, keep byte-identical: the v1 `moss-crate` bake `5c8bbaec…`, CRATE_32 `99ef690d…`, CRATE_48 `97047142…`, A2-1c lifted v2 == v1, `stone-lantern@1` (including no `nolin` rim change), and all 24 BG-1a fixture bakes; hooded-mage and skeleton stay unchanged. QA visual check of the pelican before/after. Phone rows, because it edits `src/art`. Size about 280–360 lines; if over 400, split into A2-1m1 (outline/selout opt-outs) and A2-1m2 (holes). Lands before the Phase 1c.5 art. | SB-1c merged; CN-039 and project-format r49 landed on main (a CoS push) |
+| 11 | A4-2 | Non-UI. Semantic-colour resolver (per DSK ruling §1) + `colour-lint` v1 session report (per DSK ruling §2). Includes `read-only` `stage` and `maker` checks; unit-tested with no UI. | A4-1 |
+| 12 | A5-1 | Colour tab in Sketchbook: split preview, mode pill, team-colour cards, advice-only cards (no numeric diff), `Copy for AI`, quiet badge on Bake. | A4-2, SB-1c |
+| 13 | A5-2 | `Auto-Fix Colours` + single undo step for `team_colours` pairs only (DSK ruling §3). Writes `project.json` under `project.settings.team_colours` via the existing atomic save path; never rewrites `recipes/` or `tilesets/`. | A5-1 |
+| 14 | A5-3 | `play-stage` reads `project.settings.team_colours` (defaulting to the existing `TEAM` constants when absent) so an Auto-Fix shows in Test; no format change. | A5-2 |
 
 ## Phase 1c.5 follow-on (first code slice)
 
@@ -51,6 +53,8 @@ Tabs appear only once their content is built. A tab with nothing behind it would
 4. **SB-1b split (EA ruling SB-1b-R1):** combining Reference row + local file decode, Roll 4 Variants strip, Debug tab (4 creator panels), and the `Sketch · Debug` tab bar measured ~430 counted lines (over the 350 target and 400 cap). Split into `SB-1b` and `SB-1b1` (Debug tab + `Sketch · Debug` tab bar, depends on `SB-1b`).
 5. **No dead buttons:** tabs appear only once their content is built; SB-1a, SB-1a2, SB-1b, and SB-1r have no tab bar.
 6. **SB-1b reference split (EA ruling SB-1b-R6):** the combined Roll 4 + reference kit measured 400 counted lines, exactly the hard cap, against the ≤350 target. Its reference decode took 7–8 s for 4000×3000 to 12000×9000 pictures on desktop headless Chrome, which would freeze a phone's main thread with no busy state. Split the Reference row and local file decode into `SB-1r`, placed after `SB-1b` and before `SB-1b2`. `SB-1b` keeps only the Roll 4 Variants strip and the `Bake` + `Roll 4 Variants` thumb bar, with no tab bar. See `step-sb-1b-r1-kit-review.md`, `step-sb-1b-r1-kit-review-v2.md`, and `step-sb-1b-r1-kit-review-v3.md`.
+7. **A2-1m colour cap (EA ruling A2-1m-R3):** the 16-colour Art Health cap stays per sprite as a warning only, to be revisited per subject later with evidence.
+8. **A2-1m thin strokes:** thin strokes use the existing `capsule` with `r > 0`, so no new primitive is needed.
 
 ## Parked beyond 1c.4
 
@@ -64,4 +68,5 @@ Tabs appear only once their content is built. A tab with nothing behind it would
 - After **SB-1a2**: recipe picker bottom sheet switches between all valid project recipes with lazy visible-row thumbnails, version grouping (`@10` before `@2`), and session-only seed/params rules.
 - After **A2-1k**: `rollVariants` and `bakeRecipe` apply `vary.params` and pattern-origin `vary.shift`; shipped v2 starter recipe visibly changes proportions and colours across Roll 4.
 - After **SB-1c**: complete Sketch + Palette + Debug loop with `lintRecipe`, `1×` readability, M1–M8 macros, and `checks.json` export.
+- After **A2-1m**: `pelican-bike@1` wheels become rings and thin strokes stay readable; pelican lint stays 100/100 unchanged; existing bakes with the new keys absent stay byte-identical; ready for the Phase 1c.5 art.
 - After **A5-3**: complete Colourblind Linter loop with Auto-Fix reflected in Test.
