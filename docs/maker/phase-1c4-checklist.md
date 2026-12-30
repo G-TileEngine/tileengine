@@ -1,64 +1,30 @@
-# Phase 1c.4 checklist
+# Phase 1c.4 closeout checklist
 
-Maps locked 1c.4 items to a slice or a parked note.
+Status: amended draft (v2, 11 slices). Base `8b544a884bb6a06797737ee673c0a79a6cdc999c` (A4-1 merged as PR #239 `edd7d762`), `tests/FLOOR` 1742.
 
-"DSK rulings" means `docs/maker/bake-sketchbook-colour-format-rulings.md`.
+## Slices (11 total)
 
-| Item | Source | Where |
-|---|---|---|
-| Page shell | `docs/maker/master-plan-2026-12-23.md` line 218; `docs/maker/art-recipe-v2-bake-sketchbook-arch.md` line 366; `docs/maker/bake-sketchbook-1c4-ux-v2.md` line 35 | SB-1a |
-| Add `bakeSketchbook` to `STUDIO_CAPS` | `docs/maker/bake-sketchbook-1c4-ux-v2.md` line 35 | SB-1a |
-| Live redraw, 1×/2×/4×, Grid, Foot | `docs/maker/grok-build-sketchbook.md` line 14; `docs/maker/bake-sketchbook-1c4-ux-v2.md` lines 151–153 | SB-1a |
-| Bake refreshes built checks | `docs/maker/bake-sketchbook-1c4-ux-v2.md` line 157; DSK rulings line 13 | SB-1a |
-| Recipe picker, list, empty state | `docs/maker/bake-sketchbook-1c4-ux-v2.md` lines 61–142 | SB-1a |
-| Picker thumbnails baked lazily for visible rows only | `docs/maker/bake-sketchbook-1c4-ux-v2.md` line 100; `RECIPE_MAX_PROJECT = 256` | SB-1a |
-| Default seed `RECIPE_DEFAULT_SEED` | `docs/maker/bake-sketchbook-1c4-ux-v2.md` line 118 | SB-1a |
-| Drop-in reference | `docs/maker/master-plan-2026-12-23.md` line 218; `docs/maker/art-recipe-v2-bake-sketchbook-arch.md` lines 212–219; `docs/maker/offline-art-vfx-3wave-ux.md` line 41 | SB-1b |
-| 4-panel toggle | `docs/maker/master-plan-2026-12-23.md` line 218; `docs/maker/offline-art-vfx-3wave-ux.md` lines 9–13; `docs/maker/bake-sketchbook-1c4-ux-v2.md` line 188 | SB-1b |
-| Roll 4 strip | `docs/maker/master-plan-2026-12-23.md` line 218; `docs/maker/offline-art-vfx-3wave-ux.md` lines 14–15; `docs/maker/bake-sketchbook-1c4-ux-v2.md` line 156 | SB-1b, shipped `rollVariants` only |
-| Roll 4 mutation beyond seed | `docs/maker/offline-art-vfx-3wave-ux.md` line 15; `docs/maker/bake-sketchbook-1c4-ux-v2.md` line 159 | Parked |
-| Picking a keeper writes nothing | `docs/maker/art-recipe-v2-bake-sketchbook-arch.md` line 236 | SB-1b session only |
-| Palette tab | `docs/maker/bake-sketchbook-1c4-ux-v2.md` lines 163–179 | SB-1b2 |
-| Copy Ramps for AI, CN-038 palette-extract v1 | `docs/maker/bake-sketchbook-1c4-ux-v2.md` line 177 | SB-1b2 |
-| `Change` only on Sketch reference row | `docs/maker/bake-sketchbook-1c4-ux-v2.md` lines 154 and 172 | SB-1b and SB-1b2 |
-| Sketchbook diagnostic views | `docs/maker/wave2-closeout-checklist.md` line 139 | SB-1b and SB-1c |
-| Op-ID, Marks | `docs/maker/bake-sketchbook-1c4-ux-v2.md` lines 189–190; `docs/maker/art-recipe-v2-bake-sketchbook-arch.md` line 411 | SB-1c |
-| Normals display | `docs/maker/wave2-closeout-checklist.md` line 63; `docs/maker/bake-sketchbook-1c4-ux-v2.md` line 191 | SB-1c, display only |
-| Normal PNG export | `docs/maker/wave2-closeout-checklist.md` line 63; DSK rulings line 121 | Parked |
-| Art Health, 1× readability | `docs/maker/offline-art-vfx-3wave-ux.md` line 43; `docs/maker/bake-sketchbook-1c4-ux-v2.md` lines 192–193 | SB-1c |
-| First caller of `lintRecipe` and macros | Phase 1c.3 shipped both with no caller; `docs/maker/bake-sketchbook-1c4-ux-v2.md` line 194 | SB-1c |
-| Copy checks.json, recipe-lint v1 with fixHint | DSK rulings lines 16 and 69–73; `docs/maker/bake-sketchbook-1c4-ux-v2.md` line 195 | SB-1c, copy only |
-| Copy Macros for AI | `docs/maker/bake-sketchbook-1c4-ux-v2.md` line 285 | SB-1c |
-| Palette-lock pill | `docs/maker/bake-sketchbook-1c4-ux-v2.md` line 174 | SB-1c |
-| Tile tools | `docs/maker/wave2-closeout-checklist.md` line 80 | Parked |
-| A4 maths | `docs/maker/master-plan-2026-12-23.md` line 218; `docs/maker/accessibility-novelist-suite-ux.md` lines 89–94 and 198 | A4-1 |
-| Pair verdict shape | DSK rulings lines 100–113 | A4-1 |
-| Shape cue recorded, level unchanged | DSK rulings line 113; `docs/maker/accessibility-novelist-suite-ux.md` line 105 | A4-1 records it; A5-1 uses it for card text |
-| Safe swatch library | `docs/maker/accessibility-novelist-suite-ux.md` lines 118–123 | A4-1 |
-| Semantic colour sources | DSK rulings lines 28–56 | A4-2 |
-| Pair list: ally vs each enemy, ally vs neutral, enemy vs neutral, hazard vs each floor, moveHighlight vs attackHighlight, hpAlly vs hpEnemy, hpAlly vs hpTrack, hpEnemy vs hpTrack | `docs/maker/accessibility-novelist-suite-ux.md` line 99; DSK rulings lines 40–49; `docs/maker/phase-1c4-slice-plan.md` lines 32–41 | A4-2 |
-| colour-lint v1 report, 64-pair cap | DSK rulings lines 75–115 | A4-2 |
-| Session-only results | DSK rulings lines 13 and 19–26; `docs/maker/accessibility-novelist-suite-ux.md` line 25 | A4-2 and A5-1 |
-| Colour tab, split preview, mode pill, cards | `docs/maker/accessibility-novelist-suite-ux.md` lines 81–87 and 113–115; `docs/maker/bake-sketchbook-1c4-ux-v2.md` lines 207–211 | A5-1 |
-| Quiet badge on Bake | `docs/maker/accessibility-novelist-suite-ux.md` line 82; `docs/maker/bake-sketchbook-1c4-ux-v2.md` line 213 | A5-1 |
-| Copy for AI | `docs/maker/master-plan-2026-12-23.md` line 71; DSK rulings line 17; `docs/maker/bake-sketchbook-1c4-ux-v2.md` line 212 | A5-1 |
-| On-screen plain English | `docs/maker/master-plan-2026-12-23.md` line 71; `docs/maker/bake-sketchbook-1c4-ux-v2.md` line 296 | A5-1, ruling A4-1-R1 |
-| Bake only on Sketch | `docs/maker/bake-sketchbook-1c4-ux-v2.md` lines 157, 212 and 295 | A5-1 |
-| Auto-Fix Colours and undo | `docs/maker/master-plan-2026-12-23.md` line 71; DSK rulings lines 58–67; `docs/maker/bake-sketchbook-1c4-ux-v2.md` lines 214–215 and 295 | A5-2 |
-| Hazard and other slots with no stored colour | DSK rulings line 65; `docs/maker/bake-sketchbook-1c4-ux-v2.md` lines 219–237 | A5-1 advice-only card; A5-2 writes nothing there |
-| Play-stage tokens read team_colours | DSK rulings line 54 | A5-3 |
-| Built once; Phase 4.2 keeps A6 | `docs/maker/master-plan-2026-12-23.md` lines 118 and 249 | A4-1, A4-2, A5 |
-| Shared studio sheet shell | `docs/maker/master-plan-2026-12-23.md` line 173; `docs/maker/grok-build-sketchbook.md` line 45 | SB-1a |
-| Standing UX constraints | `docs/maker/master-plan-2026-12-23.md` lines 58–60; `docs/maker/accessibility-novelist-suite-ux.md` lines 15–28 | Every UI slice |
-| Toy-Box look from `--toy-*` | `docs/maker/art-recipe-v2-bake-sketchbook-arch.md` line 113; `docs/maker/bake-sketchbook-1c4-ux-v2.md` line 273 | UI slices |
-| Tabs only when content exists | `docs/maker/bake-sketchbook-1c4-ux-v2.md` lines 46–59 and 293 | Every UI slice |
-| Done-when visual | `docs/maker/accessibility-novelist-suite-ux.md` lines 206–211; `docs/maker/bake-sketchbook-1c4-ux-v2.md` lines 290–297 | UI slices |
-| TE-ART1 | `docs/maker/art-recipe-v2-bake-sketchbook-arch.md` line 39; `docs/maker/grok-build-sketchbook.md` lines 36–38; DSK rulings line 121 | Parked to Phase 5.4 / CN-036 |
-| LEGO Parts Kit | `docs/maker/grok-build-sketchbook.md` lines 22–32 | Parked to 1c.6 |
-| Sprite Fitter | `docs/maker/master-plan-2026-12-23.md` line 221 | Parked to 1c.7 |
-| Headless CLI contact sheets | `docs/maker/grok-build-sketchbook.md` line 18; `docs/maker/bake-sketchbook-1c4-ux-v2.md` line 288 | Parked |
-| 3×3 variant grid | `docs/maker/grok-build-sketchbook.md` line 17; `docs/maker/bake-sketchbook-1c4-ux-v2.md` line 288 | Parked |
-| In-scene Fantasy/Neon preview | `docs/maker/grok-build-sketchbook.md` line 15; `docs/maker/art/asset-production-workflow.md` line 51; `docs/maker/bake-sketchbook-1c4-ux-v2.md` line 288 | Parked to 1c.5 |
-| A1–A3, A6–A8 | `docs/maker/accessibility-novelist-suite-ux.md` lines 195–202 | Out of 1c.4 |
-| `c<n>` | `docs/maker/art-recipe-v2-bake-sketchbook-arch.md` line 454 | No 1c.4 slice opts in |
-| Format change / CN | DSK rulings line 7 | None |
+- [x] **A4-1** — Non-UI colour maths in `src/art/cvd.ts` (merged PR #239 `edd7d762`, `FLOOR` 1742).
+- [ ] **SB-1a** — Sketchbook shell on `studioShell`, `STUDIO_CAPS`, initial recipe resolution + 3 empty states, read-only name + `vN`, live preview canvas, `1×/2×/4×` zoom, `Grid`, `Foot`, `Bake`. No tab bar.
+- [ ] **SB-1a2** — Recipe picker bottom sheet (§3.3–3.6): 48 px indigo button, modal sheet, version grouping (`@10` before `@2`), `Latest`, duplicate-name id disambiguation, lazy `IntersectionObserver` thumbnails + cache, seed/params rules.
+- [ ] **A2-1k** — Non-UI: `vary.params` and `vary.shift` in `rollVariants` + bake-side `vary.shift` pattern-origin derivation (`docs/maker/roll4-vary-rulings.md`) + v2 starter recipe with `vary` and a `when`-gated colour param.
+- [ ] **SB-1b** — Reference row + local file decode, Roll 4 strip showing A2-1k `vary` nudges, Debug tab with 4 creator panels.
+- [ ] **SB-1b2** — Palette tab (`extractRefPalette`, guide toggle, ramp highlight on Sketch, locked palette list, `Copy Ramps for AI`, `Clear Reference`).
+- [ ] **SB-1c** — Debug additions: Op-ID, Marks, display-only Normals, Art Health accordion (`lintRecipe`, `1×` readability, `fixHint`), M1–M8 macros, `Copy checks.json`, `Copy Macros for AI`, `paletteLock` pill.
+- [ ] **A4-2** — Non-UI: semantic-colour resolver + session `colour-lint` v1 report.
+- [ ] **A5-1** — Colour tab: split preview, mode pill, team-colour cards, advice-only cards, `Copy for AI`, quiet badge on Bake.
+- [ ] **A5-2** — `Auto-Fix Colours` + undo for `team_colours` pairs only.
+- [ ] **A5-3** — `play-stage` reads `project.settings.team_colours` so Auto-Fix shows in Test.
+
+## Phase 1c.5 follow-on (first code slice)
+
+- [ ] **SB-2a** — In-scene Fantasy/Neon Day/Night 390×844 preview using shipped `CN-033` lighting presets (`day`/`night`), after Fantasy pack's first tiles (Neon added when that pack lands).
+
+## Rulings & gates
+
+- [x] **SB-1a split (EA ruling SB-1a-R1):** recipe picker split into SB-1a2 so both slices stay within 350 lines.
+- [x] **Roll 4 `vary.shift` (DSK locked, `roll4-vary-rulings.md`):** pattern sample origin only, deterministic bake-side derivation from placement `seed`, no cache-key change.
+- [x] **Roll 4 colour (DSK locked, `roll4-vary-rulings.md`):** resolved — no `CN-039` and no `vary.materials`; 1c.4 uses the no-CN `when`-gated `int` param route.
+- [x] **Colourblind linter formats (DSK locked, `bake-sketchbook-colour-format-rulings.md`):** `team_colours` only writable slot; `colour-lint` v1 session-only; non-team pairs advice-only.
+- [ ] Every UI slice passes `npm run green`, sequential smokes under `TEST.lock`, headless Chrome at 390×844 DPR 3 / 360×800 DPR 3 / 360×800 DPR 1, `kit-presend --ui`, and second-clone apply.
+- [ ] Zero schema bumps, zero edits to the 7 permanent pins, zero dead buttons.
