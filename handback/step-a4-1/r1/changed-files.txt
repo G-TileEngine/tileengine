@@ -1,0 +1,4 @@
+A	src/art/cvd.ts
+M	src/art/index.ts
+M	tests/FLOOR
+A	tests/art/a4-1-cvd.test.ts
