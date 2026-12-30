@@ -19,7 +19,8 @@ import { DEV } from "./dev.ts"; // dev-only
 import { rememberRule, rulesAct, rulesOpen, rulesShut } from "./rules-panel.ts";
 import { levelsAct, levelsOpen, levelsSection, levelsSheet, rememberLevels } from "./levels.ts";
 import { effectCount, effectsAct, effectsSection, effectsSheet, fxOpen } from "./effects.ts";
-import { mountSketchCanvas, openSketchbook, sketchAct, sketchReset, sketchSheet } from "./sketchbook.ts";
+import { mountSketchCanvas, openSketchbook, sketchAct, sketchPickerOpen, sketchReset, sketchSheet } from "./sketchbook.ts";
+import { SB_SWIPE_CLOSE_PX } from "./sketchbook-picker.ts";
 import { mountPreview, stopPreview } from "./fx-preview.ts";
 import { browserDriver } from "./fx-strip.ts";
 import { bindStage, dropUndo, rememberTalk, stageClick, stageCommit, stageLine, stageRows, stageScreen, stageSess, stageTapCell, stageRadialTap } from "./stage.ts";
@@ -799,11 +800,31 @@ function holdPointer(ev: PointerEvent): void {
   }
   held = null;
 }
+let sbGrab: { id: number; y: number } | null = null;
+function sbGrabPointer(ev: PointerEvent): void {
+  if (!sketchPickerOpen()) return;
+  if (ev.type === "pointerdown") {
+    sbGrab = ev.target instanceof Element && ev.target.closest('[data-sb-grab="1"]') !== null ? { id: ev.pointerId, y: ev.clientY } : null;
+    return;
+  }
+  if (sbGrab === null || ev.pointerId !== sbGrab.id || (ev.type !== "pointerup" && ev.type !== "pointercancel")) return;
+  const swiped = ev.type === "pointerup" && ev.clientY - sbGrab.y >= SB_SWIPE_CLOSE_PX;
+  sbGrab = null;
+  if (swiped) {
+    go("sb:pick:close");
+  }
+}
+document.addEventListener("keydown", (ev) => {
+  if (ev.key !== "Escape" || !sketchPickerOpen()) return;
+  ev.preventDefault();
+  go("sb:pick:close");
+});
 const POINTER_EVENTS = ["pointerdown", "pointermove", "pointerup", "pointercancel"] as const;
 for (const kind of POINTER_EVENTS) {
   document.addEventListener(kind, (ev) => {
     const p = ev as PointerEvent;
     toastPointer(p);
+    sbGrabPointer(p);
     track(p);
   }, true);
   document.addEventListener(kind, (ev) => {
