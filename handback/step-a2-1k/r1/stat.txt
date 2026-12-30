@@ -1,0 +1,14 @@
+ data/recipes/stone-lantern@1.json                  |  28 ++++
+ .../demo.tileproj/recipes/stone-lantern@1.json     |  28 ++++
+ src/art/debug-panels.ts                            |  17 +--
+ src/art/index.ts                                   |   1 +
+ src/art/recipe-bake.ts                             |  18 ++-
+ src/art/recipe-finish.ts                           |  24 ++--
+ src/art/recipe-vary.ts                             |  61 +++++++++
+ src/art/tile-seamless.ts                           |   8 +-
+ tests/FLOOR                                        |   2 +-
+ tests/art/a2-1k-roll4-vary.test.ts                 | 151 +++++++++++++++++++++
+ tests/tools/f3b-pack.test.ts                       |   2 +-
+ tests/tools/m1-1e-starter.test.ts                  |   2 +-
+ tools/project/pack-template.ts                     |   4 +
+ 13 files changed, 311 insertions(+), 35 deletions(-)
