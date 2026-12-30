@@ -35,7 +35,7 @@ test("SB-1a-R3/R6: default 4x zoom, read-only name + vN, Offline chip, no tab ba
   const html = sketchSheet();
   assert.match(html, /class="sb-chip"[^>]*>.*Offline/);
   assert.match(html, /<span class="sb-name">Moss Crate<\/span><span class="sb-ver">v1<\/span>/);
-  assert.doesNotMatch(html, /<button[^>]*>[^<]*Moss Crate/);
+  assert.match(html, /<button[^>]*data-act="sb:pick:open"[^>]*aria-haspopup="dialog"/);
   assert.doesNotMatch(html, /role="tablist"/);
   assert.match(html, /data-act="sb:zoom:4" aria-pressed="true"/);
   assert.match(html, /data-act="sb:bake">Bake<\/button>/);
