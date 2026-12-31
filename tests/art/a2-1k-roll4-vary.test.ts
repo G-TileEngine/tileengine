@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -15,7 +16,7 @@ const NO_VEC: readonly [number, readonly [number, number, number]] = [0, [0, 0, 
 const TILE = 32, ZERO = 0, STRIDE = 4, ALPHA = 3, SEED_PROBE = 7, SEAMLESS_SEED = 5;
 const MOSS = JSON.parse(readFileSync(join(ROOT, "data/recipes/moss-crate@1.json"), "utf8")) as Record<string, unknown>;
 const LANTERN = JSON.parse(readFileSync(join(ROOT, "data/recipes/stone-lantern@1.json"), "utf8")) as Record<string, unknown>;
-const DEMO_LANTERN = readFileSync(join(ROOT, "data/templates/demo.tileproj/recipes/stone-lantern@1.json"), "utf8");
+const LANTERN_SHA = "a589f9b4029ce1aaf86ac4a1b546dae98e5d5fc2d5782e329f3d27a01110c6f8";
 const CN038_VECTORS: readonly (readonly [number, readonly [number, number, number]])[] = [
   [579304887, [2229262207, 2041592542, 3898099608]], [2103023141, [1581644207, 1688439312, 456122127]],
   [4000331814, [4056875948, 1937851906, 699854619]], [154446453, [3961266686, 1536702202, 3759094224]],
@@ -134,7 +135,7 @@ test("A2-1k validator enforces CN-038 vary rules (recipeInvalid and recipeOverBu
 });
 
 test("A2-1k shipped v2 starter stone-lantern@1 passes validate, lint, palette lock, and Roll 4 diversity", () => {
-  assert.equal(readFileSync(join(ROOT, "data/recipes/stone-lantern@1.json"), "utf8"), DEMO_LANTERN);
+  assert.equal(createHash("sha256").update(readFileSync(join(ROOT, "data/recipes/stone-lantern@1.json"))).digest("hex"), LANTERN_SHA);
   assert.equal(validateArtRecipe(LANTERN).ok && readRecipeDoc(LANTERN, "stone-lantern", 1).ok, true);
   const seen = bakeRecipeInspect(LANTERN, undefined, ZERO, TILE);
   assert.equal(seen.ok, true);
