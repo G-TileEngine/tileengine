@@ -1,0 +1,5 @@
+ src/art/debug-panels.ts            |   6 +-
+ src/art/recipe-lint.ts             |  13 +++-
+ tests/FLOOR                        |   2 +-
+ tests/art/a2-1n-roll4-gate.test.ts | 119 +++++++++++++++++++++++++++++++++++++
+ 4 files changed, 134 insertions(+), 6 deletions(-)
