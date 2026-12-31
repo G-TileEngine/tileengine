@@ -88,9 +88,9 @@ export function packTemplate(root: string = ROOT): Map<string, Buffer> {
   if (hasRec) {
     out.set(`${OUT}/recipes/moss-crate@1.json`, readFileSync(recSrc));
   }
-  const v2Src = join(root, "data/recipes/stone-lantern@1.json");
+  const v2Src = join(root, "data/recipes/stone-lantern@2.json");
   if (existsSync(v2Src)) {
-    out.set(`${OUT}/recipes/stone-lantern@1.json`, readFileSync(v2Src));
+    out.set(`${OUT}/recipes/stone-lantern@2.json`, readFileSync(v2Src));
   }
   out.set(`${OUT}/${MAP}`, text(retile({ ...map, layers: [ground, ...layers.slice(1)], objects: nextObjs }, manifestOut)));
   for (const [rel, name] of Object.entries(UNITS)) out.set(`${OUT}/${rel}`, text({ ...read(root, `${SRC}/${rel}`), sprite: ids.get(name) }));

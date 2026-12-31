@@ -8,7 +8,7 @@ import { cancelRefDecode, decodeImageFile, decodeRefInWorker, decodeRefPixels, h
 const ZERO = 0, ONE = 1, STRIDE = 4, ALPHA = 255, DEMO = join(process.cwd(), "data/templates/demo.tileproj");
 const D_ST = "stage_01JDAS00000000000000000001", D_MP = "maps/map_01JDAM00000000000000000001.json";
 const readText = (rel: string): string => readFileSync(join(DEMO, rel), "utf8");
-const demoFiles = (): Record<string, string> => ({ "project.json": readText("project.json"), ["stages/" + D_ST + ".json"]: readText("stages/" + D_ST + ".json"), [D_MP]: readText(D_MP), "recipes/moss-crate@1.json": readText("recipes/moss-crate@1.json"), "recipes/stone-lantern@1.json": readText("recipes/stone-lantern@1.json") });
+const demoFiles = (): Record<string, string> => ({ "project.json": readText("project.json"), ["stages/" + D_ST + ".json"]: readText("stages/" + D_ST + ".json"), [D_MP]: readText(D_MP), "recipes/moss-crate@1.json": readText("recipes/moss-crate@1.json"), "recipes/stone-lantern@1.json": readFileSync(join(process.cwd(), "data/recipes/stone-lantern@1.json"), "utf8") });
 const quadrantPixels = (w: number, h: number): RefPixels => {
   const rgba = new Uint8Array(w * h * STRIDE);
   for (let y = ZERO; y < h; y++) {

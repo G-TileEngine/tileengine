@@ -13,7 +13,7 @@ const demoFiles = (): Record<string, string> => ({
   ["stages/" + D_ST + ".json"]: readText("stages/" + D_ST + ".json"),
   [D_MP]: readText(D_MP),
   "recipes/moss-crate@1.json": readText("recipes/moss-crate@1.json"),
-  "recipes/stone-lantern@1.json": readText("recipes/stone-lantern@1.json"),
+  "recipes/stone-lantern@1.json": readFileSync(join(process.cwd(), "data/recipes/stone-lantern@1.json"), "utf8"),
 });
 const fakeCtx = (): { ctx: Canvas2DLike; painted: () => number } => {
   let count = ZERO;

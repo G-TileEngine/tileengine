@@ -1,0 +1,11 @@
+ data/recipes/stone-lantern@2.json                  | 140 +++++++++++++++++++++
+ .../demo.tileproj/recipes/stone-lantern@1.json     |  28 -----
+ .../demo.tileproj/recipes/stone-lantern@2.json     | 140 +++++++++++++++++++++
+ tests/FLOOR                                        |   2 +-
+ tests/art/a2-1k-roll4-vary.test.ts                 |   5 +-
+ tests/tools/ar-1a-pagoda.test.ts                   |  24 ++++
+ tests/tools/m1-1e-starter.test.ts                  |   2 +-
+ tests/tools/sb-1b-roll-ref.test.ts                 |   2 +-
+ tests/tools/sb-1r-ref-row.test.ts                  |   2 +-
+ tools/project/pack-template.ts                     |   4 +-
+ 10 files changed, 313 insertions(+), 36 deletions(-)
