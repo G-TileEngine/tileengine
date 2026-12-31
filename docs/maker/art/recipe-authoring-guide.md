@@ -1,8 +1,8 @@
 # Art recipe v2 authoring guide
 
-For an AI or creator writing an `art-recipe` with `"formatVersion": 2`. Everything here matches `main` `f6c96fa7` (project-format r49). Depth: `docs/maker/data/project-format.md` §6.10–6.11, `handoff/change-notices/CN-039-art-recipe-edges-holes.md`, `docs/maker/art-recipe-v2-bake-sketchbook-arch.md`, and the rulings `docs/maker/roll4-vary-rulings.md`, `docs/maker/recipe-lint-v1-envelope-rulings.md`, `docs/maker/ai-blindfold-gauntlet-bg1a-amendment-v2.md`, `docs/maker/bake-sketchbook-colour-format-rulings.md`.
+For an AI or creator writing an `art-recipe` with `"formatVersion": 2`. Everything here matches `main` `0518b190` (project-format r49). Depth: `docs/maker/data/project-format.md` §6.10–6.11, `handoff/change-notices/CN-039-art-recipe-edges-holes.md`, `docs/maker/art-recipe-v2-bake-sketchbook-arch.md`, and the rulings `docs/maker/roll4-vary-rulings.md`, `docs/maker/recipe-lint-v1-envelope-rulings.md`, `docs/maker/ai-blindfold-gauntlet-bg1a-amendment-v2.md`, `docs/maker/bake-sketchbook-colour-format-rulings.md`.
 
-Workflow: write the JSON, check it against §9 (the readers refuse bad files), bake it, then run `lintRecipe` (§7). Aim for lint `ok: true` with no `warn` or `fail`, and a passing 1× gate. Plan the silhouette and colours with §8a first.
+Workflow: write the JSON, check it against §9 (the readers refuse bad files), bake it, then run `lintRecipe` and Roll 4 (§7). Aim for lint `ok: true` with no `warn` or `fail`, and Roll 4 candidates that are kept. Plan the silhouette and colours with §8a first.
 
 ## 1. Document envelope
 
@@ -74,7 +74,7 @@ With `at`, the position keys (`x`, `y`, `cx`, `cy`, `points`, tree coordinates) 
 
 **Tone** `dark | shadow | mid | light | rim` picks ramp positions 0, 0.25, 0.5, 0.75, 1. On `rect`/`ellipse`, `tone` needs `"shade": {"kind": "flat"}` with no `step`/`shade`. On `shape`, `shade` or `tone` needs `"light": "none"`; a `shape` with neither uses top-left SDF lighting (`light` default `"topLeft"`).
 
-**Roles:** `face, head, eyes, weapon, held, cloak, body, hair, legs, roof, wall, trim`. Set them: lint and the 1× gate read them. `part` is a free label `/^[a-z][a-z0-9_-]{0,31}$/`.
+**Roles:** `face, head, eyes, weapon, held, cloak, body, hair, legs, roof, wall, trim`. Set them: `lintRecipe` and the finish passes read them, but Roll 4 ignores them (§7). `part` is a free label `/^[a-z][a-z0-9_-]{0,31}$/`.
 
 ## 3. SDF shapes (`shape.tree`, `carve` mask `shape`)
 
@@ -86,7 +86,7 @@ Coordinates are pixel-space numbers; a pixel is painted when its centre is insid
 | `box` | `c, half: [hx, hy]` | half sizes > 0 |
 | `roundBox` | `c, half, r` | `r ≥ 0` |
 | `capsule` | `a, b, r, rb?` | segment `a`→`b`, radius `r` at `a`, `rb` at `b` (default `r`); both > 0 |
-| `poly` | `points` | 3..32 points |
+| `poly` | `points` | 3..32 points; for mirrored halves, see the seam rule in §4 |
 | `triangle` | `a, b, c` | |
 | `arc` | `c, r, thickness, a0, a1` | band; angles in degrees, clockwise from +x (y down); round caps |
 | `roofGable` | `x, y, w, h, overhang?, peak?` | `overhang ≥ 0` (default 0), `peak` 0..1 (default 0.5) |
@@ -101,18 +101,26 @@ Depth ≤ 4 and ≤ 16 nodes per tree. `bounds` `[x, y, w, h]` (ints, `w, h ≥ 
 - `at`: `"name"` with sibling `dx?`, `dy?`, or `{of, anchor?, dx?, dy?}`. Offsets are integers −256..256. `anchor` is one of `topLeft, topCenter, topRight, centerLeft, center, centerRight, bottomLeft, bottomCenter, bottomRight, foot` (default `center`).
 - Target order: `"canvas"` → an earlier op `id` → recipe socket → body-base socket → body-base region. A socket is a point, so `anchor` does not move it. The op's own id or a later id is `anchorForwardRef`, even if a socket has that name. If the referenced earlier op left no such pixels (it is on a hidden layer, its `when` is false, it is entirely off-canvas, or it otherwise wrote or erased nothing), the bake fails with `anchorEmpty "<id>"`. The same applies to a `mirrorX` axis that names that op. An earlier op that later ops fully cover or carve away still keeps its box and can be used as an anchor or mirror axis.
 - `mirrorX`: `true` or `{axis: "foot"}` mirrors over `foot[0]`; `{axis: "canvas"}` over `(w−1)/2`; `{axis: "<earlier op id>"}` over that op's box centre. `x' = 2A − x`. `false` means no mirror. Not with `stamp` `flip: true`.
-- `params`: `{type: "int", default, min?, max?}`, `{type: "bool", default}`, `{type: "ramp", default: ramp name}`. `when: {param, gte?, lte?, eq?}` skips the op unless every listed test passes. On `f6c96fa7`, no op uses a `ramp` param as its material; `when` can only test its value. Change colours with `when`-gated `int` params (§6).
+- **Mirror seam.** Mirroring copies existing pixels and does not fill gaps. Column `x` is painted by a `shape` only if the shape covers the pixel centre `x + 0.5`. For axis `A`, a left half must paint column `floor(A)` on every row where the halves should join. So make its inner edge reach at least `A + 0.5` when `A` is a whole number, or at least `A` when `A` is a half (such as 10.5). With whole-number coordinates, end a left half at **`floor(A) + 1`** or beyond; start a half drawn on the right at **`ceil(A)`** (its inner edge may be anywhere at or left of that value).
+  - Odd canvas width, canvas axis: `w=23`, `A=11`. A left `poly` ending at `x=11` leaves column 11 empty in the centre; end it at `x=12` (minimum `11.5`).
+  - Even canvas width, canvas axis: `w=22`, `A=10.5`, between columns 10 and 11. A left `poly` ending at `x=10` leaves a 2 px gap; end it at `x=11` (minimum `10.5`).
+  - The same rule applies to the `foot` axis (always a whole number) and to an earlier op's axis. If the op has `at`, measure the absolute position; also make sure `bounds` includes these columns.
+- `params`: `{type: "int", default, min?, max?}`, `{type: "bool", default}`, `{type: "ramp", default: ramp name}`. `when: {param, gte?, lte?, eq?}` skips the op unless every listed test passes. On `0518b190`, no op uses a `ramp` param as its material; `when` can only test its value. Change colours with `when`-gated `int` params (§6).
+- **One param per `when`.** Each op has one `when` object naming one param. You can combine `gte`, `lte` and `eq` for that same param, but an array of conditions or a condition on two params is rejected with `op[i] bad when`. To make a lamp depend on both `height` and `tint`, use one of these:
+  - **Combined param.** Declare one `int` param with a value for each combination (for example 3 heights × 2 tints = values 0..5), and gate the lamp and its frame on that param. List it in `vary.params` to roll it. This replaces two independent rolls with one choice.
+  - **Paint and cover.** Paint the lamp over the whole area it can occupy, gated by `tint`, then cover the unwanted parts with frame ops gated by `height`. Later frame ops can darken the lamp through sel-out and AO (§5).
+  - **Paint and recolour.** Draw the frame first. For each `height`, paint the lamp window in a marker material used nowhere else in that area (for example `fl_white`). Then, for each `tint`, add a `place` gated by `tint` that covers every possible window position, with `keep` set to the marker material. It recolours only the marker pixels, and the lamp is drawn last. Recolour every marker pixel so none remains.
 
 ## 5. Finish passes
 
 `finish: {selout?, ao?: {radius?: 1|2}, dither?: "none"|"bayer4", outline?: "tinted"|"ink"}`. Order: ops → sel-out → AO → dither → outer outline.
 
 - **Outline:** every transparent pixel that 4-touches an authored pixel becomes outline, drawn inside the grid. `"tinted"` (default) darkens the neighbouring material; `"ink"` uses `#2a1630`. The ring also fills enclosed holes (§10).
-- **Sel-out** (`selout: true`, default off): a pixel of an earlier op that 4-touches a later op of a different material or role drops 1 ramp step.
-- **AO** (`ao`, default off): back-part pixels within `radius` (default 1) of a later, different part darken by 1 step.
+- **Sel-out** (`selout: true`, default off): a pixel of an earlier op that 4-touches a later op of a different material or role drops 1 ramp step. The order in `ops` decides which side darkens. Draw the frame and surrounding parts first, then draw focal glows, such as lit windows, last, so they keep their colour. The earlier frame pixels that touch the glow then darken instead.
+- **AO** (`ao`, default off): back-part pixels within `radius` (default 1) of a later, different part darken by 1 step. This follows the same draw order, and its darkening adds to sel-out.
 - **Dither:** per-op `shade.dither: "bayer4"` dithers that op; `finish.dither: "bayer4"` dithers the whole sprite.
 
-## 6. Roll 4 `vary` (implemented on `f6c96fa7`, step A2-1k)
+## 6. Roll 4 `vary` (implemented, step A2-1k)
 
 `vary: {params?: {name: [min, max]}, shift?: 0..4}`.
 
@@ -142,9 +150,11 @@ Report: `{kind: "recipe-lint", formatVersion: 1, ok, recipeRef, score, metrics, 
 | `paletteLock` | fail | an opaque pixel outside the palette ramps and outline colours |
 | `sdfBoundsHint` | info | canvas ≥ 48×48 and a `shape` without `bounds` |
 
-**1× gate** (`readability1x`): on v2 it runs only if some op has role `face`, `eyes`, `weapon` or `held`. Face region = pixels of roles `face`, `head`, `eyes`; eyes = role `eyes`; weapon = roles `weapon`, `held`.
+**1× gate** (`readability1x`): in `lintRecipe`, on v2 it runs only if some op has role `face`, `eyes`, `weapon` or `held`. Face region = pixels of roles `face`, `head`, `eyes`; eyes = role `eyes`; weapon = roles `weapon`, `held`.
 
-**Weapon fallback.** Once the gate runs, if no op has the `weapon` or `held` role, the gate still runs the weapon checks on authored pixels whose final colour is one of the `iron`, `steel` or `leather` colours, when those pixels lie in the outer quarter on the left or right of the silhouette (outline included) and outside the head areas. The head areas are the top 35% of the silhouette and the box `[3, 1, 18, 8]` scaled from 24×28 to the canvas. For example, a small iron thruster on the side of a drone can fail `weaponTooSmall`. If the sprite has no weapon, paint side parts with another ramp whose colours differ (such as `steel8` instead of `iron`) or move those parts toward the middle. Another role, such as `trim` or `legs`, does not exempt them, and `roof_wood` step 0 has the same colour as `leather` step 0. If the sprite has a real weapon, give it `weapon` or `held`; the gate then checks only pixels with those roles.
+**Weapon fallback.** Once the gate runs, if no op has the `weapon` or `held` role, the gate still runs the weapon checks on authored pixels whose final colour is one of the `iron`, `steel` or `leather` colours, when those pixels lie in the outer quarter on the left or right of the silhouette (outline included) and outside the head areas. The head areas are the top 35% of the silhouette and the box `[3, 1, 18, 8]` scaled from 24×28 to the canvas. For example, a small iron thruster on the side of a drone can fail `weaponTooSmall`. If the sprite has no weapon, paint side parts with another ramp whose colours differ (such as `steel8` instead of `iron`) or move those parts toward the middle. Another role, such as `trim` or `legs`, does not exempt them, and `roof_wood` step 0 has the same colour as `leather` step 0. If the sprite has a real weapon, give it `weapon` or `held`; then `lintRecipe` checks only pixels with those roles.
+
+**Roll 4 runs the 1× gate differently.** `rollVariants` runs `gateReadability1x` on all four candidates without passing any op roles. It does not skip props, and it always uses the colour fallbacks: `iron`, `steel` and `leather` colours on the sides count as a weapon, and `skin` colours in the head areas count as a face. If either the gate or Art Health fails, the candidate gets `keeper: false` and is dimmed; the recipe can still be saved. A crate with two `roof_wood` step 0 pixels on its side scored 100 in `lintRecipe`, but Roll 4 rejected it as `weaponTooSmall`. Roles marked `weapon` or `held` also do not change what Roll 4 checks. To avoid this, keep `iron`, `steel` and `leather` colours, and any shared colours such as `roof_wood` step 0, off the sides of the sprite, or make those coloured parts large and distinct enough to pass the weapon checks. Keep `skin` colours out of the head areas of an untagged prop unless it should pass the face checks. Then check all four Roll 4 candidates for `keeper: true`, because clean lint alone does not guarantee it.
 
 - `faceTooSmall`: largest face component + eye pixels < `max(8, round(12 × clamp(w·h/672, 0.75, 2.5)))` (12 at 24×28).
 - `eyesMerged`: one eye cluster, ≥ 3 eye pixels, and eye-box width ≥ 4.
@@ -154,7 +164,7 @@ Report: `{kind: "recipe-lint", formatVersion: 1, ok, recipeRef, score, metrics, 
 - `weaponMerged`: fewer than 60% of the weapon's border contacts are outline or differ by ≥ 0.18 luma.
 - `speckle`: more than 1 opaque non-outline pixel in the face box or weapon whose colour differs from all 8 neighbours.
 
-**Colourblind checks** (`colour-lint` v1): on `f6c96fa7` only the colour maths is shipped (`src/art/cvd.ts`, `cvdPairVerdict`: a pair warns when its lowest CIEDE2000 distance across normal, protanopia, deuteranopia and tritanopia is below 20). It checks stage colours (team colours, hazards, highlights, HP bars), not recipe files, and `lintRecipe` does not run it. For a recipe: separate parts by value (light vs dark steps) and shape, not by hue alone, and keep ally/enemy markings readable in greyscale.
+**Colourblind checks** (`colour-lint` v1): on `0518b190` only the colour maths is shipped (`src/art/cvd.ts`, `cvdPairVerdict`: a pair warns when its lowest CIEDE2000 distance across normal, protanopia, deuteranopia and tritanopia is below 20). It checks stage colours (team colours, hazards, highlights, HP bars), not recipe files, and `lintRecipe` does not run it. For a recipe: separate parts by value (light vs dark steps) and shape, not by hue alone, and keep ally/enemy markings readable in greyscale.
 
 ## 8. Macros (M1–M8)
 
@@ -201,7 +211,7 @@ Bake-only `recipeInvalid`: `anchorEmpty "<id>"`.
 
 ## 11. Worked example: pelican on a bike
 
-`pelican-bike@1` (v2, 36×32, `foot [18, 27]`) validates and bakes on `f6c96fa7`, and `lintRecipe` reports `ok: true`, score 100. Its wheels are `subtract` rings, and it rolls colour through `when`-gated params.
+`pelican-bike@1` (v2, 36×32, `foot [18, 27]`) validates and bakes on `0518b190`, and `lintRecipe` reports `ok: true`, score 100. Its wheels are `subtract` rings, and it rolls colour through `when`-gated params.
 
 The ops paint the bike first, then the pelican and its details. The leg is a `union` of three thin `capsule`s, from the saddle down to the crank. For each `plumage` value, `smin` trees blend the body (two circles, a tail `triangle` and a neck `capsule`), the wing (two tapered capsules) and the head (a circle and a crest `triangle`, role `head`). The body uses `lightShift` shading and the flat wing is one step below the body's `base`. Under each `beak` value, the pouch is an `smin` of a circle and a capsule in `roof_red`, and the gold bill is a tapered capsule painted over it. The eye is a 2 px `put` of dark `iron` with `"role": "eyes"`, `"points": [[20, 5], [20, 6]]`. The default mirrored wheel is below.
 
@@ -220,7 +230,7 @@ Its faults are the two in §10: filled wheel holes and dark bands on the thin fr
 
 **Reference files in `data/recipes/`.** `stone-lantern@1` (v2, 20×28) is a reusable build: a `roundBox` base with `brick` texture, a `rect` post, a lamp `rect` with `sphere` shading, a `roofGable` cap with `shingle` texture, and two moss `put` ops. Its `when` conditions swap the post and cap by `height` and the lamp material by `tint`, and choose how much moss to paint; `vary` rolls all three params. Copy its construction. `moss-crate@1` is v1 (`"formatVersion": 1`): it still loads, but it is not a model for a v2 recipe.
 
-**CN-039 keys — available after A2-1m. Do not use them yet.** They are in the format (r49) but not implemented: on `f6c96fa7` both readers reject them. The variant `pelican-bike-cn039@1` adds `"holes": "open"` to `finish` and is rejected with `recipeInvalid` `bad finish`; a per-op `"outline": false` is rejected with `op[i] unknown key`.
+**CN-039 keys — available after A2-1m. Do not use them yet.** They are in the format (r49) but not implemented: on `0518b190` both readers reject them. The variant `pelican-bike-cn039@1` adds `"holes": "open"` to `finish` and is rejected with `recipeInvalid` `bad finish`; a per-op `"outline": false` is rejected with `op[i] unknown key`.
 
 ```json
 "finish": { "selout": true, "ao": { "radius": 1 }, "dither": "none", "outline": "ink", "holes": "open" }
