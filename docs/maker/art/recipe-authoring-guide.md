@@ -1,6 +1,6 @@
 # Art recipe v2 authoring guide
 
-For an AI or creator writing an `art-recipe` with `"formatVersion": 2`. Guide r3.1. Everything here matches `main` `ef605cce` (project-format r49). CN-040 foliage keys are marked "available after CN-040 lands". Depth: `docs/maker/data/project-format.md` §6.10–6.11, `handoff/change-notices/CN-039-art-recipe-edges-holes.md`, `docs/maker/art-recipe-v2-bake-sketchbook-arch.md`, and the rulings `docs/maker/roll4-vary-rulings.md`, `docs/maker/recipe-lint-v1-envelope-rulings.md`, `docs/maker/ai-blindfold-gauntlet-bg1a-amendment-v2.md`, `docs/maker/bake-sketchbook-colour-format-rulings.md`.
+For an AI or creator writing an `art-recipe` with `"formatVersion": 2`. Guide r3.2. Everything here matches `main` `3884ef61` (project-format r50). CN-040 foliage keys are specified (project-format r50) but not yet implemented; they are marked "available after CN-040 lands". Depth: `docs/maker/data/project-format.md` §6.10–6.11, `handoff/change-notices/CN-039-art-recipe-edges-holes.md`, `docs/maker/art-recipe-v2-bake-sketchbook-arch.md`, and the rulings `docs/maker/roll4-vary-rulings.md`, `docs/maker/recipe-lint-v1-envelope-rulings.md`, `docs/maker/ai-blindfold-gauntlet-bg1a-amendment-v2.md`, `docs/maker/bake-sketchbook-colour-format-rulings.md`.
 
 Workflow: write the JSON, check it against §9 (the readers refuse bad files), bake it, then run `lintRecipe` and Roll 4 (§7). Aim for lint `ok: true` with no `warn` or `fail`, and Roll 4 candidates that are kept. Plan the silhouette and colours with §8a first.
 
