@@ -1,0 +1,9 @@
+M	tests/FLOOR
+M	tests/tools/sb-1b-roll-ref.test.ts
+A	tests/tools/sb-1r-ref-row.test.ts
+M	tools/maker/app.css
+M	tools/maker/build.ts
+M	tools/maker/home.ts
+A	tools/maker/sketchbook-ref-worker.ts
+A	tools/maker/sketchbook-ref.ts
+M	tools/maker/sketchbook.ts

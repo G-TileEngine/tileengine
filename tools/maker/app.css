@@ -365,3 +365,13 @@ button:active:not(:disabled):not(.cell) { filter: brightness(0.94); }
 .sb-roll-top { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 0 4px; font-size: 0.74rem; font-weight: 700; box-sizing: border-box; }
 .sb-roll-strip .pick canvas { width: 44px; height: 44px; image-rendering: pixelated; image-rendering: crisp-edges; display: block; border-radius: 6px; background: var(--bg); }
 .sb-roll-note { margin: 0; padding: 6px 10px; border-radius: 10px; background: var(--warn-soft); border: 1px solid var(--warn-line); color: var(--ink); font-size: 0.78rem; }
+/* SB-1r: Reference row on Sketch tab. */
+.sb-ref-row { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); box-sizing: border-box; }
+.sb-ref-thumb { flex: none; width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); display: grid; place-items: center; overflow: hidden; font-size: 0.72rem; font-weight: 700; color: var(--muted); }
+.sb-ref-thumb canvas { width: 44px; height: 44px; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+.sb-ref-copy { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sb-ref-name { font-weight: 700; font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-ref-sub { font-size: 0.76rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-ref-btn { flex: none; min-width: 72px; min-height: 44px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; border: 2px solid var(--toy-line); background: linear-gradient(180deg, var(--toy-paint-a), var(--toy-paint-b)); color: var(--toy-paint-ink); border-radius: 12px; font-weight: 700; font-size: 0.84rem; cursor: pointer; box-sizing: border-box; }
+.sb-ref-btn[data-busy="1"] { opacity: 0.6; pointer-events: none; }
+.sb-ref-btn input[type="file"] { display: none; }

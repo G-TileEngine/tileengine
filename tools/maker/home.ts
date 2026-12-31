@@ -19,7 +19,8 @@ import { DEV } from "./dev.ts"; // dev-only
 import { rememberRule, rulesAct, rulesOpen, rulesShut } from "./rules-panel.ts";
 import { levelsAct, levelsOpen, levelsSection, levelsSheet, rememberLevels } from "./levels.ts";
 import { effectCount, effectsAct, effectsSection, effectsSheet, fxOpen } from "./effects.ts";
-import { mountSketchCanvas, openSketchbook, sketchAct, sketchPickerOpen, sketchReset, sketchSheet } from "./sketchbook.ts";
+import { mountSketchCanvas, openSketchbook, sketchAct, sketchApplyRef, sketchBeginRef, sketchPickerOpen, sketchRefError, sketchReset, sketchSetRef, sketchSheet } from "./sketchbook.ts";
+import { decodeImageFile, decodeRefInWorker, hasRefWorker, SB_REF_DEFAULTS } from "./sketchbook-ref.ts";
 import { SB_SWIPE_CLOSE_PX } from "./sketchbook-picker.ts";
 import { mountPreview, stopPreview } from "./fx-preview.ts";
 import { browserDriver } from "./fx-strip.ts";
@@ -818,6 +819,19 @@ document.addEventListener("keydown", (ev) => {
   if (ev.key !== "Escape" || !sketchPickerOpen()) return;
   ev.preventDefault();
   go("sb:pick:close");
+});
+document.addEventListener("change", (ev) => {
+  const node = ev.target;
+  if (!(node instanceof HTMLInputElement) || !node.hasAttribute("data-sb-ref")) return;
+  const file = node.files?.[0];
+  node.value = "";
+  if (file === undefined) return;
+  const useWorker = hasRefWorker(), token = sketchBeginRef(useWorker ? undefined : SB_REF_DEFAULTS.fallbackNote);
+  paint();
+  const done = useWorker
+    ? decodeRefInWorker(file.name, file, token).then((o) => void (o.tag === "ok" ? sketchApplyRef(o.ref, token) : o.tag === "err" ? sketchRefError(SB_REF_DEFAULTS.badFile, token) : undefined))
+    : decodeImageFile(file).then((px) => void sketchSetRef(file.name, px, token)).catch(() => sketchRefError(SB_REF_DEFAULTS.badFile, token));
+  void done.then(() => paint());
 });
 const POINTER_EVENTS = ["pointerdown", "pointermove", "pointerup", "pointercancel"] as const;
 for (const kind of POINTER_EVENTS) {
