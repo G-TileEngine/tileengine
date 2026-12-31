@@ -17,7 +17,7 @@ This plan adds two layers, both fully offline:
    - draw clean inner lines between parts (a sword against a cloak, a window against a wall) and soft shadow creases where parts meet;
    - run automatic "Art Health" checks and give numbers and plain warnings: clipped edges, floating stray pixels, weak contrast against grass or water, jitter between animation frames, tile seams, and a strict **1× face-and-weapon readability gate** that rejects a character whose eyes turn into a dark bar or whose weapon melts into its cloak at real phone size;
    - add tidy dithering and small surface textures (shingles, bricks, bark, leaves);
-   - take any reference picture you drop in, pull out its 4–6 colour ramps, and lay a faint 24×28 silhouette guide under the grid (kept only while the Sketchbook is open);
+   - take any reference picture you drop in, pull out 1–6 colour ramps (fewer when the picture has fewer distinct colours), and lay a faint 24×28 silhouette guide under the grid (kept only while the Sketchbook is open);
    - show a 4-panel check view and a 1-tap **Roll 4 Variants** strip, so you art-direct by picking pictures instead of typing coordinates.
 2. **Wave 2 — `art-recipe` v2, better building blocks.** Smooth shape maths (capsules, polygons, arcs, roof gables) that can be blended together or carved out; drawing by named body points (head, hands, belt, feet) instead of raw coordinates; clean left/right mirroring; an automatic ground shadow; light-direction maps for night lighting; seamless ground tiles with automatic edge tiles; and **`cleanEdge`**, the slope-aware upscaler that keeps rotated sprites and enlarged **dialogue-box speaker portraits** crisp.
 
@@ -214,7 +214,7 @@ New module `src/art/shade-modes.ts`.
 New module `src/art/ref-palette.ts`. Input is decoded RGBA pixels supplied by the caller (the Sketchbook decodes the dropped file locally with the browser's own image decoder; `src/art` never touches files, DOM or network).
 
 - **Bounded downscale:** box-average to at most `REF_MAX_SIDE = 128` on the long side.
-- **Extraction:** deterministic median-cut in Lab over opaque pixels down to `REF_MAX_COLOURS = 24`, then group into `REF_RAMPS_MIN = 4` … `REF_RAMPS_MAX = 6` hue families; each family becomes a 4–5 step ramp with hue shift (shadows toward cool, highlights toward warm). Each extracted ramp is also matched to its nearest project palette ramp (by mean ΔE) so the creator can lock to the palette.
+- **Extraction:** deterministic median-cut in Lab over opaque pixels down to `REF_MAX_COLOURS = 24`, then group into 1–6 hue families, fewer when the picture has fewer distinct colours (one colour gives 1 ramp, a flat two-colour image gives 2; `REF_PALETTE_DEFAULTS` has grouping target `rampsMin = 4` and maximum `rampsMax = 6`), or 0 ramps if the picture has no visible pixels or is invalid; each family becomes a 4–5 step ramp with hue shift (shadows toward cool, highlights toward warm). Each extracted ramp is also matched to its nearest project palette ramp (by mean ΔE) so the creator can lock to the palette.
 - **Silhouette guide:** the reference alpha/foreground mask downscaled to `24×28` by area coverage (pixel on if coverage ≥ `REF_GUIDE_COVER = 0.5`), returned as a 1-bit mask drawn faintly under the grid.
 - **Ephemeral:** lives only in the Sketchbook session object; never written to the project, never cached in the recipe cache, released on close. No network.
 
@@ -349,7 +349,7 @@ All new engine modules go in `src/art/` and are exported through `src/art/index.
 | **A1-1c** Art Health lint II | `bgContrast` (ΔE/Lab), `frameJitter`, `tileSeam`, score | — | `src/art/art-lint.ts`, `src/art/index.ts`, tests | ~260 | A1-1b |
 | **A1-1d** 1× readability gate | eye clusters, contrast, face area, weapon separation, speckle noise; role fallback | `src/art/readability.ts`, `tests/art/a1-1d-readability.test.ts` | `src/art/art-lint.ts`, `src/art/index.ts` | ~270 | A1-1a |
 | **A1-1e** Bayer + micro-textures | `BAYER4`, `shingle`, `brick`, `bark`, `leafCluster`, wrapped coords; pure functions + direct tests (recipe wiring waits for DSK v2 `finish`/texture fields) | `src/art/shade-modes.ts`, `tests/art/a1-1e-shade-modes.test.ts` | `src/art/index.ts` | ~240 | — |
-| **A1-1f** Reference palette + underlay | bounded downscale, median-cut, 4–6 ramps, palette match, 24×28 guide mask | `src/art/ref-palette.ts`, `tests/art/a1-1f-ref-palette.test.ts` | `src/art/index.ts` | ~280 | — |
+| **A1-1f** Reference palette + underlay | bounded downscale, median-cut, 1–6 ramps (fewer when the picture has fewer distinct colours), palette match, 24×28 guide mask | `src/art/ref-palette.ts`, `tests/art/a1-1f-ref-palette.test.ts` | `src/art/index.ts` | ~280 | — |
 | **A1-1g** Debug panels + Roll 4 | 4 UX panels + diagnostic views, `rollVariants` (pure-TS sync SHA-256 slot seeds → Mulberry32) | `src/art/debug-panels.ts`, `tests/art/a1-1g-panels-variants.test.ts` | `src/art/index.ts` | ~290 | A1-1b, A1-1d |
 | **A1-1h** Sel-out + AO engine | boundary detection from `opIndex`, sel-out darkening, AO crease; pure pass + direct tests | `src/art/sel-out.ts`, `tests/art/a1-1h-sel-out.test.ts` | `src/art/index.ts` | ~260 | A1-1a |
 | **DSK-v2** Format CN | `art-recipe` v2 schema, readers in `src/project/read/` | DSK-owned | DSK-owned | DSK estimate | §6 agreement |
@@ -387,7 +387,7 @@ Total engine slices: 8 in Wave 1 + 10 in Wave 2, plus the DSK format CN and late
 - **1× readability:** pass fixture = master base B1 with 2-px eyes; fail fixtures = eyes merged into a dark bar, weapon merged into cloak, single-pixel noisy weapon. Gate results identical at repeated runs.
 - **Sel-out/AO:** boundary pixels between two ops of different materials darken by exactly the named steps; same-material neighbours untouched; outer outline unchanged.
 - **Bayer/textures:** exact expected step grids for fixed inputs; textured seamless tiles keep seam delta 0; all outputs inside the ramp (palette lock).
-- **Reference palette:** fixed synthetic image yields fixed ramps; output count within 4–6; downscale never exceeds 128.
+- **Reference palette:** fixed synthetic image yields fixed ramps; output count within 1–6 (one colour gives 1, a flat two-colour image gives 2); downscale never exceeds 128.
 - **Panels/variants:** 4 panels of expected size; `rollVariants` returns exactly 4 deterministic candidates; input recipe object deep-equal before and after.
 - **SDF:** inside/outside samples for each primitive; `smin` result within `[min(a,b) − k/4, min(a,b)]`; `subtract` removes exactly the carved region; attribution equals the group op index; caps refused with `recipeOverBudget`.
 - **Sockets/mirror/`bodyBase`:** `bodyBase` registers sockets/regions and paints 0 pixels; `{ at }` and `{ of, anchor }` resolution table; unknown socket refused; per-op `mirrorX` around `foot[0]` twice = identity (no `_L`/`_R` swap); light stays top-left. `shadow: "auto"` ellipse matches expected numbers for B1.
