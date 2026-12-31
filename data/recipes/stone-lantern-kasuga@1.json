@@ -1,0 +1,136 @@
+{
+  "kind": "art-recipe",
+  "formatVersion": 2,
+  "id": "stone-lantern-kasuga",
+  "version": 1,
+  "name": "Stone Lantern (Kasuga)",
+  "size": {
+    "w": 23,
+    "h": 30
+  },
+  "foot": [
+    11,
+    28
+  ],
+  "shadow": "auto",
+  "materials": {
+    "stone": "stone",
+    "warm": "glow",
+    "cool": "glass",
+    "rose": "petal_pink",
+    "moss": "leaf"
+  },
+  "params": {
+    "height": {
+      "type": "int",
+      "default": 1,
+      "min": 0,
+      "max": 2
+    },
+    "eave": {
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 1
+    },
+    "tint": {
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 2
+    },
+    "moss": {
+      "type": "int",
+      "default": 1,
+      "min": 0,
+      "max": 2
+    }
+  },
+  "vary": {
+    "params": {
+      "height": [
+        0,
+        2
+      ],
+      "eave": [
+        0,
+        1
+      ],
+      "tint": [
+        0,
+        2
+      ],
+      "moss": [
+        0,
+        2
+      ]
+    },
+    "shift": 1
+  },
+  "finish": {
+    "selout": true,
+    "outline": "ink"
+  },
+  "ops": [
+    {"op": "rect", "id": "glow_w", "role": "trim", "mat": "$warm", "x": 10, "y": 9, "w": 3, "h": 8, "shade": {"kind": "flat", "step": 2}, "when": {"param": "tint", "eq": 0}},
+    {"op": "rect", "id": "glow_c", "role": "trim", "mat": "$cool", "x": 10, "y": 9, "w": 3, "h": 8, "shade": {"kind": "flat", "step": 4}, "when": {"param": "tint", "eq": 1}},
+    {"op": "rect", "id": "glow_r", "role": "trim", "mat": "$rose", "x": 10, "y": 9, "w": 3, "h": 8, "shade": {"kind": "flat", "step": 2}, "when": {"param": "tint", "eq": 2}},
+    {"op": "rect", "id": "kiso", "role": "body", "mat": "$stone", "x": 5, "y": 26, "w": 13, "h": 3, "shade": {"kind": "flat", "step": 3}},
+    {"op": "rect", "id": "kiso_r", "role": "body", "mat": "$stone", "x": 13, "y": 26, "w": 5, "h": 3, "shade": {"kind": "flat", "step": 2}},
+    {"op": "rect", "id": "kiso_top", "role": "body", "mat": "$stone", "x": 6, "y": 25, "w": 11, "h": 1, "shade": {"kind": "flat", "step": 4}},
+    {"op": "rect", "id": "kiso_dome", "role": "body", "mat": "$stone", "x": 7, "y": 24, "w": 9, "h": 1, "shade": {"kind": "flat", "step": 4}},
+    {"op": "rect", "id": "kiso_dome_r", "role": "body", "mat": "$stone", "x": 13, "y": 24, "w": 3, "h": 1, "shade": {"kind": "flat", "step": 2}},
+    {"op": "rect", "id": "h0_col", "role": "body", "mat": "$stone", "x": 9, "y": 19, "w": 5, "h": 5, "shade": {"kind": "flat", "step": 3}, "when": {"param": "height", "eq": 0}},
+    {"op": "rect", "id": "h0_col_l", "role": "body", "mat": "$stone", "x": 9, "y": 19, "w": 2, "h": 5, "shade": {"kind": "flat", "step": 4}, "when": {"param": "height", "eq": 0}},
+    {"op": "rect", "id": "h0_col_r", "role": "body", "mat": "$stone", "x": 13, "y": 19, "w": 1, "h": 5, "shade": {"kind": "flat", "step": 2}, "when": {"param": "height", "eq": 0}},
+    {"op": "rect", "id": "h0_ring", "role": "body", "mat": "$stone", "at": {"of": "h0_col", "anchor": "center", "dx": -3, "dy": 0}, "w": 7, "h": 1, "shade": {"kind": "flat", "step": 4}, "when": {"param": "height", "eq": 0}},
+    {"op": "rect", "id": "h0_chudai_t", "role": "body", "mat": "$stone", "at": {"of": "h0_col", "anchor": "topCenter", "dx": -5, "dy": -2}, "w": 11, "h": 1, "shade": {"kind": "flat", "step": 4}, "when": {"param": "height", "eq": 0}},
+    {"op": "rect", "id": "h0_chudai_b", "role": "body", "mat": "$stone", "at": {"of": "h0_col", "anchor": "topCenter", "dx": -4, "dy": -1}, "w": 9, "h": 1, "shade": {"kind": "flat", "step": 2}, "when": {"param": "height", "eq": 0}},
+    {"op": "rect", "id": "h0_fb_l", "role": "body", "mat": "$stone", "at": {"of": "h0_col", "anchor": "topCenter", "dx": -4, "dy": -6}, "w": 3, "h": 4, "shade": {"kind": "flat", "step": 4}, "when": {"param": "height", "eq": 0}},
+    {"op": "rect", "id": "h0_fb_r", "role": "body", "mat": "$stone", "at": {"of": "h0_col", "anchor": "topCenter", "dx": 2, "dy": -6}, "w": 3, "h": 4, "shade": {"kind": "flat", "step": 2}, "when": {"param": "height", "eq": 0}},
+    {"op": "put", "id": "h0_vents", "role": "body", "mat": "$stone", "step": 1, "points": [[8, 14], [8, 15]], "mirrorX": {"axis": "canvas"}, "when": {"param": "height", "eq": 0}},
+    {"op": "shape", "id": "h0_roof_l", "role": "roof", "mat": "$stone", "light": "none", "shade": {"kind": "flat", "step": 4}, "mirrorX": {"axis": "canvas"}, "tree": {"kind": "poly", "points": [[12, 9], [12, 12], [4, 12], [8, 9]]}, "when": {"param": "height", "eq": 0}},
+    {"op": "shape", "id": "h0_roof_r", "role": "roof", "mat": "$stone", "light": "none", "shade": {"kind": "flat", "step": 3}, "tree": {"kind": "poly", "points": [[12, 9], [15, 9], [19, 12], [12, 12]]}, "when": {"param": "height", "eq": 0}},
+    {"op": "put", "id": "h0_curl", "role": "roof", "mat": "$stone", "step": 5, "points": [[4, 10], [4, 11], [5, 11]], "mirrorX": {"axis": "canvas"}, "when": {"param": "height", "eq": 0}},
+    {"op": "rect", "id": "h0_roof_sh", "role": "roof", "mat": "$stone", "x": 5, "y": 12, "w": 13, "h": 1, "shade": {"kind": "flat", "step": 1}, "when": {"param": "height", "eq": 0}},
+    {"op": "rect", "id": "h0_fin_b", "role": "roof", "mat": "$stone", "x": 10, "y": 6, "w": 3, "h": 3, "shade": {"kind": "flat", "step": 4}, "when": {"param": "height", "eq": 0}},
+    {"op": "put", "id": "h0_fin_t", "role": "roof", "mat": "$stone", "step": 5, "points": [[11, 5], [10, 6], [10, 7]], "when": {"param": "height", "eq": 0}},
+    {"op": "put", "id": "h0_fin_r", "role": "roof", "mat": "$stone", "step": 2, "points": [[12, 7], [12, 8]], "when": {"param": "height", "eq": 0}},
+    {"op": "rect", "id": "h1_col", "role": "body", "mat": "$stone", "x": 9, "y": 17, "w": 5, "h": 7, "shade": {"kind": "flat", "step": 3}, "when": {"param": "height", "eq": 1}},
+    {"op": "rect", "id": "h1_col_l", "role": "body", "mat": "$stone", "x": 9, "y": 17, "w": 2, "h": 7, "shade": {"kind": "flat", "step": 4}, "when": {"param": "height", "eq": 1}},
+    {"op": "rect", "id": "h1_col_r", "role": "body", "mat": "$stone", "x": 13, "y": 17, "w": 1, "h": 7, "shade": {"kind": "flat", "step": 2}, "when": {"param": "height", "eq": 1}},
+    {"op": "rect", "id": "h1_ring", "role": "body", "mat": "$stone", "at": {"of": "h1_col", "anchor": "center", "dx": -3, "dy": 0}, "w": 7, "h": 1, "shade": {"kind": "flat", "step": 4}, "when": {"param": "height", "eq": 1}},
+    {"op": "rect", "id": "h1_chudai_t", "role": "body", "mat": "$stone", "at": {"of": "h1_col", "anchor": "topCenter", "dx": -5, "dy": -2}, "w": 11, "h": 1, "shade": {"kind": "flat", "step": 4}, "when": {"param": "height", "eq": 1}},
+    {"op": "rect", "id": "h1_chudai_b", "role": "body", "mat": "$stone", "at": {"of": "h1_col", "anchor": "topCenter", "dx": -4, "dy": -1}, "w": 9, "h": 1, "shade": {"kind": "flat", "step": 2}, "when": {"param": "height", "eq": 1}},
+    {"op": "rect", "id": "h1_fb_l", "role": "body", "mat": "$stone", "at": {"of": "h1_col", "anchor": "topCenter", "dx": -4, "dy": -6}, "w": 3, "h": 4, "shade": {"kind": "flat", "step": 4}, "when": {"param": "height", "eq": 1}},
+    {"op": "rect", "id": "h1_fb_r", "role": "body", "mat": "$stone", "at": {"of": "h1_col", "anchor": "topCenter", "dx": 2, "dy": -6}, "w": 3, "h": 4, "shade": {"kind": "flat", "step": 2}, "when": {"param": "height", "eq": 1}},
+    {"op": "put", "id": "h1_vents", "role": "body", "mat": "$stone", "step": 1, "points": [[8, 12], [8, 13]], "mirrorX": {"axis": "canvas"}, "when": {"param": "height", "eq": 1}},
+    {"op": "shape", "id": "h1_roof_l", "role": "roof", "mat": "$stone", "light": "none", "shade": {"kind": "flat", "step": 4}, "mirrorX": {"axis": "canvas"}, "tree": {"kind": "poly", "points": [[12, 7], [12, 10], [3, 10], [8, 7]]}, "when": {"param": "height", "eq": 1}},
+    {"op": "shape", "id": "h1_roof_r", "role": "roof", "mat": "$stone", "light": "none", "shade": {"kind": "flat", "step": 3}, "tree": {"kind": "poly", "points": [[12, 7], [15, 7], [20, 10], [12, 10]]}, "when": {"param": "height", "eq": 1}},
+    {"op": "put", "id": "h1_curl", "role": "roof", "mat": "$stone", "step": 5, "points": [[3, 8], [3, 9], [4, 9]], "mirrorX": {"axis": "canvas"}, "when": {"param": "height", "eq": 1}},
+    {"op": "rect", "id": "h1_roof_sh", "role": "roof", "mat": "$stone", "x": 5, "y": 10, "w": 13, "h": 1, "shade": {"kind": "flat", "step": 1}, "when": {"param": "height", "eq": 1}},
+    {"op": "rect", "id": "h1_fin_b", "role": "roof", "mat": "$stone", "x": 10, "y": 4, "w": 3, "h": 3, "shade": {"kind": "flat", "step": 4}, "when": {"param": "height", "eq": 1}},
+    {"op": "put", "id": "h1_fin_t", "role": "roof", "mat": "$stone", "step": 5, "points": [[11, 3], [10, 4], [10, 5]], "when": {"param": "height", "eq": 1}},
+    {"op": "put", "id": "h1_fin_r", "role": "roof", "mat": "$stone", "step": 2, "points": [[12, 5], [12, 6]], "when": {"param": "height", "eq": 1}},
+    {"op": "rect", "id": "h2_col", "role": "body", "mat": "$stone", "x": 9, "y": 15, "w": 5, "h": 9, "shade": {"kind": "flat", "step": 3}, "when": {"param": "height", "eq": 2}},
+    {"op": "rect", "id": "h2_col_l", "role": "body", "mat": "$stone", "x": 9, "y": 15, "w": 2, "h": 9, "shade": {"kind": "flat", "step": 4}, "when": {"param": "height", "eq": 2}},
+    {"op": "rect", "id": "h2_col_r", "role": "body", "mat": "$stone", "x": 13, "y": 15, "w": 1, "h": 9, "shade": {"kind": "flat", "step": 2}, "when": {"param": "height", "eq": 2}},
+    {"op": "rect", "id": "h2_ring", "role": "body", "mat": "$stone", "at": {"of": "h2_col", "anchor": "center", "dx": -3, "dy": 0}, "w": 7, "h": 1, "shade": {"kind": "flat", "step": 4}, "when": {"param": "height", "eq": 2}},
+    {"op": "rect", "id": "h2_chudai_t", "role": "body", "mat": "$stone", "at": {"of": "h2_col", "anchor": "topCenter", "dx": -5, "dy": -2}, "w": 11, "h": 1, "shade": {"kind": "flat", "step": 4}, "when": {"param": "height", "eq": 2}},
+    {"op": "rect", "id": "h2_chudai_b", "role": "body", "mat": "$stone", "at": {"of": "h2_col", "anchor": "topCenter", "dx": -4, "dy": -1}, "w": 9, "h": 1, "shade": {"kind": "flat", "step": 2}, "when": {"param": "height", "eq": 2}},
+    {"op": "rect", "id": "h2_fb_l", "role": "body", "mat": "$stone", "at": {"of": "h2_col", "anchor": "topCenter", "dx": -4, "dy": -6}, "w": 3, "h": 4, "shade": {"kind": "flat", "step": 4}, "when": {"param": "height", "eq": 2}},
+    {"op": "rect", "id": "h2_fb_r", "role": "body", "mat": "$stone", "at": {"of": "h2_col", "anchor": "topCenter", "dx": 2, "dy": -6}, "w": 3, "h": 4, "shade": {"kind": "flat", "step": 2}, "when": {"param": "height", "eq": 2}},
+    {"op": "put", "id": "h2_vents", "role": "body", "mat": "$stone", "step": 1, "points": [[8, 10], [8, 11]], "mirrorX": {"axis": "canvas"}, "when": {"param": "height", "eq": 2}},
+    {"op": "shape", "id": "h2_roof_l", "role": "roof", "mat": "$stone", "light": "none", "shade": {"kind": "flat", "step": 4}, "mirrorX": {"axis": "canvas"}, "tree": {"kind": "poly", "points": [[12, 5], [12, 8], [3, 8], [8, 5]]}, "when": {"param": "height", "eq": 2}},
+    {"op": "shape", "id": "h2_roof_r", "role": "roof", "mat": "$stone", "light": "none", "shade": {"kind": "flat", "step": 3}, "tree": {"kind": "poly", "points": [[12, 5], [15, 5], [20, 8], [12, 8]]}, "when": {"param": "height", "eq": 2}},
+    {"op": "put", "id": "h2_curl", "role": "roof", "mat": "$stone", "step": 5, "points": [[3, 6], [3, 7], [4, 7]], "mirrorX": {"axis": "canvas"}, "when": {"param": "height", "eq": 2}},
+    {"op": "rect", "id": "h2_roof_sh", "role": "roof", "mat": "$stone", "x": 5, "y": 8, "w": 13, "h": 1, "shade": {"kind": "flat", "step": 1}, "when": {"param": "height", "eq": 2}},
+    {"op": "rect", "id": "h2_fin_b", "role": "roof", "mat": "$stone", "x": 10, "y": 2, "w": 3, "h": 3, "shade": {"kind": "flat", "step": 4}, "when": {"param": "height", "eq": 2}},
+    {"op": "put", "id": "h2_fin_t", "role": "roof", "mat": "$stone", "step": 5, "points": [[11, 1], [10, 2], [10, 3]], "when": {"param": "height", "eq": 2}},
+    {"op": "put", "id": "h2_fin_r", "role": "roof", "mat": "$stone", "step": 2, "points": [[12, 3], [12, 4]], "when": {"param": "height", "eq": 2}},
+    {"op": "put", "id": "kiso_wide", "role": "body", "mat": "$stone", "step": 4, "points": [[4, 27], [4, 28]], "mirrorX": {"axis": "canvas"}, "when": {"param": "eave", "eq": 1}},
+    {"op": "put", "id": "kiso_moss_a", "role": "trim", "mat": "$moss", "step": 5, "points": [[5, 27], [6, 27], [6, 28], [16, 27], [17, 28]], "when": {"param": "moss", "gte": 1}},
+    {"op": "put", "id": "kiso_moss_b", "role": "trim", "mat": "$moss", "step": 7, "points": [[5, 26], [6, 26], [16, 26]], "when": {"param": "moss", "gte": 1}},
+    {"op": "put", "id": "kiso_moss_c", "role": "trim", "mat": "$moss", "step": 6, "points": [[7, 25], [8, 26], [15, 25], [14, 27]], "when": {"param": "moss", "gte": 2}}
+  ]
+}
