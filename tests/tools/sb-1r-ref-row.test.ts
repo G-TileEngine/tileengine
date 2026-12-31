@@ -114,7 +114,7 @@ test("SB-1r: 0 ramps and decode errors raise notices, keep previous ref, and sta
   mountSketchCanvas({ querySelector: (s) => s.includes("data-sb-ref-cv") ? { getContext: () => refCv.ctx } : s.includes("data-sb-canvas") ? { getContext: () => mainCv.ctx } : null });
   assert.equal(refCv.painted(), ONE);
   assert.equal(JSON.stringify(files), snap);
-  assert.match(refRowHtml(prev, false), /ramps?<\/span>/);
+  assert.match(refRowHtml(prev, false), /ramps? · in Palette<\/span>/);
   sketchReset();
 });
 test("SB-1r: worker terminates on Close during Reading, drops stale result, and falls back when Worker unavailable", async () => {

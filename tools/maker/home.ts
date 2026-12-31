@@ -19,7 +19,7 @@ import { DEV } from "./dev.ts"; // dev-only
 import { rememberRule, rulesAct, rulesOpen, rulesShut } from "./rules-panel.ts";
 import { levelsAct, levelsOpen, levelsSection, levelsSheet, rememberLevels } from "./levels.ts";
 import { effectCount, effectsAct, effectsSection, effectsSheet, fxOpen } from "./effects.ts";
-import { mountSketchCanvas, openSketchbook, sketchAct, sketchApplyRef, sketchBeginRef, sketchKey, sketchOpen, sketchPickerOpen, sketchRefError, sketchReset, sketchSetRef, sketchSheet } from "./sketchbook.ts";
+import { mountSketchCanvas, openSketchbook, sketchAct, sketchApplyRef, sketchBeginRef, sketchDropUndo, sketchKey, sketchOpen, sketchPickerOpen, sketchRefError, sketchReset, sketchSetRef, sketchSheet } from "./sketchbook.ts";
 import { decodeImageFile, decodeRefInWorker, hasRefWorker, SB_REF_DEFAULTS } from "./sketchbook-ref.ts";
 import { SB_SWIPE_CLOSE_PX } from "./sketchbook-picker.ts";
 import { mountPreview, stopPreview } from "./fx-preview.ts";
@@ -42,7 +42,7 @@ import type { LinkEvent } from "../../src/rules/session/links.ts";
 import { keptLine, readAutosave, writeAutosave } from "./session.ts";
 import { esc } from "./html.ts";
 const OPFS = "This browser can't save projects here. Open the app from its web address.";
-type State = { screen: "load" | "home" | "pick" | "name" | "rename" | "menu" | "stage" | "trash" | "fatal" | "missing"; rows: readonly Row[]; trash: readonly Row[]; banner: string | null; toast: string | null; undo: "room" | "unit" | "rule" | "level" | "effect" | null; tpl: "demo" | "empty"; name: string; menu: string | null; current: string | null; stageId: string | null; files: DocText; rev: number; dirty: boolean; readOnly: boolean; problems: readonly string[] };
+type State = { screen: "load" | "home" | "pick" | "name" | "rename" | "menu" | "stage" | "trash" | "fatal" | "missing"; rows: readonly Row[]; trash: readonly Row[]; banner: string | null; toast: string | null; undo: "room" | "unit" | "rule" | "level" | "effect" | "sketch" | null; tpl: "demo" | "empty"; name: string; menu: string | null; current: string | null; stageId: string | null; files: DocText; rev: number; dirty: boolean; readOnly: boolean; problems: readonly string[] };
 const state: State = { screen: "load", rows: [], trash: [], banner: null, toast: null, undo: null, tpl: "demo", name: "My game", menu: null, current: null, stageId: null, files: {}, rev: 0, dirty: false, readOnly: false, problems: [] };
 let kept = new Map<string, string>();
 let hero: Hero | null = null;
@@ -133,7 +133,7 @@ function placeRadial(root: HTMLElement): void {
   ring.style.left = at.x + "px";
   ring.style.top = at.y + "px";
 }
-const toastHtml = (): string => state.toast === null ? "" : `<div class="toast${unitEditing() || rulesOpen() || levelsOpen() || fxOpen() || menuView() !== "none" ? " above" : ""}" role="status"><span>${esc(state.toast)}</span><button type="button" class="btn ghost" data-act="undo">Undo</button></div>`;
+const toastHtml = (): string => state.toast === null ? "" : `<div class="toast${unitEditing() || rulesOpen() || levelsOpen() || fxOpen() || sketchOpen() || menuView() !== "none" ? " above" : ""}" role="status"><span>${esc(state.toast)}</span><button type="button" class="btn ghost" data-act="undo">Undo</button></div>`;
 function syncToast(): void {
   const host = app(), old = host.querySelector(".toast"), html = toastHtml();
   if (html === "") {
@@ -370,10 +370,27 @@ async function run(act: string): Promise<void> {
     paint();
     return;
   }
-  if (act.startsWith("sb:") && state.screen === "stage") {
-    const res = sketchAct(act);
-    if (res.closed && state.stageId !== null) {
-      studioBack(state.stageId, stageSess());
+  if ((act.startsWith("sb:") || (act === "undo" && state.undo === "sketch")) && state.screen === "stage") {
+    const res = sketchAct(act === "undo" ? "sb:pal:undo" : act);
+    if (res.closed) {
+      if (state.undo === "sketch") {
+        window.clearTimeout(timer);
+        state.toast = null;
+        state.undo = null;
+      }
+      if (state.stageId !== null) studioBack(state.stageId, stageSess());
+    } else if (res.toast !== undefined) {
+      window.clearTimeout(timer);
+      state.toast = res.toast;
+      state.undo = res.toast === null ? null : "sketch";
+      if (res.toast !== null) {
+        timer = window.setTimeout(() => {
+          state.toast = null;
+          state.undo = null;
+          sketchDropUndo();
+          if (state.screen === "stage") paint();
+        }, 6000);
+      }
     }
     paint();
     return;
@@ -657,6 +674,7 @@ function toastPointer(ev: PointerEvent): void {
     window.clearTimeout(timer);
     state.toast = null;
     state.undo = null;
+    sketchDropUndo();
     swallowClick = true;
     syncToast();
     return;
