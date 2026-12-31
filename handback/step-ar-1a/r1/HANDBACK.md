@@ -1,0 +1,91 @@
+# Hand-back step-ar-1a r1
+Step file: docs/maker/steps/step-ar-1a.md (sha256 b3f098e25a5dea79b65c463c80ece1042e41c18f3454f0d8118ce122a4447031, 556 lines). Read from the kit commit. Not edited. The kit was not edited.
+Base commit: 3297d0b465bde2a590fdab70f28e48ad495807ba (the AR-1a r1 kit commit, and origin/main at the cut; parent is the stated base 3884ef61283cf568e067102fca5249b0fe5f130f)     Head commit: 297f394c6fabc6c1f657bee524a7e187d63efd50     Tree: 59aedf9e4d590f0802fdf3be12c16deec2cb231a     Branch: step/ar-1a-r1-chatA     PR: opened by Chief Of Staff from the branch
+Node: v22.24.0     npm: 11.21.1     rg: ripgrep 14.1.1
+
+The head above is the code commit. Its parent is the kit commit. The tip of this branch is the hand-back commit, which cannot store its own sha. Check: `git rev-parse HEAD^` is the code head, and `git rev-parse HEAD^^{tree}` on the code commit is the tree above. The EA trial tree named in the guide was `404371122ef8ac7579072c3510e953daa987ddab`, cut from 3884ef61, before this kit. This branch is cut from the kit commit, so the code tree includes those docs and is not that trial tree. The working blobs match the Files table blobs exactly. Built fresh from the kit.
+
+## Changed files
+Same as changed-files.txt. Diff is the kit commit to this code head. 10 files. No `src/`, `docs/`, goldens, fixtures, play-stage, `scripts/`, `package.json`, `package-lock.json`, `tools/art-bake/body.ts`, `src/types/core-types.ts`, `.dependency-cruiser.cjs`, `scripts/check-law.sh` or `handoff/steps/tests/step-f3c-b2s` file changed. `data/recipes/stone-lantern@1.json` and `data/recipes/moss-crate@1.json` were not edited. `tests/tools/f3b-pack.test.ts` line 48 stays `made.size, 20`. The guide and the kit were already at the base and were not edited. No schema or version change. No CN. No new dependency.
+
+## Green
+`package-lock.json` was not changed. `node_modules` was already installed, so `npm ci` was not re-run for this step's own gates. `TMPDIR` was set to a writable directory with free inodes before green and the smokes. `npm run green` exited 0 on the tree that was committed as the code head (the trial blobs above).
+tests 1782
+pass 1782
+fail 0
+cancelled 0
+skipped 0
+todo 0
+check:floor OK (pass 1782, floor 1782)
+typecheck: exit 0    typecheck:tools: exit 0, no output    lint: exit 0 (eslint --max-warnings 0 clean)    deps: exit 0 (225 modules, 664 dependencies; no dependency violations)    check:state: exit 0 (check:state OK)    check:law: exit 0 (check:law OK (src))
+check:diff findings: 0 (HEAD 3297d0b4 is the base itself (main): only uncommitted lines are checked)
+`npx depcruise --config .dependency-cruiser.cjs src tools` exited 0 (430 modules, 1443 dependencies; no dependency violations). The guide's 430 module count matches. No `src/` edit, so the graph is unchanged.
+tests/FLOOR is 1782.
+`node --test tests/tools/ar-1a-pagoda.test.ts tests/tools/m1-1e-starter.test.ts tests/tools/f3b-pack.test.ts tests/tools/sb-1b-roll-ref.test.ts tests/tools/sb-1r-ref-row.test.ts tests/art/a2-1k-roll4-vary.test.ts tests/art/a2-1n-roll4-gate.test.ts`: tests 34, pass 34, fail 0. The AR-1a file is 1 of those. The same 34 also sit inside that green run.
+
+## Step size
+`bash scripts/step-size.sh 3297d0b465bde2a590fdab70f28e48ad495807ba` on the clean code tree: step-size: 349 changed lines (+313 -36) against 3297d0b4: 150-400: normal
+Exit 0. This is the command the guide names (`git log -1` of the step file is this kit commit). It is the guide's trial size (349, +313 -36). Inside the 350 target and the 400 hard cap.
+`bash scripts/step-size.sh 3884ef61283cf568e067102fca5249b0fe5f130f` prints step-size: 1061 changed lines (+1022 -39) against 3884ef61: over 500: rejected (split the step), exit 1. The extra lines are this kit's docs, which this step did not author. 349 product + 712 kit = 1061. The product diff is the 349.
+
+## Smoke
+b2s smoke: `handoff/steps/tests/step-f3c-b2s/smoke.mjs`, explicit port 9581, never 0, no shot dir. Sequential under TEST.lock, before f4b1. This machine has no google-chrome on PATH, so the counted run pointed Playwright at Chromium revision 1259 (headless shell). That was not a product edit and was not committed. Exit 0. 37 ok lines, 0 FAIL lines, SMOKE PASS. Check 11 at 0 resizes on the zoom walk at 390 and at 360. GL equals the JS reference with 0 px off by more than 2, worst 1, at 390 s 7 and s 1 and at 360 s 6 and s 1. HUD ungraded at 390 and at 360: 0 px differ outside the board between look on and look off. The b2s folder and its SHA256SUMS were not edited.
+ok   5 GL equals the JS reference @390 s 7: 168x285 art px, mask ones 38201: 0 px off by more than 2, worst 1
+ok   5 GL equals the JS reference @390 s 1: 1171x1993 art px, mask ones 2319804: 0 px off by more than 2, worst 1
+ok   5 GL equals the JS reference @360 s 6: 181x311 art px, mask ones 45836: 0 px off by more than 2, worst 1
+ok   5 GL equals the JS reference @360 s 1: 1081x1861 art px, mask ones 1997742: 0 px off by more than 2, worst 1
+ok   4 HUD ungraded @390: HUD and page outside the board: 0 of 631800 px differ graded vs plain (the context lost); on the board 2315070 px differ, shot 1170x2532
+ok   4 HUD ungraded @360: HUD and page outside the board: 0 of 583200 px differ graded vs plain (the context lost); on the board 1997352 px differ, shot 1080x2400
+ok   11 a zoom walk reallocates nothing @390: s 18 down to 5 and back (27 steps): texStorage2D 0, GL canvas 1216x2048 unchanged, 2D canvas resizes 0, look memory 33.25 MiB
+ok   11 a zoom walk reallocates nothing @360: s 18 down to 5 and back (27 steps): texStorage2D 0, GL canvas 1088x1920 unchanged, 2D canvas resizes 0, look memory 27.89 MiB
+f4b1 smoke: `handoff/steps/tests/step-f4b1/smoke.mjs`, explicit port 9582, never 0, after b2s, still under the same lock. Exit 0. 14 ok lines, 0 FAIL lines, SMOKE PASS.
+
+## stone-lantern@2 and goldens
+Both copies sha256 `98c2201f8660cd878d40c8eb0f6a4aad5c72e7c23116613fff62b780839db4e1`, git blob `72d3f5e67c69bacb2e98850b9ea584050d811dd1`. Lint score 100, `ok: true`. Roll 4 at tile 32: K[] K[] K[] K[], 4 distinct candidates. Default bake 23x30, sha256 `fd961b0e9ad582845012a7784acfaae67a2aabeb0bec0e67e4e3d61abe9f9242`.
+`data/recipes/stone-lantern@1.json` kept, sha256 `a589f9b4029ce1aaf86ac4a1b546dae98e5d5fc2d5782e329f3d27a01110c6f8`. Lint 100. Roll 4 K[] K[] K[] K[`paletteCount`], unchanged.
+26 recipes (24 BG-1a fixtures, `moss-crate@1`, `stone-lantern@1`) at tiles 32 and 48 with seeds 0, 1 and 7: 156 lines, 0 mismatches against the kit tree. `moss-crate@1` tile 32 seed 0 is 19x27 `5c8bbaec5d76e966b82415fbcfc1db7dcf3cbdbca4e4090e0a73fe5996a0e0f6`. Tile 48 seed 0 is 27x40 `6c7079fffd562877a099e714991f8256801cb452e7e57d7ed57180ff14853bd9`.
+Demo map: `objectsWithRecipes` gives 4 objects and 1 recipe asset `recipe:["moss-crate@1",null,null,32]` 19x27 `5c8bbaec5d76e966b82415fbcfc1db7dcf3cbdbca4e4090e0a73fe5996a0e0f6`. The demo recipes folder now holds `moss-crate@1` and `stone-lantern@2`. No golden file changed.
+
+## Visual check
+Headless Chrome, DPR 3, new Demo project, More, Bake Sketchbook, pick Stone Lantern (Pagoda), default 4x, then 2x and 1x, then Roll 4. Port 9583. VIEW PASS, 0 FAIL. 0 page errors. No tab bar. No page scroll.
+Picker rows are only `sb:pick:ref:moss-crate@1` and `sb:pick:ref:stone-lantern@2`. `stone-lantern@1` is not listed.
+Header meta is `23×30 · 4×`. The stage canvas is 92x120 CSS px, which is 23x30 at 4x. Every stage pixel matches the bake at 1x, 2x and 4x: 0 mismatches at both widths. That is the baked thumbnail and the Sketchbook view.
+All 4 Roll 4 cards show a keeper check and `data-dim` is absent.
+390x844 DPR 3: canvas left 149 top 285.5, 92x120. Roll tiles 87x78, y 686, right edge 378. Button text content is "Stone Lantern (Pagoda)" plus v2.
+360x800 DPR 3: canvas left 134 top 263.5, 92x120. Roll tiles 79.5x78, y 642, right edge 348. Same button text.
+The name span uses the existing ellipsis (`text-overflow: ellipsis` on `.sb-name`). This shell has no Segoe UI, so the painted clip was not read off the glyphs. Tile height is 78 rather than the review's 80, the same fallback-font shift as earlier Sketchbook checks. Widths and the canvas match. No CSS was changed.
+
+## tsc
+Root `tsc --noEmit -p tsconfig.json`: exit 0 (the green typecheck).
+tools tsc (`npx tsc -p tools/tsconfig.json --noEmit`), also run on its own and again as `typecheck:tools` inside green: exit 0, no output. No new error. Count of tools tsc errors: 0.
+
+## Pins
+tools/art-bake/body.ts blob 4977e22cad7ab3a146442c6eca93aadbef3cdef6.
+handoff/steps/tests/step-f3c-b2s/SHA256SUMS sha256 cb9e37b4c6e661a7b5315bb115b1d5afa32ca902c0484f888bd35b9df177f42f, blob 879c838a48e8a6273c7ca34d8096c1d44dbdd0fe.
+src/types/core-types.ts sha256 897d51dbb6cd40565bde772bd3167da7a4fb9771f7b8edac201bcb358d2f552f, blob 04c152c4f479f918dcf02f5d9664b5a13a9b567d.
+.dependency-cruiser.cjs blob 6fa4688e86cd71b71224138fc0c0657755b19780.
+package.json blob 6c78dd7370de636e9b8ea28b3c3f2128fe787e2e.
+package-lock.json blob 85b42f99fca12de0729a19b6fb2772db70aff7ee.
+scripts/check-law.sh blob 31fad1cf8014b953a13f0a8896565da58693d912.
+No new dependency. No page published. This step did not push gh-pages. At hand-back the remote gh-pages tip was d1ba6d570ada9bb02cd916067ec0ef78e9d243c7, which is not a commit this step made. No schema change.
+
+## Shipped tests (sha256)
+4b293c0cfccd97ef4265f247d715b2998b461941e5b706779834ec4c69508c55  tests/tools/ar-1a-pagoda.test.ts
+c00fa9b6ceac4f2bcdd8fb3e4a18a712296b45492677a28996785cd6e80528e5  tests/FLOOR
+98c2201f8660cd878d40c8eb0f6a4aad5c72e7c23116613fff62b780839db4e1  data/recipes/stone-lantern@2.json
+Git blobs match the Files table: stone-lantern@2.json 72d3f5e67c69bacb2e98850b9ea584050d811dd1 (both copies), tests/FLOOR 30161eb2aec89848323372c57f421a31a9004a08, a2-1k-roll4-vary.test.ts 37f28ee7439cf14608fe63a2deaf6f07410db6e7, ar-1a-pagoda.test.ts 69bde4008c724eea251835879f1e40cf42755926, m1-1e-starter.test.ts ab06ba833888dea6dd069a64b7fce625d5eaa62a, sb-1b-roll-ref.test.ts 6d805f41459bd3bc5fa52efdea75573c6afe9580, sb-1r-ref-row.test.ts 330b316f596a83bce79787f9ab0f0a6915702388, pack-template.ts fdeb4cbb1cf2e75b33d2e45924202c18bdad9afa.
+
+## Helpers & self-review
+- Helper 1: a read-only review of ART-R2, ART-R5, the two proposed rulings, the pack count, the pins, Rule 8, Law 12, and the do-not-touch list, plus `node scripts/check-diff.ts`. Result: PASS on all 12 checks. Both copies are the ea102 bytes, one op per line, 64 ops. The demo `@1` copy is gone. The data-recipes `@1` file is unchanged. check:diff findings 0. It changed nothing.
+- Self-review: Done means, Pagoda starter and `@1` retired from starters, fixture kept: done. 1/1 AR-1a test passes, and 34/34 with the named neighbours. Acceptance step size 349 (+313 -36), 150-400 normal, inside the 350 target: done. Green 1782/0, floor 1782, tools tsc 0, depcruise src tools 0 (430 modules, 1443 dependencies), check:state OK, check:law OK, check:diff 0, eslint 0: done. b2s 37 ok, SMOKE PASS, port 9581, check 11 at 0 resizes, GL equals JS with 0 px off by more than 2: done. f4b1 SMOKE PASS, port 9582, 14 ok: done. Lint 100, Roll 4 4/4 keepers, goldens and demo-map byte-identical: done. Visual check at 390x844 and 360x800, stage pixels match the bake: done. The seven pins unchanged: done. QA checklist: G1 the shipped files are the guide blobs, done; G2 typecheck exit 0 and tools tsc exit 0, done; G3 no new phase write, done; G4 no new interface beyond the guide, done; G5 do-not-touch paths absent, done; G6 only the Files rows plus this hand-back set, done; G7 349 product lines, inside the 350 target, done; G8 check:law and check:state OK, done; G9 every kept value is the guide's, done; G10 the smoke lines are met, done.
+
+## Decisions & deviations
+No product deviation. The blobs match the Files table. The guide and the kit were not edited. The ten files are the Files table and nothing else. No schema or version change. No CN. No `src/` edit, so no phone rows.
+The step-size command named in the guide, run against the kit commit, is the trial's 349. The same command against 3884ef61 also counts the kit docs.
+Law 12: `check:diff` rejects a number, string, template, array or object right of `??`. The new lines add no `??`. Named defaults live in the new test (`TILE`, `ZERO`, `SLOTS`, `LINT_100`, `PAGODA_SHA`, `LANTERN1_SHA`). `check:diff` findings are 0.
+The JSON was not reformatted. Both copies are the ea102 bytes (AR-1a-R2). The SB tests read the kept `data/recipes` fixture (AR-1a-R1).
+The visual tile height is 78 on this shell, not the review's 80. The canvas, the bake pixels, the tile widths and the keeper marks match. No CSS was changed.
+The browser path for the smokes is how this machine runs Chromium. It was not committed. Not published. Chief Of Staff publishes, and only after the CEO's typed OK. This step did not publish gh-pages.
+
+## Next step
+Nothing after AR-1a was started.
