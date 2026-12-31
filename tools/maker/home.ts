@@ -19,7 +19,7 @@ import { DEV } from "./dev.ts"; // dev-only
 import { rememberRule, rulesAct, rulesOpen, rulesShut } from "./rules-panel.ts";
 import { levelsAct, levelsOpen, levelsSection, levelsSheet, rememberLevels } from "./levels.ts";
 import { effectCount, effectsAct, effectsSection, effectsSheet, fxOpen } from "./effects.ts";
-import { mountSketchCanvas, openSketchbook, sketchAct, sketchApplyRef, sketchBeginRef, sketchPickerOpen, sketchRefError, sketchReset, sketchSetRef, sketchSheet } from "./sketchbook.ts";
+import { mountSketchCanvas, openSketchbook, sketchAct, sketchApplyRef, sketchBeginRef, sketchKey, sketchOpen, sketchPickerOpen, sketchRefError, sketchReset, sketchSetRef, sketchSheet } from "./sketchbook.ts";
 import { decodeImageFile, decodeRefInWorker, hasRefWorker, SB_REF_DEFAULTS } from "./sketchbook-ref.ts";
 import { SB_SWIPE_CLOSE_PX } from "./sketchbook-picker.ts";
 import { mountPreview, stopPreview } from "./fx-preview.ts";
@@ -816,9 +816,12 @@ function sbGrabPointer(ev: PointerEvent): void {
   }
 }
 document.addEventListener("keydown", (ev) => {
-  if (ev.key !== "Escape" || !sketchPickerOpen()) return;
-  ev.preventDefault();
-  go("sb:pick:close");
+  if (!sketchOpen()) return;
+  const act = sketchKey(ev, app());
+  if (act !== null) {
+    ev.preventDefault();
+    void go(act);
+  }
 });
 document.addEventListener("change", (ev) => {
   const node = ev.target;

@@ -51,7 +51,7 @@ test("SB-1r: Sketch tab renders Reference row with Change label, blank empty sub
   sketchReset();
   openSketchbook(demoFiles(), D_ST, null);
   const html = sketchSheet();
-  assert.doesNotMatch(html, /role="tablist"/);
+  assert.match(html, /role="tablist"/);
   assert.match(html, /class="sb-ref-row" aria-label="Reference picture"/);
   assert.match(html, /class="sb-ref-name">No reference<\/span><span class="sb-ref-sub"><\/span>/);
   assert.match(html, /accept="image\/png,image\/jpeg,image\/webp" aria-label="Change"/);

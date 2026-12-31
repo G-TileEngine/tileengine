@@ -8,9 +8,10 @@ import { studioShell } from "./studio.ts";
 import { clearThumbCache, disconnectThumbObserver, mountPickerSheet, paramsForRef, pickerSheetHtml, recipeButtonHtml, type Canvas2DLike, type PickerHost, type SketchOrigin, type SketchRecipeItem } from "./sketchbook-picker.ts";
 import { mountRoll, pickRollSlot, rollStripHtml, runRoll4 } from "./sketchbook-roll.ts";
 import { cancelRefDecode, decodeRefPixels, mountRef, refRowHtml, SB_REF_DEFAULTS, type SketchRef } from "./sketchbook-ref.ts";
+import { debugTabHtml, handleSketchKey, mountDebugCanvas, SB_DEBUG_DEFAULTS, tabBarHtml, type DebugPanelKey, type KeyEventLike, type KeyHost, type SketchTab } from "./sketchbook-debug.ts";
 export type SketchZoom = 1 | 2 | 4;
 export type SketchEmptyKind = "invalid" | "starters" | "default";
-export type { Canvas2DLike, SketchRecipeItem };
+export type { Canvas2DLike, DebugPanelKey, SketchRecipeItem, SketchTab };
 export const SB_ZOOM_LEVELS: readonly SketchZoom[] = [1, 2, 4];
 export const SB_DEFAULT_ZOOM: SketchZoom = 4;
 export const SB_GRID_STEP_1X = 8;
@@ -19,10 +20,10 @@ const EMPTY_TITLE = "No recipes in this game yet", DEFAULT_EMPTY: SketchEmptyKin
 const EMPTY_COPY: Readonly<Record<SketchEmptyKind, string>> = { invalid: "This project's art recipes can't be shown. Open a project with working recipes to see its art here.", starters: "This project doesn't have any art recipes. Go back to the stage and place a starter recipe from Objects to see it here.", default: "This project doesn't have any art recipes. Open a project that includes recipes to see its art here." };
 const OFFLINE_CHIP = '<span class="sb-chip" role="status"><span class="sb-dot" aria-hidden="true"></span>Offline</span>';
 type Obj = Readonly<Record<string, unknown>>;
-type SketchState = { open: boolean; empty: SketchEmptyKind | null; items: readonly SketchRecipeItem[]; origin: SketchOrigin | null; pickerOpen: boolean; returnFocus: boolean; item: SketchRecipeItem | null; seed: number; params: RecipeParamValues | undefined; tile: number; zoom: SketchZoom; grid: boolean; foot: boolean; toast: string | null; baked: BakeResult | null; ref: SketchRef | null; refBusy: boolean; roll: RollResult | null; pickedSlot: number | null; rollNote: string | null };
+type SketchState = { open: boolean; empty: SketchEmptyKind | null; items: readonly SketchRecipeItem[]; origin: SketchOrigin | null; pickerOpen: boolean; returnFocus: boolean; focusTab: boolean; tab: SketchTab; debugPanel: DebugPanelKey; stageScroll: ScrollIntent; item: SketchRecipeItem | null; seed: number; params: RecipeParamValues | undefined; tile: number; zoom: SketchZoom; grid: boolean; foot: boolean; toast: string | null; baked: BakeResult | null; ref: SketchRef | null; refBusy: boolean; roll: RollResult | null; pickedSlot: number | null; rollNote: string | null };
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 const isInt = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v);
-const blankState = (): SketchState => ({ open: false, empty: null, items: [], origin: null, pickerOpen: false, returnFocus: false, item: null, seed: RECIPE_DEFAULT_SEED, params: undefined, tile: DEFAULT_TILE, zoom: SB_DEFAULT_ZOOM, grid: false, foot: false, toast: null, baked: null, ref: null, refBusy: false, roll: null, pickedSlot: null, rollNote: null });
+const blankState = (): SketchState => ({ open: false, empty: null, items: [], origin: null, pickerOpen: false, returnFocus: false, focusTab: false, tab: SB_DEBUG_DEFAULTS.defaultTab, debugPanel: SB_DEBUG_DEFAULTS.defaultPanel, stageScroll: SB_DEBUG_DEFAULTS.defaultScroll, item: null, seed: RECIPE_DEFAULT_SEED, params: undefined, tile: DEFAULT_TILE, zoom: SB_DEFAULT_ZOOM, grid: false, foot: false, toast: null, baked: null, ref: null, refBusy: false, roll: null, pickedSlot: null, rollNote: null });
 let state: SketchState = blankState();
 let refSeq = ZERO;
 /** List every valid art recipe in the open project's own recipes/ folder in UX v2 §3.5 order. */
@@ -103,7 +104,7 @@ export function openSketchbook(files: DocText, stageId: string, sel: unknown): {
   const { seed, params } = paramsForRef(chosen.ref, origin);
   const toast = placed !== null && exact === undefined ? "This object's recipe can't be shown. Showing " + chosen.name + "." : null;
   const baked = bakeRecipe(chosen.doc, params, seed, tile);
-  state = { open: true, empty: null, items, origin, pickerOpen: false, returnFocus: false, item: chosen, seed, params, tile, zoom: SB_DEFAULT_ZOOM, grid: false, foot: false, toast, baked, ref: null, refBusy: false, roll: null, pickedSlot: null, rollNote: null };
+  state = { ...blankState(), open: true, items, origin, item: chosen, seed, params, tile, toast, baked };
   return { toast };
 }
 export function sketchAct(act: string): { readonly closed: boolean } {
@@ -122,6 +123,15 @@ export function sketchAct(act: string): { readonly closed: boolean } {
     if (next === undefined) return { closed: false };
     const { seed, params } = next === null ? state : paramsForRef(next.ref, state.origin);
     state = next === null ? { ...state, pickerOpen: false, returnFocus: true } : { ...state, item: next, seed, params, toast: null, pickerOpen: false, returnFocus: true, roll: null, pickedSlot: null, rollNote: null, baked: bakeRecipe(next.doc, params, seed, state.tile) };
+    return { closed: false };
+  }
+  if (act === "sb:tab:sketch" || act === "sb:tab:debug" || act === "sb:tabk:sketch" || act === "sb:tabk:debug") {
+    const nextTab: SketchTab = act.endsWith("debug") ? "debug" : "sketch";
+    state = { ...state, tab: nextTab, focusTab: act.startsWith("sb:tabk:") };
+    return { closed: false };
+  }
+  if (act === "sb:debug:silhouette" || act === "sb:debug:valueCheck" || act === "sb:debug:stageZoom" || act === "sb:debug:onionFoot") {
+    state = { ...state, debugPanel: act.slice(9) as DebugPanelKey };
     return { closed: false };
   }
   if (act === "sb:zoom:1" || act === "sb:zoom:2" || act === "sb:zoom:4") {
@@ -220,18 +230,48 @@ export function drawSketchPreview(ctx: Canvas2DLike, baked: BakedRecipe, zoom: S
   ctx.putImageData(img, ZERO, ZERO);
 }
 export type CanvasHost = PickerHost;
+export const sketchKey = (ev: KeyEventLike, root: KeyHost): string | null => (state.open ? handleSketchKey(ev, root, state.pickerOpen, state.tab) : null);
+type ScrollIntent = { readonly left: number; readonly top: number };
+type ScrollStage = { scrollLeft?: number; scrollTop?: number; isConnected?: boolean; addEventListener?: (type: "scroll", listener: () => void) => void };
+let scrollStage: ScrollStage | null = null, shownScroll: ScrollIntent = SB_DEBUG_DEFAULTS.defaultScroll;
+function mountStageScroll(root: CanvasHost): void {
+  const stage = root.querySelector('[data-sb-stage="1"]') as ScrollStage | null;
+  if (stage === null || typeof stage.scrollLeft !== "number" || typeof stage.scrollTop !== "number") {
+    scrollStage = null;
+    return;
+  }
+  stage.scrollLeft = state.stageScroll.left;
+  stage.scrollTop = state.stageScroll.top;
+  shownScroll = { left: stage.scrollLeft, top: stage.scrollTop };
+  if (stage === scrollStage) return;
+  scrollStage = stage;
+  stage.addEventListener?.("scroll", () => {
+    const { scrollLeft: left, scrollTop: top } = stage;
+    if (!state.open || stage !== scrollStage || stage.isConnected === false || typeof left !== "number" || typeof top !== "number") return;
+    if (left === shownScroll.left && top === shownScroll.top) return;
+    const intent = state.stageScroll;
+    state = { ...state, stageScroll: { left: left === shownScroll.left ? intent.left : left, top: top === shownScroll.top ? intent.top : top } };
+    shownScroll = { left, top };
+  });
+}
 export function mountSketchCanvas(root: CanvasHost): void {
   if (!state.open) {
+    scrollStage = null;
     disconnectThumbObserver();
     return;
   }
-  if (state.baked !== null && state.baked.ok) {
-    const el = root.querySelector('canvas[data-sb-canvas="1"]') as { getContext?: (k: "2d") => Canvas2DLike | null } | null;
-    const ctx = el !== null && typeof el.getContext === "function" ? el.getContext("2d") : null;
-    if (ctx !== null) drawSketchPreview(ctx, state.baked.baked, state.zoom, state.grid, state.foot);
+  if (state.tab === "debug") {
+    mountDebugCanvas(root, state.baked, state.debugPanel);
+  } else {
+    if (state.baked !== null && state.baked.ok) {
+      const el = root.querySelector('canvas[data-sb-canvas="1"]') as { getContext?: (k: "2d") => Canvas2DLike | null } | null;
+      const ctx = el !== null && typeof el.getContext === "function" ? el.getContext("2d") : null;
+      if (ctx !== null) drawSketchPreview(ctx, state.baked.baked, state.zoom, state.grid, state.foot);
+    }
+    mountRef(root, state.ref);
+    mountRoll(root, state.roll);
   }
-  mountRef(root, state.ref);
-  mountRoll(root, state.roll);
+  mountStageScroll(root);
   if (state.pickerOpen) {
     mountPickerSheet(root, state.items, state.origin, state.tile);
     return;
@@ -241,6 +281,11 @@ export function mountSketchCanvas(root: CanvasHost): void {
     state = { ...state, returnFocus: false };
     const btn = root.querySelector('button[data-act="sb:pick:open"]') as { focus?: () => void } | null;
     btn?.focus?.();
+  }
+  if (state.focusTab) {
+    state = { ...state, focusTab: false };
+    const tab = root.querySelector('[role="tab"][aria-selected="true"]') as { focus?: () => void } | null;
+    tab?.focus?.();
   }
 }
 export function sketchSheet(): string {
@@ -257,7 +302,9 @@ export function sketchSheet(): string {
     : '<p class="banner bad" role="alert">' + esc(baked === null ? "Could not bake this recipe." : baked.reason) + "</p>";
   const zooms = SB_ZOOM_LEVELS.map((z) => '<button type="button" class="pick" data-act="sb:zoom:' + String(z) + '" aria-pressed="' + (z === state.zoom ? "true" : "false") + '">' + String(z) + "×</button>").join("");
   const toastHtml = state.toast === null ? "" : '<p class="sb-note" role="status">' + esc(state.toast) + "</p>";
-  const body = '<div class="sb-wrap"><section class="sb-card"><div class="sb-head">' + recipeButtonHtml(state.item, state.pickerOpen) + '<span class="sb-meta">' + esc(size) + '</span></div><div class="sb-stage">' + stageHtml + '</div><div class="sb-ctrls"><div class="sb-seg" role="group" aria-label="Zoom">' + zooms + '</div><button type="button" class="pick" data-act="sb:grid" aria-pressed="' + (state.grid ? "true" : "false") + '">Grid</button><button type="button" class="pick" data-act="sb:foot" aria-pressed="' + (state.foot ? "true" : "false") + '">Foot</button></div></section>' + refRowHtml(state.ref, state.refBusy) + rollStripHtml(state.roll, state.pickedSlot, state.rollNote) + toastHtml + '<div class="sb-bar"><button type="button" class="btn primary sb-main" data-act="sb:bake">Bake</button><button type="button" class="btn ghost sb-roll-btn" data-act="sb:roll">Roll 4 Variants</button></div></div>';
+  const sketchInner = '<section class="sb-card"><div class="sb-head">' + recipeButtonHtml(state.item, state.pickerOpen) + '<span class="sb-meta">' + esc(size) + '</span></div><div class="sb-stage" data-sb-stage="1">' + stageHtml + '</div><div class="sb-ctrls"><div class="sb-seg" role="group" aria-label="Zoom">' + zooms + '</div><button type="button" class="pick" data-act="sb:grid" aria-pressed="' + (state.grid ? "true" : "false") + '">Grid</button><button type="button" class="pick" data-act="sb:foot" aria-pressed="' + (state.foot ? "true" : "false") + '">Foot</button></div></section>' + refRowHtml(state.ref, state.refBusy) + rollStripHtml(state.roll, state.pickedSlot, state.rollNote) + toastHtml + '<div class="sb-bar"><button type="button" class="btn primary sb-main" data-act="sb:bake">Bake</button><button type="button" class="btn ghost sb-roll-btn" data-act="sb:roll">Roll 4 Variants</button></div>';
+  const panelInner = state.tab === "debug" ? debugTabHtml(state.item, baked, state.debugPanel) : sketchInner;
+  const body = '<div class="sb-wrap">' + tabBarHtml(state.tab) + '<div class="sb-panel" role="tabpanel" id="sb-panel-' + state.tab + '" aria-labelledby="sb-tab-' + state.tab + '">' + panelInner + "</div></div>";
   const pickerHtml = state.pickerOpen ? pickerSheetHtml(state.items, state.item.ref, state.origin === null ? null : state.origin.ref) : "";
   return '<div class="scrim studio-scrim">' + studioShell("sketchbook", "sb:close", "Bake Sketchbook", body, "←", OFFLINE_CHIP) + pickerHtml + "</div>";
 }

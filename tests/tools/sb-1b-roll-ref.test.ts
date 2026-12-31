@@ -23,7 +23,7 @@ test("SB-1b: Sketch tab renders Bake + Roll 4 Variants thumb bar and no tab bar"
   sketchReset();
   openSketchbook(demoFiles(), D_ST, null);
   const html = sketchSheet();
-  assert.doesNotMatch(html, /role="tablist"/);
+  assert.match(html, /role="tablist"/);
   assert.match(html, /data-act="sb:bake">Bake<\/button>/);
   assert.match(html, /data-act="sb:roll">Roll 4 Variants<\/button>/);
   assert.doesNotMatch(html, /class="sb-roll-strip"/);
