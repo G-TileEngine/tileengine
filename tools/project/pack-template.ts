@@ -92,6 +92,10 @@ export function packTemplate(root: string = ROOT): Map<string, Buffer> {
   if (existsSync(v2Src)) {
     out.set(`${OUT}/recipes/stone-lantern@2.json`, readFileSync(v2Src));
   }
+  const kasugaSrc = join(root, "data/recipes/stone-lantern-kasuga@1.json");
+  if (existsSync(kasugaSrc)) {
+    out.set(`${OUT}/recipes/stone-lantern-kasuga@1.json`, readFileSync(kasugaSrc));
+  }
   out.set(`${OUT}/${MAP}`, text(retile({ ...map, layers: [ground, ...layers.slice(1)], objects: nextObjs }, manifestOut)));
   for (const [rel, name] of Object.entries(UNITS)) out.set(`${OUT}/${rel}`, text({ ...read(root, `${SRC}/${rel}`), sprite: ids.get(name) }));
   return new Map([...out].sort((a, b) => (a[0] < b[0] ? -1 : 1)));

@@ -1,0 +1,8 @@
+ data/recipes/stone-lantern-kasuga@1.json           | 136 +++++++++++++++++++++
+ .../recipes/stone-lantern-kasuga@1.json            | 136 +++++++++++++++++++++
+ tests/FLOOR                                        |   2 +-
+ tests/tools/ar-1b-kasuga.test.ts                   |  24 ++++
+ tests/tools/f3b-pack.test.ts                       |   2 +-
+ tests/tools/m1-1e-starter.test.ts                  |   2 +-
+ tools/project/pack-template.ts                     |   4 +
+ 7 files changed, 303 insertions(+), 3 deletions(-)

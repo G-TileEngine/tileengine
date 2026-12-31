@@ -1,0 +1,24 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { lintRecipe, rollVariants } from "../../src/art/index.ts";
+import { packTemplate } from "../../tools/project/pack-template.ts";
+const ROOT = process.cwd(), TILE = 32, ZERO = 0, SLOTS = 4, LINT_100 = 100;
+const DATA = "data/recipes/stone-lantern-kasuga@1.json", DEMO = "data/templates/demo.tileproj/recipes/stone-lantern-kasuga@1.json";
+const KASUGA_SHA = "803c559b0e8d91835d96b5e22683eec9ec96b79f0d87652ff47a63e63ef6f01d", PAGODA_SHA = "98c2201f8660cd878d40c8eb0f6a4aad5c72e7c23116613fff62b780839db4e1";
+const bytes = (rel: string): Buffer => readFileSync(join(ROOT, rel));
+const sha = (b: Uint8Array): string => createHash("sha256").update(b).digest("hex");
+test("AR-1b stone-lantern-kasuga@1 ships as two pinned copies, lints 100 with Roll 4 4/4 keepers, and joins the starter pack beside stone-lantern@2", () => {
+  assert.deepEqual([sha(bytes(DATA)), sha(bytes(DEMO))], [KASUGA_SHA, KASUGA_SHA]);
+  const d = JSON.parse(bytes(DATA).toString("utf8")) as { ops: unknown[] }, lines = bytes(DATA).toString("utf8").split("\n");
+  assert.equal(lines.filter((l) => l.startsWith('    {"op": ')).length, d.ops.length);
+  const lint = lintRecipe(d, { seed: ZERO, tile: TILE }) as { score?: number };
+  assert.equal(lint.score, LINT_100);
+  const roll = rollVariants(d, undefined, undefined, TILE);
+  assert.equal(roll.ok, true);
+  assert.deepEqual(roll.ok ? roll.variants.map((v) => [v.keeper, v.reasons.length]) : [], Array.from({ length: SLOTS }, () => [true, ZERO]));
+  const made = packTemplate();
+  assert.deepEqual([made.has(DEMO), sha(bytes("data/recipes/stone-lantern@2.json")), sha(bytes("data/templates/demo.tileproj/recipes/stone-lantern@2.json"))], [true, PAGODA_SHA, PAGODA_SHA]);
+});
