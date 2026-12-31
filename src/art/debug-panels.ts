@@ -1,6 +1,7 @@
 import { lintArtHealth } from "./art-health-2.ts";
 import { ART_HEALTH_DEFAULTS } from "./art-health.ts";
 import { PALETTE, rgb, type Rgb } from "./palette.ts";
+import { recipeReadGate } from "./recipe-lint.ts";
 import { gateReadability1x } from "./readability.ts";
 import { bakeRecipeInspect, NO_OP } from "./recipe-inspect.ts";
 import { RECIPE_DEFAULT_SEED, RECIPE_MAX_DIM, validateArtRecipe, type RecipeFail } from "./recipe-validate.ts";
@@ -156,16 +157,17 @@ export function variantSeed(canonicalHash: string, baseSeed: number, slot: numbe
   const hex = sha256Hex(new TextEncoder().encode(canonicalHash + ":" + String(baseSeed) + ":" + String(slot)));
   return Number.parseInt(hex.slice(ZERO, D.hashWordHex), SHIFT);
 }
+const NO_GATE_REASONS: readonly string[] = [], GATE_SKIPPED = { pass: true, reasons: NO_GATE_REASONS } as const;
 export function rollVariants(doc: unknown, params: RecipeParamValues | undefined, seed: number | undefined, tile: number): RollResult {
   const checked = validateArtRecipe(doc);
   if (!checked.ok) return checked;
   const baseSeed = seed === undefined ? RECIPE_DEFAULT_SEED : seed >>> ZERO, canonicalHash = recipeCanonicalHash(doc), given = params ?? NO_PARAMS;
-  const variants: VariantCandidate[] = [];
+  const gate = recipeReadGate(doc), variants: VariantCandidate[] = [];
   for (let slot = ZERO; slot < D.variantsCount; slot++) {
     const vs = variantSeed(canonicalHash, baseSeed, slot), slotParams = rollVaryParams(checked.recipe, given, vs);
     const seen = bakeRecipeInspect(checked.recipe, slotParams, vs, tile);
     if (!seen.ok) return seen;
-    const health = lintArtHealth(seen.baked, seen.attribution), read = gateReadability1x(seen.baked, seen.attribution);
+    const health = lintArtHealth(seen.baked, seen.attribution), read = gate.run ? gateReadability1x(seen.baked, seen.attribution, { roles: gate.roles }) : GATE_SKIPPED;
     const reasons = [...health.findings.filter((f) => f.severity !== "info").map((f) => f.code), ...read.reasons];
     variants.push({ slot, seed: vs, params: slotParams, rgba: seen.baked.rgba, w: seen.baked.w, h: seen.baked.h, keeper: health.ok && read.pass, reasons });
   }

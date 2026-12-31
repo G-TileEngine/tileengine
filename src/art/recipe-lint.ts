@@ -192,6 +192,14 @@ export function paletteLockPixels(px: ArtHealthPixels, attr: OpAttribution): num
   }
   return out;
 }
+export type RecipeReadGate = { readonly roles: readonly string[]; readonly run: boolean };
+/** Lint's 1x readability role rule, shared with Roll 4: v1 always runs; v2 runs only when an op has role face, eyes, weapon or held. */
+export function recipeReadGate(doc: unknown): RecipeReadGate {
+  const raw: Obj = isObj(doc) ? doc : {}, ops = Array.isArray(raw["ops"]) ? raw["ops"] : [];
+  const recipeVersion = raw["formatVersion"] === 2 ? 2 : 1;
+  const roles = recipeVersion === 2 ? ops.map((op) => isObj(op) && typeof op["role"] === "string" ? op["role"] : "none") : ops.map(() => "none");
+  return { roles, run: recipeVersion !== 2 || roles.some((role) => READ_ROLES.includes(role)) };
+}
 export function lintRecipe(doc: unknown, options: RecipeLintOptions = {}): RecipeLintResult {
   if (options.kind !== undefined && !KINDS.includes(options.kind)) {
     throw new RangeError("lintRecipe kind must be character, creature, prop, building or vfx");
@@ -251,9 +259,8 @@ export function lintRecipe(doc: unknown, options: RecipeLintOptions = {}): Recip
   const ops = Array.isArray(raw["ops"]) ? raw["ops"] : [];
   const mirrorApplies = MIRROR_KINDS.includes(kind);
   const mirrored = !mirrorApplies ? [] : ops.flatMap((op, i) => isObj(op) && op["mirrorX"] !== undefined && op["mirrorX"] !== false && (op["role"] === "weapon" || op["role"] === "held") ? [i] : []);
-  const recipeVersion = raw["formatVersion"] === 2 ? 2 : 1;
-  const roles = recipeVersion === 2 ? ops.map((op) => isObj(op) && typeof op["role"] === "string" ? op["role"] : "none") : ops.map(() => "none");
-  const read = recipeVersion !== 2 || roles.some((role) => READ_ROLES.includes(role)) ? gateReadability1x(px, attr, { roles }) : null;
+  const gate = recipeReadGate(doc);
+  const read = gate.run ? gateReadability1x(px, attr, { roles: gate.roles }) : null;
   const reasons = read === null ? [] : [...read.reasons];
   const missingBounds = w * h < D.sdfBoundsArea ? [] : ops.flatMap((op, i) => isObj(op) && op["op"] === "shape" && op["bounds"] === undefined ? [i] : []);
   const doubles = outlineDoublePixels(px, attr);
