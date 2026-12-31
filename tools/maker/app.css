@@ -375,3 +375,10 @@ button:active:not(:disabled):not(.cell) { filter: brightness(0.94); }
 .sb-ref-btn { flex: none; min-width: 72px; min-height: 44px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; border: 2px solid var(--toy-line); background: linear-gradient(180deg, var(--toy-paint-a), var(--toy-paint-b)); color: var(--toy-paint-ink); border-radius: 12px; font-weight: 700; font-size: 0.84rem; cursor: pointer; box-sizing: border-box; }
 .sb-ref-btn[data-busy="1"] { opacity: 0.6; pointer-events: none; }
 .sb-ref-btn input[type="file"] { display: none; }
+/* SB-1b1: Sketch · Debug tab bar and Debug creator-panel chips. */
+.sb-tabs { flex: none; display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; padding: 4px; border-radius: 16px; background: var(--toy-bottom); border: 2px solid var(--toy-rim); box-sizing: border-box; }
+.sb-tab { min-height: 44px; min-width: 44px; border-radius: 12px; border: 2px solid transparent; background: transparent; color: var(--toy-line); font-weight: 800; font-size: 0.9rem; cursor: pointer; white-space: nowrap; }
+.sb-tab[aria-selected="true"] { background: var(--toy-on); border-color: var(--toy-gold); box-shadow: inset 0 0 0 2px var(--toy-rim), 0 2px 0 var(--toy-lip); }
+.sb-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+.sb-debug-chips { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+.sb-debug-chips .pick { min-height: 44px; min-width: 44px; padding: 0 4px; font-size: 0.82rem; font-weight: 700; white-space: nowrap; }

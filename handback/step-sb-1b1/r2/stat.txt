@@ -1,0 +1,10 @@
+ tests/FLOOR                          |   2 +-
+ tests/tools/sb-1a-sketchbook.test.ts |   2 +-
+ tests/tools/sb-1b-roll-ref.test.ts   |   2 +-
+ tests/tools/sb-1b1-debug-tab.test.ts | 146 +++++++++++++++++++++++++++++++++++
+ tests/tools/sb-1r-ref-row.test.ts    |   2 +-
+ tools/maker/app.css                  |   7 ++
+ tools/maker/home.ts                  |  11 ++-
+ tools/maker/sketchbook-debug.ts      | 144 ++++++++++++++++++++++++++++++++++
+ tools/maker/sketchbook.ts            |  69 ++++++++++++++---
+ 9 files changed, 366 insertions(+), 19 deletions(-)

@@ -1,0 +1,9 @@
+M	tests/FLOOR
+M	tests/tools/sb-1a-sketchbook.test.ts
+M	tests/tools/sb-1b-roll-ref.test.ts
+A	tests/tools/sb-1b1-debug-tab.test.ts
+M	tests/tools/sb-1r-ref-row.test.ts
+M	tools/maker/app.css
+M	tools/maker/home.ts
+A	tools/maker/sketchbook-debug.ts
+M	tools/maker/sketchbook.ts
