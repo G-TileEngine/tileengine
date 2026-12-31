@@ -1,6 +1,6 @@
 # Art recipe v2 authoring guide
 
-For an AI or creator writing an `art-recipe` with `"formatVersion": 2`. Everything here matches `main` `0518b190` (project-format r49). Depth: `docs/maker/data/project-format.md` §6.10–6.11, `handoff/change-notices/CN-039-art-recipe-edges-holes.md`, `docs/maker/art-recipe-v2-bake-sketchbook-arch.md`, and the rulings `docs/maker/roll4-vary-rulings.md`, `docs/maker/recipe-lint-v1-envelope-rulings.md`, `docs/maker/ai-blindfold-gauntlet-bg1a-amendment-v2.md`, `docs/maker/bake-sketchbook-colour-format-rulings.md`.
+For an AI or creator writing an `art-recipe` with `"formatVersion": 2`. Guide r3.1. Everything here matches `main` `ef605cce` (project-format r49). CN-040 foliage keys are marked "available after CN-040 lands". Depth: `docs/maker/data/project-format.md` §6.10–6.11, `handoff/change-notices/CN-039-art-recipe-edges-holes.md`, `docs/maker/art-recipe-v2-bake-sketchbook-arch.md`, and the rulings `docs/maker/roll4-vary-rulings.md`, `docs/maker/recipe-lint-v1-envelope-rulings.md`, `docs/maker/ai-blindfold-gauntlet-bg1a-amendment-v2.md`, `docs/maker/bake-sketchbook-colour-format-rulings.md`.
 
 Workflow: write the JSON, check it against §9 (the readers refuse bad files), bake it, then run `lintRecipe` and Roll 4 (§7). Aim for lint `ok: true` with no `warn` or `fail`, and Roll 4 candidates that are kept. Plan the silhouette and colours with §8a first.
 
@@ -40,7 +40,7 @@ Skeleton showing the envelope (it validates and bakes, but it is one flat rect, 
 | `bodyBase` | one of `arbiter-v2b@1`, `v2b-broad@1`, `v2b-agile@1`, `v2b-sidewalk@1`; adds sockets and regions, paints nothing. Sockets: `ground_pivot`, `headTop`, `head`, `eyes`, `chest`, `torso`, `hand_L`, `hand_R`, `shoulder_L`, `shoulder_R`, `back`, `belt`, `pelvis`, `feet`. Regions: `head`, `hair`, `face`, `torso`, `belt`, `arm_L`, `arm_R`, `legs`. All four bases use the same names, laid out for a fixed 24×28 canvas; they are not scaled to other canvas sizes | none |
 | `sockets` | ≤ 32 of name `/^[a-z][A-Za-z0-9_]{0,31}$/` → `[int, int]` inside the canvas; a recipe socket overrides a body-base socket of the same name | none |
 | `finish` | §5 | none (plain colourise with the tinted outline) |
-| `tile` | `{seamless?: boolean, variants?: 1..4}`; defaults `false`, `1` | none |
+| `tile` | `{seamless?: boolean, variants?: 1..4}`; defaults `false`, `1`. CN-040 adds `wrap?: "ops"` (§8b) | none |
 | `vary` | §6 | none |
 
 Any other top-level key is `unknown key`. Budgets (`recipeOverBudget`): size ≤ 256, ops ≤ 256, params ≤ 16, materials ≤ 16, layers ≤ 16, sockets ≤ 32, `vary.params` ≤ 16, SDF nodes per tree ≤ 16, SDF depth ≤ 4, SDF evaluations per bake ≤ 2,097,152, pixel writes per bake ≤ 262,144, file ≤ 64 KiB.
@@ -67,6 +67,7 @@ Every op may carry `when`, `layer`, `role`, `part`. Every op except `base` may c
 | `place` | `x, y (int), rows, legend: {char: {mat, step}}, keep?: string[]` | one-character legend keys; `keep` paints only over listed materials |
 | `shape` | `mat, tree, bounds? [x, y, w, h], shade?, light?: "none"\|"topLeft", tone?` | one SDF tree (§3) |
 | `carve` | `mask: {kind: "rect", x, y, w, h} \| {kind: "ellipse", cx, cy, rx, ry} \| {kind: "shape", tree}, target? (layer id)` | erases pixels; with `target`, only pixels owned by ops on that layer |
+| `clump` | `x, y (numbers), rx, ry (numbers, 0 < rx, ry ≤ 256), seed? (uint32, default 0), mat` | CN-040, available after CN-040 lands (§8b). Seeded leaf bundle, 3 tones, lit top-left |
 
 With `at`, the position keys (`x`, `y`, `cx`, `cy`, `points`, tree coordinates) become offsets from the anchor and may be left out (then 0).
 
@@ -187,6 +188,30 @@ Lint-clean does not mean good-looking. Look at the baked sprite at 1× and at an
 - **One light.** Light comes from the top-left (`LIGHT` in `src/art/blocks.ts`). Make top and left faces lighter and bottom and right faces darker. Use this one direction for the whole sprite.
 - **Thin details.** Make blades, limbs and frame pieces at least 3 px thick. Anything thinner tends to read as a dark band at 1× because of its outline. Avoid open holes and spokes until A2-1m (§11).
 - **Colour budget.** Use 4–5 ramps at most in one baked sprite. Use `outline: "ink"` when the sprite is near 16 colours, and check `metrics.uniqueColors` after baking.
+
+
+## 8b. Foliage and ground tiles
+
+**CN-040 keys — available after CN-040 lands. Do not use them yet.** On `ef605cce` both readers reject them: `tile.wrap` → `bad tile`, a `clump` → `op[i] unknown op "clump"`, `shade.texture: "leafBunches"` → `op[i] bad texture`.
+
+- `"tile": {"wrap": "ops"}` makes op pixels and `carve` masks that cross a canvas edge continue on the opposite edge, so a ground tile can repeat without a cut tuft. It does not change `tile.seamless`, which still makes the torus-noise tile.
+- `clump` draws one seeded leaf bundle: `x`, `y` centre, `rx`, `ry`, optional `seed`, `mat`. Different `seed` values, or different placement seeds, change the bundle. It takes `id`, `at`, `mirrorX`, `layer`, `role` and `when` like `ellipse`. A `mirrorX` copy keeps the mirrored shape, but its tones are recomputed with top-left lighting, so it is not lit as a mirror image.
+- `shade.texture: "leafBunches"` shades a canopy in rounded bunches, each mostly one lighter or darker tone, lit from the top-left. `leafCluster` stays as it is; keep it for the existing pine and canopy recipes.
+
+These techniques use ops that already work on `ef605cce`. `scatterAlong` and `edgeBreak` are technique names only: they are not stored ops or macros (the shipped macros are M1–M9).
+
+- **Clumps along edges and paths (`scatterAlong`).** Repeat `stamp`, `put` or `ellipse` ops along the edge or path, changing position and step so the spacing is uneven. After CN-040, use `clump` for each bundle, and `tile.wrap: "ops"` when a bundle should cross the tile edge.
+- **Notch and tip (`edgeBreak`).** Cut a small notch with `carve` (give it a `target` layer), then put a 1–2 px tip beside the notch with `put` or `stamp`, one step lighter on the lit side.
+- **Low-contrast ground scatter.** Scatter a few pixels or small stamps in steps next to the ground step, so the ground stays quiet. Keep the scatter off the focal point.
+- **Multi-material pixel art.** A `place` legend value is `{mat, step}`, so one `place` can paint several materials:
+
+```json
+{"op": "place", "x": 2, "y": 2, "rows": ["ggll", "glll", ".gl."], "legend": {"g": {"mat": "grass", "step": 2}, "l": {"mat": "leaf", "step": 4}}}
+```
+
+- **Layers.** Declare every layer in `layers` before an op names it. An op whose `layer`, or a `carve` whose `target`, is not declared is `op[i] unknown layer "…"`. `visible: false` skips that layer's ops.
+- **Holes.** CN-039 `finish.holes: "open"` opens every enclosed hole, of any size: an enclosed hole is any non-authored area that cannot reach the canvas border through non-authored pixels (CN-039 §4.4). A 3×3 limit described only today's filled ring, not a limit of `"open"`. Available after A2-1m, like the other CN-039 keys (§11).
+- **Tile-filling props.** A prop that fills its tile, such as a ground tile, may ship with the `fillRatio` warning accepted, case by case. Other warnings still need a fix or a recorded reason.
 
 ## 9. Messages authors hit
 
