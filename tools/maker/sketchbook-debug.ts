@@ -1,7 +1,7 @@
 import { DEBUG_PANEL_DEFAULTS, panelOnionFoot, panelSilhouette, panelStageZoom, panelValueCheck, type BakedRecipe, type BakeResult, type DebugPanel } from "../../src/art/index.ts";
 import { esc } from "./html.ts";
 import type { Canvas2DLike, PickerHost, SketchRecipeItem } from "./sketchbook-picker.ts";
-export type SketchTab = "sketch" | "debug";
+export type SketchTab = "sketch" | "palette" | "debug";
 export type DebugPanelKey = "silhouette" | "valueCheck" | "stageZoom" | "onionFoot";
 export const SB_DEBUG_DEFAULTS = {
   defaultTab: "sketch" as SketchTab,
@@ -15,7 +15,7 @@ export const SB_DEBUG_DEFAULTS = {
   defaultScroll: Object.freeze({ left: 0, top: 0 }),
 } as const;
 const D = SB_DEBUG_DEFAULTS, FOCUS_SEL = 'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
-export const SB_TABS: readonly { readonly key: SketchTab; readonly label: string }[] = [{ key: "sketch", label: "Sketch" }, { key: "debug", label: "Debug" }];
+export const SB_TABS: readonly { readonly key: SketchTab; readonly label: string }[] = [{ key: "sketch", label: "Sketch" }, { key: "palette", label: "Palette" }, { key: "debug", label: "Debug" }];
 export const SB_DEBUG_PANELS: readonly { readonly key: DebugPanelKey; readonly label: string }[] = [
   { key: "silhouette", label: "Silhouette" },
   { key: "valueCheck", label: "Grey" },
@@ -137,7 +137,10 @@ export function handleSketchKey(ev: KeyEventLike, root: KeyHost, pickerOpen: boo
   if (pickerOpen) return null;
   const target = ev.target as FocusEl | null;
   if (target?.getAttribute?.("role") !== "tab") return null;
-  if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") return activeTab === "sketch" ? "sb:tabk:debug" : "sb:tabk:sketch";
+  if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") {
+    const i = SB_TABS.findIndex((t) => t.key === activeTab), dir = ev.key === "ArrowRight" ? D.one : -D.one;
+    return "sb:tabk:" + (SB_TABS[(i + dir + SB_TABS.length) % SB_TABS.length]?.key ?? D.defaultTab);
+  }
   if (ev.key === "Home") return "sb:tabk:sketch";
   if (ev.key === "End") return "sb:tabk:debug";
   return null;

@@ -77,7 +77,7 @@ test("SB-1b1: focus trap in picker/sketchbook, Escape order, and tablist arrow/H
   assert.deepEqual([focused, prevented], ["a", ONE]);
   sketchKey({ key: "Tab", shiftKey: true, preventDefault: () => void (prevented += ONE) }, host(a));
   assert.deepEqual([focused, prevented], ["b", 2]);
-  assert.equal(sketchKey({ key: "ArrowRight", target: tabEl }, host(tabEl)), "sb:tabk:debug");
+  assert.equal(sketchKey({ key: "ArrowRight", target: tabEl }, host(tabEl)), "sb:tabk:palette");
   sketchAct("sb:tabk:debug");
   assert.equal(sketchKey({ key: "Home", target: tabEl }, host(tabEl)), "sb:tabk:sketch");
   assert.equal(sketchKey({ key: "End", target: tabEl }, host(tabEl)), "sb:tabk:debug");

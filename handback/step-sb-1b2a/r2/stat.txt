@@ -1,0 +1,11 @@
+ tests/FLOOR                             |  2 +-
+ tests/tools/sb-1b1-debug-tab.test.ts    |  2 +-
+ tests/tools/sb-1b2a-palette-tab.test.ts | 99 +++++++++++++++++++++++++++++++++
+ tests/tools/sb-1r-ref-row.test.ts       |  2 +-
+ tools/maker/app.css                     | 26 ++++++++-
+ tools/maker/home.ts                     | 32 ++++++++---
+ tools/maker/sketchbook-debug.ts         |  9 ++-
+ tools/maker/sketchbook-palette.ts       | 95 +++++++++++++++++++++++++++++++
+ tools/maker/sketchbook-ref.ts           |  6 +-
+ tools/maker/sketchbook.ts               | 76 ++++++++++++++++++++-----
+ 10 files changed, 319 insertions(+), 30 deletions(-)

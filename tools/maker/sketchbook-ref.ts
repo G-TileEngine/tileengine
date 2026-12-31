@@ -108,11 +108,11 @@ export async function decodeImageFile(file: Blob): Promise<RefPixels> {
   const bmp = target.resized ? await g.createImageBitmap(file, { resizeWidth: target.w, resizeHeight: target.h, resizeQuality: "high" }) : await g.createImageBitmap(file);
   return readBitmapPixels(bmp, g.document.createElement("canvas"));
 }
-const rampLabel = (n: number): string => String(n) + (n === D.one ? " ramp" : " ramps");
-export function refRowHtml(ref: SketchRef | null, busy: boolean): string {
+const rampLabel = (n: number): string => String(n) + (n === D.one ? " ramp · in Palette" : " ramps · in Palette");
+export function refRowHtml(ref: SketchRef | null, busy: boolean, pulseChange = false): string {
   const thumb = ref === null ? '<span class="sb-ref-thumb is-empty" aria-hidden="true">IMG</span>' : '<span class="sb-ref-thumb"><canvas data-sb-ref-cv="1" width="' + String(D.thumbPx) + '" height="' + String(D.thumbPx) + '"></canvas></span>';
   const title = ref === null ? D.noRefTitle : ref.name, sub = busy ? D.busyText : ref === null ? EMPTY : rampLabel(ref.ramps);
-  const busyRow = busy ? ' aria-busy="true" data-busy="1"' : EMPTY, busyBtn = busy ? ' data-busy="1"' : EMPTY, disAttr = busy ? " disabled" : EMPTY;
+  const busyRow = busy ? ' aria-busy="true" data-busy="1"' : EMPTY, busyBtn = (busy ? ' data-busy="1"' : EMPTY) + (pulseChange ? ' data-pulse="1"' : EMPTY), disAttr = busy ? " disabled" : EMPTY;
   return '<section class="sb-ref-row" aria-label="Reference picture"' + busyRow + ">" + thumb + '<div class="sb-ref-copy"><span class="sb-ref-name">' + esc(title) + '</span><span class="sb-ref-sub">' + esc(sub) + '</span></div><label class="btn ghost sb-ref-btn"' + busyBtn + '>Change<input type="file" data-sb-ref="1" accept="image/png,image/jpeg,image/webp" aria-label="Change"' + disAttr + "></label></section>";
 }
 export function mountRef(root: PickerHost, ref: SketchRef | null): void {
