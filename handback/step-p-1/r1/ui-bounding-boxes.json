@@ -1,0 +1,164 @@
+[
+  {
+    "view": "390x844",
+    "version": "unarmed",
+    "ref": "body-base-b1@1",
+    "preview": {
+      "x": 147,
+      "y": 366.5,
+      "width": 96,
+      "height": 112,
+      "text": ""
+    },
+    "thumbnail": {
+      "x": 27,
+      "y": 558,
+      "width": 48,
+      "height": 48,
+      "text": ""
+    },
+    "artHealth": {
+      "x": 12,
+      "y": 475,
+      "width": 366,
+      "height": 102,
+      "text": "100 Art Health 1× OK ✓ 15 checks pass Tap a check to mark its pixels"
+    },
+    "errs": []
+  },
+  {
+    "view": "390x844",
+    "version": "armed",
+    "ref": "body-base-b1-armed@1",
+    "preview": {
+      "x": 147,
+      "y": 366.5,
+      "width": 96,
+      "height": 112,
+      "text": ""
+    },
+    "thumbnail": {
+      "x": 27,
+      "y": 399,
+      "width": 48,
+      "height": 48,
+      "text": ""
+    },
+    "artHealth": {
+      "x": 12,
+      "y": 475,
+      "width": 366,
+      "height": 102,
+      "text": "100 Art Health 1× OK ✓ 15 checks pass Tap a check to mark its pixels"
+    },
+    "errs": []
+  },
+  {
+    "view": "390x844",
+    "version": "legacy",
+    "ref": "body-base-b1-legacy@1",
+    "preview": {
+      "x": 147,
+      "y": 366.5,
+      "width": 96,
+      "height": 112,
+      "text": ""
+    },
+    "thumbnail": {
+      "x": 27,
+      "y": 320,
+      "width": 48,
+      "height": 48,
+      "text": ""
+    },
+    "artHealth": {
+      "x": 12,
+      "y": 475,
+      "width": 366,
+      "height": 102,
+      "text": "100 Art Health 1× OK ✓ 15 checks pass Tap a check to mark its pixels"
+    },
+    "errs": []
+  },
+  {
+    "view": "360x800",
+    "version": "unarmed",
+    "ref": "body-base-b1@1",
+    "preview": {
+      "x": 132,
+      "y": 346.234375,
+      "width": 96,
+      "height": 112,
+      "text": ""
+    },
+    "thumbnail": {
+      "x": 27,
+      "y": 548,
+      "width": 48,
+      "height": 48,
+      "text": ""
+    },
+    "artHealth": {
+      "x": 12,
+      "y": 475,
+      "width": 336,
+      "height": 102,
+      "text": "100 Art Health 1× OK ✓ 15 checks pass Tap a check to mark its pixels"
+    },
+    "errs": []
+  },
+  {
+    "view": "360x800",
+    "version": "armed",
+    "ref": "body-base-b1-armed@1",
+    "preview": {
+      "x": 132,
+      "y": 344.5,
+      "width": 96,
+      "height": 112,
+      "text": ""
+    },
+    "thumbnail": {
+      "x": 27,
+      "y": 389,
+      "width": 48,
+      "height": 48,
+      "text": ""
+    },
+    "artHealth": {
+      "x": 12,
+      "y": 475,
+      "width": 336,
+      "height": 102,
+      "text": "100 Art Health 1× OK ✓ 15 checks pass Tap a check to mark its pixels"
+    },
+    "errs": []
+  },
+  {
+    "view": "360x800",
+    "version": "legacy",
+    "ref": "body-base-b1-legacy@1",
+    "preview": {
+      "x": 132,
+      "y": 344.5,
+      "width": 96,
+      "height": 112,
+      "text": ""
+    },
+    "thumbnail": {
+      "x": 27,
+      "y": 310,
+      "width": 48,
+      "height": 48,
+      "text": ""
+    },
+    "artHealth": {
+      "x": 12,
+      "y": 475,
+      "width": 336,
+      "height": 102,
+      "text": "100 Art Health 1× OK ✓ 15 checks pass Tap a check to mark its pixels"
+    },
+    "errs": []
+  }
+]

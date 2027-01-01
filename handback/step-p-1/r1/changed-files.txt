@@ -1,0 +1,4 @@
+M	src/art/readability.ts
+M	tests/FLOOR
+A	tests/art/p-1-unarmed-readability.test.ts
+A	tests/fixtures/p-1/body-base-b1@1.json

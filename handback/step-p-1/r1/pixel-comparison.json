@@ -1,0 +1,12 @@
+{
+  "w": 24,
+  "h": 28,
+  "pixels": 672,
+  "unarmed": "8b6e78ca67fd6b1c37c40b6a9ffc204590e351387872a9f0a514d906aaaecace",
+  "armed": "8b6e78ca67fd6b1c37c40b6a9ffc204590e351387872a9f0a514d906aaaecace",
+  "legacy": "8b6e78ca67fd6b1c37c40b6a9ffc204590e351387872a9f0a514d906aaaecace",
+  "unarmedVsArmed": 0,
+  "unarmedVsLegacy": 0,
+  "armedVsLegacy": 0,
+  "note": "Bake does not read the readability mask. Before and after this step the unarmed body is the same bake, so decoded pixels differ by 0."
+}

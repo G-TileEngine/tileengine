@@ -16,6 +16,8 @@ const D = READABILITY_DEFAULTS, ZERO = 0, ONE = 1, STRIDE = 4, ALPHA = 3;
 const N4: readonly (readonly [number, number])[] = [[0, -1], [-1, 0], [1, 0], [0, 1]];
 const N8: readonly (readonly [number, number])[] = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
 const FACE_ROLES: readonly string[] = ["face", "head", "eyes"], WEAPON_ROLES: readonly string[] = ["weapon", "held"];
+const WEAPON_ROLE = "weapon";
+const UNDECLARED_ROLES: readonly string[] = ["", "none"];
 type Box = { x0: number; y0: number; x1: number; y1: number };
 type Regions = { face: Uint8Array; eyes: Uint8Array; weapon: Uint8Array; faceByRole: boolean; weaponByRole: boolean; eyesByRole: boolean };
 type Part = { reasons: ReadReason[]; marks: ArtHealthPixel[]; checked: boolean };
@@ -78,6 +80,7 @@ function findRegions(px: ArtHealthPixels, attr: OpAttribution | undefined, roles
   const n = px.w * px.h, r: Regions = { face: new Uint8Array(n), eyes: new Uint8Array(n), weapon: new Uint8Array(n), faceByRole: false, weaponByRole: false, eyesByRole: false };
   r.faceByRole = roles !== undefined && roles.some((v) => FACE_ROLES.includes(v));
   r.weaponByRole = roles !== undefined && roles.some((v) => WEAPON_ROLES.includes(v));
+  const unarmed = roles !== undefined && !roles.includes(WEAPON_ROLE) && roles.some((v) => !UNDECLARED_ROLES.includes(v));
   r.eyesByRole = roles !== undefined && roles.includes("eyes");
   const sil = maskBox(px, Uint8Array.from({ length: n }, (_, i) => (opaqueAt(px, i % px.w, Math.floor(i / px.w)) ? ONE : ZERO)));
   if (sil === null) return r;
@@ -94,7 +97,7 @@ function findRegions(px: ArtHealthPixels, attr: OpAttribution | undefined, roles
       const inHead = boxes.some((b) => inBox(b, x, y)), side = x < sil.x0 + inset || x > sil.x1 - inset;
       r.face[i] = (r.faceByRole ? FACE_ROLES.includes(role) : inHead && FACE_KEYS.has(colour)) ? ONE : ZERO;
       r.eyes[i] = r.eyesByRole && role === "eyes" ? ONE : ZERO;
-      r.weapon[i] = (r.weaponByRole ? WEAPON_ROLES.includes(role) : !inHead && side && WEAPON_KEYS.has(colour)) ? ONE : ZERO;
+      r.weapon[i] = (r.weaponByRole ? WEAPON_ROLES.includes(role) : !unarmed && !inHead && side && WEAPON_KEYS.has(colour)) ? ONE : ZERO;
     }
   }
   const hit = r.faceByRole ? undefined : boxes.find((b) => listOf(px, r.face).some((p) => inBox(b, p.x, p.y)));
