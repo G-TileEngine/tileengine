@@ -1,0 +1,10 @@
+M	src/art/index.ts
+M	src/art/recipe-bake.ts
+M	src/art/recipe-vary.ts
+M	src/types/art-recipe-v2-grammar.ts
+M	tests/FLOOR
+A	tests/art/p-2-vary-materials.test.ts
+A	tests/fixtures/p-2/existing-recipes.sha256
+A	tests/fixtures/p-2/hooded-mage-original.json
+A	tests/fixtures/p-2/hooded-mage-vary.json
+M	tests/fixtures/recipe-parity/cases.json

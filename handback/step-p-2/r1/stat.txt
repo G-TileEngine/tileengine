@@ -1,0 +1,11 @@
+ src/art/index.ts                             |   2 +-
+ src/art/recipe-bake.ts                       |   7 +-
+ src/art/recipe-vary.ts                       |  33 ++++++
+ src/types/art-recipe-v2-grammar.ts           |  18 ++-
+ tests/FLOOR                                  |   2 +-
+ tests/art/p-2-vary-materials.test.ts         | 166 +++++++++++++++++++++++++++
+ tests/fixtures/p-2/existing-recipes.sha256   |  62 ++++++++++
+ tests/fixtures/p-2/hooded-mage-original.json |   1 +
+ tests/fixtures/p-2/hooded-mage-vary.json     |   1 +
+ tests/fixtures/recipe-parity/cases.json      |   9 ++
+ 10 files changed, 296 insertions(+), 5 deletions(-)
