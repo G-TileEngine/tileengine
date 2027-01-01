@@ -1,0 +1,7 @@
+ tests/FLOOR                                |   2 +-
+ tests/tools/sb-1b2b-palette-part-b.test.ts | 153 +++++++++++++++++++++++++++++
+ tools/maker/app.css                        |  19 +++-
+ tools/maker/home.ts                        |  84 +++++++++-------
+ tools/maker/sketchbook-palette.ts          |  94 ++++++++++++++++--
+ tools/maker/sketchbook.ts                  |  27 +++--
+ 6 files changed, 326 insertions(+), 53 deletions(-)
