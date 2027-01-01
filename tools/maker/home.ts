@@ -19,7 +19,7 @@ import { DEV } from "./dev.ts"; // dev-only
 import { rememberRule, rulesAct, rulesOpen, rulesShut } from "./rules-panel.ts";
 import { levelsAct, levelsOpen, levelsSection, levelsSheet, rememberLevels } from "./levels.ts";
 import { effectCount, effectsAct, effectsSection, effectsSheet, fxOpen } from "./effects.ts";
-import { mountSketchCanvas, openSketchbook, sketchAct, sketchApplyRef, sketchBeginRef, sketchDropUndo, sketchKey, sketchOpen, sketchPickerOpen, sketchRefError, sketchReset, sketchSetRef, sketchSheet } from "./sketchbook.ts";
+import { mountSketchCanvas, openSketchbook, sketchAct, sketchApplyRef, sketchBeginRef, sketchCopyRamps, sketchDropUndo, sketchKey, sketchOpen, sketchPickerOpen, sketchRefError, sketchReset, sketchSetRef, sketchSheet } from "./sketchbook.ts";
 import { decodeImageFile, decodeRefInWorker, hasRefWorker, SB_REF_DEFAULTS } from "./sketchbook-ref.ts";
 import { SB_SWIPE_CLOSE_PX } from "./sketchbook-picker.ts";
 import { mountPreview, stopPreview } from "./fx-preview.ts";
@@ -42,19 +42,19 @@ import type { LinkEvent } from "../../src/rules/session/links.ts";
 import { keptLine, readAutosave, writeAutosave } from "./session.ts";
 import { esc } from "./html.ts";
 const OPFS = "This browser can't save projects here. Open the app from its web address.";
-type State = { screen: "load" | "home" | "pick" | "name" | "rename" | "menu" | "stage" | "trash" | "fatal" | "missing"; rows: readonly Row[]; trash: readonly Row[]; banner: string | null; toast: string | null; undo: "room" | "unit" | "rule" | "level" | "effect" | "sketch" | null; tpl: "demo" | "empty"; name: string; menu: string | null; current: string | null; stageId: string | null; files: DocText; rev: number; dirty: boolean; readOnly: boolean; problems: readonly string[] };
-const state: State = { screen: "load", rows: [], trash: [], banner: null, toast: null, undo: null, tpl: "demo", name: "My game", menu: null, current: null, stageId: null, files: {}, rev: 0, dirty: false, readOnly: false, problems: [] };
+type State = { screen: "load" | "home" | "pick" | "name" | "rename" | "menu" | "stage" | "trash" | "fatal" | "missing"; rows: readonly Row[]; trash: readonly Row[]; banner: string | null; toast: { readonly text: string; undo: (() => void | Promise<void>) | undefined; release?: (() => void) | undefined } | null; readonly undo: "room" | "unit" | "rule" | "level" | "effect" | "sketch" | null; tpl: "demo" | "empty"; name: string; menu: string | null; current: string | null; stageId: string | null; files: DocText; rev: number; dirty: boolean; readOnly: boolean; problems: readonly string[] };
+const state: State = { screen: "load", rows: [], trash: [], banner: null, toast: null, get undo() { return (Object.keys(toastUndo) as (keyof typeof toastUndo)[]).find((k) => toastUndo[k] === state.toast?.undo) ?? null; }, tpl: "demo", name: "My game", menu: null, current: null, stageId: null, files: {}, rev: 0, dirty: false, readOnly: false, problems: [] };
 let kept = new Map<string, string>();
 let hero: Hero | null = null;
 const lastOf = (id: string): string => `tileengine/last/${id}.txt`;
-let store: MakerStore | null = null, templates: Record<"demo" | "empty", DocText> | null = null, timer = 0, toastId = "", gate: Promise<void> = Promise.resolve(), resume: SessionSave | null = null, building: BuildView = "idle", shown: Promise<void> = Promise.resolve();
+let store: MakerStore | null = null, templates: Record<"demo" | "empty", DocText> | null = null, timer = 0, gate: Promise<void> = Promise.resolve(), resume: SessionSave | null = null, building: BuildView = "idle", shown: Promise<void> = Promise.resolve();
 const app = (): HTMLElement => { const node = document.querySelector("#app"); if (!(node instanceof HTMLElement)) throw new Error("maker: #app"); return node; };
 const nowIso = (): string => new Date().toISOString(), bytes = (): Uint8Array => crypto.getRandomValues(new Uint8Array(16)), say = (m: string): void => { state.banner = m; paint(); };
 const fail = (e: unknown): void => say(e instanceof Error ? e.message : "Couldn't save project.json. Your phone may be full. Your last save is safe.");
 /** M1-1k: a plain tap on a cell with no tool open selects it and opens the contextual radial wheel instead of the cell sheet. */
 function go(act: string): void {
   const tap = act.startsWith("s:cell:") && state.screen === "stage" && !state.readOnly && stageRadialTap();
-  gate = gate.then(() => run(tap ? "s:rad:open:" + act.slice(7) : act)).catch(fail);
+  gate = gate.then(() => act === "undo" ? undoToast() : run(tap ? "s:rad:open:" + act.slice(7) : act)).catch(fail);
 }
 const rowHtml = (row: Row): string => { const open = row.error === null, tag = open ? "button" : "div"; return `<article class="card">${thumb("stages")}<${tag} class="grow card-hit"${open ? ` type="button" data-act="open:${row.id}"` : ""}><span class="name">${esc(row.name)}</span><span class="sub">${esc(row.error ?? subline(row, Date.now()))}</span>${row.badge === null ? "" : `<span class="badge">${esc(row.badge)}</span>`}</${tag}><button type="button" class="btn icon" data-act="menu:${row.id}" aria-label="Project menu">${icon("more")}</button>${icon("chevron")}</article>`; };
 function sheet(): string {
@@ -133,7 +133,35 @@ function placeRadial(root: HTMLElement): void {
   ring.style.left = at.x + "px";
   ring.style.top = at.y + "px";
 }
-const toastHtml = (): string => state.toast === null ? "" : `<div class="toast${unitEditing() || rulesOpen() || levelsOpen() || fxOpen() || sketchOpen() || menuView() !== "none" ? " above" : ""}" role="status"><span>${esc(state.toast)}</span><button type="button" class="btn ghost" data-act="undo">Undo</button></div>`;
+function endToast(): void {
+  const release = state.toast?.release;
+  window.clearTimeout(timer);
+  state.toast = null;
+  release?.();
+}
+function showToast(text: string | null | undefined, undo?: () => void | Promise<void>, release?: () => void): void {
+  endToast();
+  if (text === null || text === undefined) return;
+  state.toast = { text, undo, release };
+  timer = window.setTimeout(() => {
+    endToast();
+    paint();
+  }, 6000);
+}
+function showHitToast(hit: { readonly toast?: string | null }, kind: keyof typeof toastUndo): void {
+  if (hit.toast === undefined) return;
+  showToast(hit.toast, toastUndo[kind]);
+}
+const toastUndo = { room: () => run("undo"), unit: () => run("undo"), rule: () => run("undo"), level: () => run("undo"), effect: () => run("undo"), sketch: () => run("undo") };
+async function undoToast(): Promise<void> {
+  const t = state.toast;
+  await t?.undo?.();
+  if (t?.undo !== undefined && state.toast === t) {
+    endToast();
+    syncToast();
+  }
+}
+const toastHtml = (): string => state.toast === null ? "" : `<div class="toast${unitEditing() || rulesOpen() || levelsOpen() || fxOpen() || sketchOpen() || menuView() !== "none" ? " above" : ""}" role="status"><span>${esc(state.toast.text)}</span>${state.toast.undo === undefined ? "" : '<button type="button" class="btn ghost" data-act="undo">Undo</button>'}</div>`;
 function syncToast(): void {
   const host = app(), old = host.querySelector(".toast"), html = toastHtml();
   if (html === "") {
@@ -222,6 +250,7 @@ async function leaveGame(): Promise<void> {
   rulesShut();
   railShut();
   hideArt();
+  endToast();
   sketchReset();
   menuSet("none");
   forgetBuild();
@@ -298,8 +327,8 @@ async function openId(id: string): Promise<void> { if (store === null) return; c
 async function create(): Promise<void> { if (store === null || templates === null) { say("Can't open: templates"); return; } const err = checkName(state.name); if (err !== null) { say(err); return; } const id = projectId(Date.now(), bytes()), got = await commitWrites(store, prefix(id), withPictures(pics[state.tpl], asWrites(stampNew(templates[state.tpl], state.name, id, nowIso())))); if (!got.ok) { say(got.message); return; } state.banner = null; await refresh(); await openId(id); }
 async function rename(): Promise<void> { if (store === null || state.menu === null) return; const err = checkName(state.name); if (err !== null) { say(err); return; } const text = await readTree(store, prefix(state.menu)), parsed = parseProject(text); if (!parsed.ok) { say(parsed.message); return; } if (rowFrom(state.menu, parsed.files).readOnly) { say("Made with a newer TileEngine. Open only."); return; } const plan = planSave(text, renameTo(text, state.name), storedRev(parsed.files), nowIso()); if (!plan.ok) { say(plan.message); return; } const got = await commitWrites(store, prefix(state.menu), plan.writes); if (!got.ok) { say(got.message); return; } state.screen = "home"; state.banner = null; await refresh(); paint(); }
 async function copy(): Promise<void> { if (store === null || state.menu === null) return; const text = await readTree(store, prefix(state.menu)), parsed = parseProject(text); if (!parsed.ok) { say(parsed.message); return; } const id = projectId(Date.now(), bytes()), from = prefix(state.menu), bins: { path: string; bytes: Uint8Array }[] = []; for (const name of await store.list(`${from}assets/`)) { const blob = await store.readBlob(`${from}assets/${name}`); if (blob !== null) bins.push({ path: `assets/${name}`, bytes: new Uint8Array(await blob.arrayBuffer()) }); } const got = await commitWrites(store, prefix(id), [...bins, ...asWrites(duplicate(text, id, nowIso(), state.rows.map((row) => row.name)))]); if (!got.ok) { say(got.message); return; } state.screen = "home"; state.banner = null; await refresh(); paint(); }
-async function remove(): Promise<void> { if (store === null || state.menu === null) return; const id = state.menu; await movePrefix(store, prefix(id), prefix(id, true)); toastId = id; state.toast = "Deleted · Undo"; state.screen = "home"; window.clearTimeout(timer); timer = window.setTimeout(() => { state.toast = null; paint(); }, 6000); await refresh(); paint(); }
-async function restore(id: string): Promise<void> { if (store === null || id === "") return; const taken = (await store.list(LIVE)).includes(id), text = await readTree(store, prefix(id, true)), plan = restorePlan(id, taken, text, projectId(Date.now(), bytes()), nowIso(), state.rows.map((row) => row.name)); if (taken) { const got = await commitWrites(store, prefix(plan.id), asWrites(plan.files)); if (!got.ok) { say(got.message); return; } for (const rel of Object.keys(text)) await store.remove(`${prefix(id, true)}${rel}`); } else await movePrefix(store, prefix(id, true), prefix(id)); window.clearTimeout(timer); state.toast = null; state.screen = "home"; state.banner = null; await refresh(); paint(); }
+async function remove(): Promise<void> { if (store === null || state.menu === null) return; const id = state.menu; await movePrefix(store, prefix(id), prefix(id, true)); showToast("Deleted · Undo", () => restore(id)); state.screen = "home"; await refresh(); paint(); }
+async function restore(id: string): Promise<void> { if (store === null || id === "") return; const taken = (await store.list(LIVE)).includes(id), text = await readTree(store, prefix(id, true)), plan = restorePlan(id, taken, text, projectId(Date.now(), bytes()), nowIso(), state.rows.map((row) => row.name)); if (taken) { const got = await commitWrites(store, prefix(plan.id), asWrites(plan.files)); if (!got.ok) { say(got.message); return; } for (const rel of Object.keys(text)) await store.remove(`${prefix(id, true)}${rel}`); } else await movePrefix(store, prefix(id, true), prefix(id)); endToast(); state.screen = "home"; state.banner = null; await refresh(); paint(); }
 function saveTrip(link: LinkEvent, party: SessionParty): void { if (store === null || state.current === null) return; const header = { projectHash: `rev:${state.rev}`, engineVersion: ENGINE_VERSION, projectId: state.current, savedAt: nowIso() }; writeAutosave(store, header, link.from, link.to, party).then((res) => { if (!res.ok) { state.banner = res.message; paint(); return; } resume = res.save; }).catch((e: unknown) => { state.banner = `Autosave skipped (${e instanceof Error ? e.message : "error"}). The saved game is kept.`; paint(); }); }
 function enterPlay(docs: PlayReady, scroll: number, aim?: AimAt, next?: Next): void {
   const root = app(), canvas = document.createElement("canvas"); canvas.id = "board"; document.body.append(canvas);
@@ -353,14 +382,14 @@ async function run(act: string): Promise<void> {
   if (state.stageId !== null && store !== null && state.current !== null && ((state.screen === "stage" && ((act.startsWith("r:") && (act === "r:open" || rulesOpen())) || (rulesOpen() && !unitEditing() && act.startsWith("k:")))) || (act === "undo" && state.undo === "rule"))) {
     const hit = await rulesAct(act === "undo" ? "r:undo" : act, state.stageId, { files: state.files, rev: state.rev, readOnly: state.readOnly, dirty: state.dirty }, { store, id: state.current, now: nowIso(), bytes });
     state.files = hit.files; state.rev = hit.rev; state.banner = hit.banner; state.dirty = hit.dirty;
-    if (hit.toast !== undefined) { window.clearTimeout(timer); state.toast = hit.toast; state.undo = hit.toast === null ? null : "rule"; if (hit.toast !== null) timer = window.setTimeout(() => { state.toast = null; state.undo = null; if (state.screen === "stage") paint(); }, 6000); }
+    showHitToast(hit, "rule");
     paint(); return;
   }
   const unitUndo = act === "undo" && state.undo === "unit";
   if (((act.startsWith("l:") && state.screen === "stage") || (act === "undo" && state.undo === "level")) && store !== null && state.current !== null) {
     const hit = await levelsAct(act === "undo" ? "l:undo" : act, { files: state.files, rev: state.rev, readOnly: state.readOnly, dirty: state.dirty }, { store, id: state.current, now: nowIso(), bytes });
     state.files = hit.files; state.rev = hit.rev; state.banner = hit.banner; state.dirty = hit.dirty;
-    if (hit.toast !== undefined) { window.clearTimeout(timer); state.toast = hit.toast; state.undo = hit.toast === null ? null : "level"; if (hit.toast !== null) timer = window.setTimeout(() => { state.toast = null; state.undo = null; if (state.screen === "stage") paint(); }, 6000); }
+    showHitToast(hit, "level");
     paint(); return;
   }
   if (act === "sb:open" && state.screen === "stage" && state.stageId !== null) {
@@ -371,26 +400,12 @@ async function run(act: string): Promise<void> {
     return;
   }
   if ((act.startsWith("sb:") || (act === "undo" && state.undo === "sketch")) && state.screen === "stage") {
-    const res = sketchAct(act === "undo" ? "sb:pal:undo" : act);
+    const res = act === "sb:pal:copy" ? { closed: false, ...(await sketchCopyRamps()) } : sketchAct(act === "undo" ? "sb:pal:undo" : act);
     if (res.closed) {
-      if (state.undo === "sketch") {
-        window.clearTimeout(timer);
-        state.toast = null;
-        state.undo = null;
-      }
+      endToast();
       if (state.stageId !== null) studioBack(state.stageId, stageSess());
-    } else if (res.toast !== undefined) {
-      window.clearTimeout(timer);
-      state.toast = res.toast;
-      state.undo = res.toast === null ? null : "sketch";
-      if (res.toast !== null) {
-        timer = window.setTimeout(() => {
-          state.toast = null;
-          state.undo = null;
-          sketchDropUndo();
-          if (state.screen === "stage") paint();
-        }, 6000);
-      }
+    } else if (res.toast !== undefined && (act !== "sb:pal:copy" || res.toast !== null)) {
+      showToast(res.toast, act === "sb:pal:copy" ? undefined : toastUndo.sketch, act === "sb:pal:copy" ? undefined : sketchDropUndo);
     }
     paint();
     return;
@@ -404,7 +419,7 @@ async function run(act: string): Promise<void> {
       studioBack(state.stageId, stageSess());
     }
     state.files = hit.files; state.rev = hit.rev; state.banner = hit.banner; state.dirty = hit.dirty;
-    if (hit.toast !== undefined) { window.clearTimeout(timer); state.toast = hit.toast; state.undo = hit.toast === null ? null : "effect"; if (hit.toast !== null) timer = window.setTimeout(() => { state.toast = null; state.undo = null; if (state.screen === "stage") paint(); }, 6000); }
+    showHitToast(hit, "effect");
     paint(); return;
   }
   if ((act.startsWith("g:") || act.startsWith("u:") || act.startsWith("a:") || act.startsWith("k:") || act.startsWith("t:") || unitUndo) && state.screen === "stage" && store !== null && state.current !== null && templates !== null) {
@@ -414,7 +429,7 @@ async function run(act: string): Promise<void> {
     }
     const hit = await unitClick(unitUndo ? "u:undo" : act, { files: state.files, rev: state.rev, readOnly: state.readOnly, dirty: state.dirty }, { store, id: state.current, now: nowIso(), bytes });
     state.files = hit.files; state.rev = hit.rev; state.banner = hit.banner; state.dirty = hit.dirty;
-    if ("toast" in hit) { window.clearTimeout(timer); state.toast = hit.toast ?? null; state.undo = state.toast === null ? null : "unit"; if (state.toast !== null) timer = window.setTimeout(() => { state.toast = null; state.undo = null; if (state.screen === "stage") paint(); }, 6000); }
+    showHitToast(hit, "unit");
     if (state.stageId !== null && !unitEditing()) {
       studioBack(state.stageId, stageSess());
     }
@@ -445,7 +460,7 @@ async function run(act: string): Promise<void> {
       return;
     }
     state.files = hit.files; state.rev = hit.rev; state.banner = hit.banner; state.dirty = hit.dirty;
-    if ("toast" in hit) { window.clearTimeout(timer); state.toast = hit.toast ?? null; state.undo = state.toast === null ? null : "room"; if (state.toast !== null) timer = window.setTimeout(() => { state.toast = null; state.undo = null; if (state.screen === "stage") paint(); }, 6000); }
+    showHitToast(hit, "room");
     const gone = !stageRows(state.files).some((row) => row.id === state.stageId);
     const next = hit.stageId ?? (gone ? stageRows(state.files)[0]?.id ?? null : null);
     if (next !== null) {
@@ -512,7 +527,7 @@ async function run(act: string): Promise<void> {
   if (act === "build:share") return shareBuild();
   if (act === "build:done") return closeBuild();
   if (act.startsWith("open:")) return openId(act.slice(5)); if (act.startsWith("menu:")) { state.menu = act.slice(5); state.screen = "menu"; paint(); return; } if (act === "askrename") { state.name = state.rows.find((item) => item.id === state.menu)?.name ?? ""; state.screen = "rename"; state.banner = null; paint(); return; }
-  if (act === "dore") return rename(); if (act === "duplicate") return copy(); if (act === "delete") return remove(); if (act.startsWith("restore:")) return restore(act.slice(8)); if (act === "undo") return restore(toastId); if (act === "save") return saveNow(); if (act === "test") return beginTest(); if (act === "build") return buildNow(); if (act === "continue" && resume !== null) return beginTest(undefined, resume); if (act === "fix") { state.problems = []; paint(); }
+  if (act === "dore") return rename(); if (act === "duplicate") return copy(); if (act === "delete") return remove(); if (act.startsWith("restore:")) return restore(act.slice(8)); if (act === "undo") return; if (act === "save") return saveNow(); if (act === "test") return beginTest(); if (act === "build") return buildNow(); if (act === "continue" && resume !== null) return beginTest(undefined, resume); if (act === "fix") { state.problems = []; paint(); }
 }
 let built: BuildSheet = null;
 let builtFile: File | null = null;
@@ -671,10 +686,7 @@ function toastPointer(ev: PointerEvent): void {
   }
   if ((ev.type === "pointermove" || ev.type === "pointerup") && toastSwipeDismiss(ev.clientX - toastDrag.x, ev.clientY - toastDrag.y)) {
     toastDrag = null;
-    window.clearTimeout(timer);
-    state.toast = null;
-    state.undo = null;
-    sketchDropUndo();
+    endToast();
     swallowClick = true;
     syncToast();
     return;
