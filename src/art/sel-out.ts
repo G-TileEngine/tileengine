@@ -5,12 +5,12 @@ import { RECIPE_MAX_DIM } from "./recipe-validate.ts";
 const NO_OP = -1;
 
 /** Internal selective outlining (sel-out) and contact AO creases (A1-1h, EA architecture section 4.4). Pure pre-outline passes on the material grid, the pre-outline RGBA and the op-ID attribution. Recipe wiring waits for the v2 finish block (A2-1c). */
-export type SelOutGrid = { readonly w: number; readonly h: number; readonly rgba: Uint8Array; readonly mat: readonly (string | null)[]; readonly step: readonly number[]; readonly opIndex: ArrayLike<number> };
+export type SelOutGrid = { readonly w: number; readonly h: number; readonly rgba: Uint8Array; readonly mat: readonly (string | null)[]; readonly step: readonly number[]; readonly opIndex: ArrayLike<number>; readonly exempt?: readonly boolean[] };
 /** Optional per-op part roles, indexed by op index (OpMeta.role). Absent or missing entries read as "none". */
 export type SelOutRoles = readonly (string | undefined)[];
 export type SelOutOptions = { readonly steps?: number; readonly roles?: SelOutRoles };
 export type AoOptions = { readonly radius?: number; readonly steps?: number; readonly roles?: SelOutRoles };
-export type FinishOptions = { readonly selout?: boolean; readonly ao?: boolean | { readonly radius?: number } };
+export type FinishOptions = { readonly selout?: boolean; readonly ao?: boolean | { readonly radius?: number }; readonly exempt?: readonly boolean[] };
 export type SelOutResult = { readonly w: number; readonly h: number; readonly rgba: Uint8Array; readonly step: number[]; readonly seloutPixels: number; readonly aoPixels: number };
 /** Named defaults (Law 12), the EA section 4.4 values. AO fade: a back-part pixel at 4-connected distance d from the front part drops max(1, aoSteps - (d - 1)) steps, so radius 2 with 1 step darkens both rings by 1, and 2 steps darkens ring 1 by 2 and ring 2 by 1. */
 export const SEL_OUT_DEFAULTS = {
@@ -93,7 +93,7 @@ function run(g: SelOutGrid, mode: number, selSteps: number, aoSteps: number, rad
   const dist = (mode & AO) !== NONE && radius > ZERO ? creaseDistance(g, roles, radius) : new Uint8Array(n);
   let seloutPixels = NONE, aoPixels = NONE;
   for (let p = ZERO; p < n; p++) {
-    if (!authored(g, p)) {
+    if (!authored(g, p) || g.exempt?.[p] === true) {
       continue;
     }
     let sel = false;
@@ -134,5 +134,6 @@ export function applyContactAo(g: SelOutGrid, opts?: AoOptions): SelOutResult {
 export function applyFinishSelOutAo(g: SelOutGrid, finish: FinishOptions | undefined, roles?: SelOutRoles): SelOutResult {
   const sel = finish?.selout ?? OFF, ao = finish?.ao ?? NO_AO, mode = (sel ? SEL : NONE) | (ao !== NO_AO ? AO : NONE);
   const radius = typeof ao === "object" ? ao.radius : undefined;
-  return run(g, mode, D.seloutSteps, D.aoSteps, clamp(whole(radius, D.aoRadius), D.aoMinRadius, D.aoMaxRadius), roles);
+  const grid: SelOutGrid = finish?.exempt === undefined ? g : { ...g, exempt: finish.exempt };
+  return run(grid, mode, D.seloutSteps, D.aoSteps, clamp(whole(radius, D.aoRadius), D.aoMinRadius, D.aoMaxRadius), roles);
 }

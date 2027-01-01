@@ -8,6 +8,8 @@ import { NO_SHIFT, wrapCoord, type VaryShift } from "./recipe-vary.ts";
 export type Obj = Record<string, unknown>;
 /** Named defaults (Law 12). The ink outline colour is PALETTE.outline.colour (#2a1630), the DSK v2 data contract ink colour. */
 export const FINISH_DEFAULTS = { selout: false, dither: "none", outline: "tinted", autoStep: -1, noBias: 0, clear: 0 } as const;
+/** Named defaults (Law 12) for the CN-039 per-op edge flags: absent means the op seeds the outer outline and receives sel-out and AO darkening. */
+export const OP_EDGE_DEFAULTS = { outline: true, selout: true } as const;
 const NO_OP = -1, F = FINISH_DEFAULTS, STRIDE = 4, ALPHA = 3, RED = 0, GREEN = 1, BLUE = 2, ZERO = 0, ONE = 1;
 const TEXTURES: ReadonlySet<string> = new Set(["shingle", "brick", "bark", "leafCluster"]);
 const NO_RGB: Rgb = [ZERO, ZERO, ZERO];
@@ -64,11 +66,19 @@ function finishDither(w: number, h: number, rgba: Uint8Array, mat: readonly (str
     put(rgba, i, colours[next] ?? NO_RGB);
   }
 }
+/** Per-pixel mask of authored pixels whose final owner op sets `key` to false (CN-039). Undefined when no op opts out, so the default path is unchanged. */
+export function opEdgeMask(ops: readonly unknown[], owner: Int16Array, key: "outline" | "selout"): boolean[] | undefined {
+  const off = ops.map((op) => isObj(op) && op[key] === false && OP_EDGE_DEFAULTS[key]);
+  if (!off.includes(true)) {
+    return undefined;
+  }
+  return Array.from(owner, (o) => o !== NO_OP && off[o] === true);
+}
 /** Runs the v2 finish for one baked sprite and returns the final RGBA. Order: per-op shade modes, colourise, sel-out, AO, finish dither, outer outline (tinted or ink). Inputs are never mutated. */
 export function finishV2(sprite: Sprite, doc: Obj, ops: readonly unknown[], owner: Int16Array, seed: number, shift: VaryShift = NO_SHIFT, seamless = false): Uint8Array {
   const { w, h, mat, nolin } = sprite, step = [...sprite.step], fin = finishOf(doc);
   opShadeModes(sprite, step, owner, ops, seed, shift, seamless);
-  const shadedSprite: Sprite = { ...sprite, step }, full = colourise(shadedSprite), edge = outlineOf(shadedSprite), rgba = full.slice();
+  const shadedSprite: Sprite = { ...sprite, step }, noSeed = opEdgeMask(ops, owner, "outline"), full = colourise(shadedSprite, noSeed), edge = outlineOf(shadedSprite, noSeed), rgba = full.slice();
   for (let i = ZERO; i < edge.length; i++) {
     if (at(mat, i) === null) {
       rgba.fill(F.clear, i * STRIDE, i * STRIDE + STRIDE);
@@ -76,13 +86,19 @@ export function finishV2(sprite: Sprite, doc: Obj, ops: readonly unknown[], owne
   }
   const sel = fin?.["selout"] === true, ao = fin !== null && isObj(fin["ao"]) ? fin["ao"] : undefined;
   const roles = ops.map((op) => (isObj(op) && typeof op["role"] === "string" ? op["role"] : undefined));
-  const finishOpts: FinishOptions = ao === undefined ? { selout: sel } : { selout: sel, ao: typeof ao["radius"] === "number" ? { radius: ao["radius"] } : {} };
+  const exempt = opEdgeMask(ops, owner, "selout");
+  const baseOpts: FinishOptions = ao === undefined ? { selout: sel } : { selout: sel, ao: typeof ao["radius"] === "number" ? { radius: ao["radius"] } : {} };
+  const finishOpts: FinishOptions = exempt === undefined ? baseOpts : { ...baseOpts, exempt };
   const so = sel || ao !== undefined ? applyFinishSelOutAo({ w, h, rgba, mat, step, opIndex: owner }, finishOpts, roles) : null;
   const out = so === null ? rgba : so.rgba, outStep = so === null ? step : so.step;
   if (fin?.["dither"] === "bayer4") {
     finishDither(w, h, out, mat, outStep, sprite.sh, nolin, owner, shift, seamless);
   }
-  const ink = (fin?.["outline"] ?? F.outline) === "ink" ? rgb(PALETTE.outline.colour) : null;
+  const outline = fin?.["outline"] ?? F.outline;
+  if (outline === "none") {
+    return out;
+  }
+  const ink = outline === "ink" ? rgb(PALETTE.outline.colour) : null;
   for (let i = ZERO; i < edge.length; i++) {
     if (at(mat, i) !== null || at(edge, i) === null) {
       continue;
