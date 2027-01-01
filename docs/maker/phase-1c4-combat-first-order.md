@@ -26,7 +26,7 @@ Dependencies are taken from each plan row's Depends-on cell. † marks the repea
 
 | # | Step | Scope | Depends on | Why this tier |
 |---|---|---|---|---|
-| 1 | N-1 | Neon and night palette ramps, including character port colours | no stated dependency on another plan step; gate: DSK's CN decision (NEON-R1), and that CN landed if DSK requires one; the final `indigo_robe` and `teal` stops from DSK, recorded before the kit starts | Arbiter and Kestrel use N-1 palette ramps (B3) |
+| 1 | N-1 | Neon and night palette ramps, including character port colours | no stated dependency on another plan step; gate: satisfied — UX sign-off for all seven ramps and EA N1-R2 are on main (project-format r53, `docs/maker/n-1-ramps-decision.md` §2); no CN needed (EA N1-R1) | Arbiter and Kestrel use N-1 palette ramps (B3) |
 | 2 | P-2 | Roll 4 vary.materials slot and material remap | no stated dependency on another plan step; gate: a DSK CN (number pending, "CN-TBD (DSK)") | Arbiter recolours use P-2 vary.materials (B3) |
 | 3 | W-1 | Recipe frame clips and atlas bake | a DSK CN (CN-TBD), blocked until it lands; otherwise no stated dependency under Order B (P-2 removed, B3) | Clip data and atlases for ports and motion; can start after its DSK gate |
 | 4 | W-2 | Play-stage clip playback on the shared clock | W-1 (FO-4 removed, B1) | Clip playback for W-2b and motion |
