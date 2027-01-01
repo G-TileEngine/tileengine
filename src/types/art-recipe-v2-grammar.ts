@@ -295,9 +295,10 @@ export function checkRecipeV2(doc: Obj): RecipeV2Fail | null {
   }
   const fe = doc["finish"];
   if (fe !== undefined) {
-    if (!isObj(fe) || !only(fe, ["selout", "ao", "dither", "outline"])) return bad("bad finish");
+    if (!isObj(fe) || !only(fe, ["selout", "ao", "dither", "outline", "holes"])) return bad("bad finish");
     const ao = fe["ao"];
     if ((fe["selout"] !== undefined && typeof fe["selout"] !== "boolean") || (ao !== undefined && (!isObj(ao) || !only(ao, ["radius"]) || (ao["radius"] !== undefined && ao["radius"] !== 1 && ao["radius"] !== 2))) || (fe["dither"] !== undefined && fe["dither"] !== "none" && fe["dither"] !== "bayer4") || (fe["outline"] !== undefined && fe["outline"] !== "tinted" && fe["outline"] !== "ink" && fe["outline"] !== "none")) return bad("bad finish");
+    if (fe["holes"] !== undefined && fe["holes"] !== "fill" && fe["holes"] !== "open") return bad("bad finish holes");
   }
   const ti = doc["tile"];
   if (ti !== undefined && (!isObj(ti) || !only(ti, ["seamless", "variants"]) || (ti["seamless"] !== undefined && typeof ti["seamless"] !== "boolean") || (ti["variants"] !== undefined && (!isInt(ti["variants"]) || ti["variants"] < 1 || ti["variants"] > 4)))) return bad("bad tile");

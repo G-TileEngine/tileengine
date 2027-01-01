@@ -7,7 +7,7 @@ import { NO_SHIFT, wrapCoord, type VaryShift } from "./recipe-vary.ts";
 /** v2 finish wiring (A2-1c): per-op shade.texture / shade.dither after the ops, then the CN-037 section 6 finish order sel-out, AO, dither, outer outline. v2 documents only; v1 bakes never call this module. */
 export type Obj = Record<string, unknown>;
 /** Named defaults (Law 12). The ink outline colour is PALETTE.outline.colour (#2a1630), the DSK v2 data contract ink colour. */
-export const FINISH_DEFAULTS = { selout: false, dither: "none", outline: "tinted", autoStep: -1, noBias: 0, clear: 0 } as const;
+export const FINISH_DEFAULTS = { selout: false, dither: "none", outline: "tinted", holes: "fill", autoStep: -1, noBias: 0, clear: 0 } as const;
 /** Named defaults (Law 12) for the CN-039 per-op edge flags: absent means the op seeds the outer outline and receives sel-out and AO darkening. */
 export const OP_EDGE_DEFAULTS = { outline: true, selout: true } as const;
 const NO_OP = -1, F = FINISH_DEFAULTS, STRIDE = 4, ALPHA = 3, RED = 0, GREEN = 1, BLUE = 2, ZERO = 0, ONE = 1;
@@ -74,6 +74,41 @@ export function opEdgeMask(ops: readonly unknown[], owner: Int16Array, key: "out
   }
   return Array.from(owner, (o) => o !== NO_OP && off[o] === true);
 }
+/** Enclosed holes (CN-039 section 4.4): non-authored pixels that a 4-connected flood from the canvas border, through non-authored pixels, does not reach. Connectivity does not wrap. */
+export function enclosedHoles(mat: readonly (string | null)[], w: number, h: number): boolean[] {
+  const outside = mat.map(() => false), stack: number[] = [];
+  const visit = (i: number): void => {
+    if (at(mat, i) !== null || outside[i] === true) {
+      return;
+    }
+    outside[i] = true;
+    stack.push(i);
+  };
+  for (let x = ZERO; x < w; x++) {
+    visit(x);
+    visit((h - ONE) * w + x);
+  }
+  for (let y = ZERO; y < h; y++) {
+    visit(y * w);
+    visit(y * w + w - ONE);
+  }
+  while (stack.length > ZERO) {
+    const i = stack.pop() ?? ZERO, x = i % w, y = Math.floor(i / w);
+    if (x > ZERO) {
+      visit(i - ONE);
+    }
+    if (x < w - ONE) {
+      visit(i + ONE);
+    }
+    if (y > ZERO) {
+      visit(i - w);
+    }
+    if (y < h - ONE) {
+      visit(i + w);
+    }
+  }
+  return mat.map((m, i) => m === null && outside[i] !== true);
+}
 /** Runs the v2 finish for one baked sprite and returns the final RGBA. Order: per-op shade modes, colourise, sel-out, AO, finish dither, outer outline (tinted or ink). Inputs are never mutated. */
 export function finishV2(sprite: Sprite, doc: Obj, ops: readonly unknown[], owner: Int16Array, seed: number, shift: VaryShift = NO_SHIFT, seamless = false): Uint8Array {
   const { w, h, mat, nolin } = sprite, step = [...sprite.step], fin = finishOf(doc);
@@ -98,9 +133,10 @@ export function finishV2(sprite: Sprite, doc: Obj, ops: readonly unknown[], owne
   if (outline === "none") {
     return out;
   }
+  const holes = fin?.["holes"] ?? F.holes, opened = holes === "open" ? enclosedHoles(mat, w, h) : undefined;
   const ink = outline === "ink" ? rgb(PALETTE.outline.colour) : null;
   for (let i = ZERO; i < edge.length; i++) {
-    if (at(mat, i) !== null || at(edge, i) === null) {
+    if (at(mat, i) !== null || at(edge, i) === null || (opened !== undefined && opened[i] === true)) {
       continue;
     }
     out.set(full.subarray(i * STRIDE, i * STRIDE + STRIDE), i * STRIDE);

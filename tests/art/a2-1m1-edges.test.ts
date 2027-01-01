@@ -149,7 +149,7 @@ test("A2-1m1 goldens: new keys absent, or outline tinted or ink, keep every gold
   assert.equal(checked >= 25, true);
 });
 
-test("A2-1m1 validation: both readers agree, Law 10 keeps stored values, and holes stays bad finish until A2-1m2", () => {
+test("A2-1m1 validation: both readers agree, Law 10 keeps stored values, and holes open is accepted since A2-1m2", () => {
   const base = v2([{ op: "rect", x: 2, y: 2, w: 4, h: 4, mat: "crate", shade: { kind: "flat", step: 3 } }]);
   const rows: readonly [string, Doc, string | null][] = [
     ["outline no", v2([{ op: "rect", x: 2, y: 2, w: 4, h: 4, mat: "crate", shade: { kind: "flat", step: 3 }, outline: "no" }]), "op[0] bad outline"],
@@ -157,7 +157,7 @@ test("A2-1m1 validation: both readers agree, Law 10 keeps stored values, and hol
     ["edges", v2([{ op: "rect", x: 2, y: 2, w: 4, h: 4, mat: "crate", shade: { kind: "flat", step: 3 }, edges: { outline: false } }]), "op[0] unknown key"],
     ["none", { ...base, finish: { outline: "none" } }, null],
     ["None", { ...base, finish: { outline: "None" } }, "bad finish"],
-    ["holes", { ...base, finish: { holes: "open" } }, "bad finish"],
+    ["holes", { ...base, finish: { holes: "open" } }, null],
     ["none bad per-op", v2([{ op: "rect", x: 2, y: 2, w: 4, h: 4, mat: "crate", shade: { kind: "flat", step: 3 }, outline: null }], { finish: { outline: "none" } }), "op[0] bad outline"],
   ];
   for (const [name, doc, reason] of rows) {
