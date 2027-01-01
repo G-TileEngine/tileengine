@@ -1,0 +1,9 @@
+M	tests/FLOOR
+M	tests/tools/sb-1b1-debug-tab.test.ts
+A	tests/tools/sb-1c-debug-additions.test.ts
+M	tools/maker/app.css
+M	tools/maker/home.ts
+M	tools/maker/sketchbook-debug.ts
+A	tools/maker/sketchbook-health.ts
+M	tools/maker/sketchbook-palette.ts
+M	tools/maker/sketchbook.ts

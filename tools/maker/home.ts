@@ -1,4 +1,5 @@
 const NO_ACT = "";
+const SB_SCALE_ONE = "1";
 const NO_COLS = 0, NO_KEY = "", NO_CHIP = "All", ZOOM_STEP = 1.25;
 import { cameraCss, cameraFor, clampCamera, CELL, dropCamera, heldCamera, isDrag, panBy, setCamera, zoomAt, type Cam } from "./camera.ts";
 import { drawerQuery, drawerScroll, drawerScrollOf, drawerShows, mapShut } from "./drawer.ts";
@@ -19,7 +20,7 @@ import { DEV } from "./dev.ts"; // dev-only
 import { rememberRule, rulesAct, rulesOpen, rulesShut } from "./rules-panel.ts";
 import { levelsAct, levelsOpen, levelsSection, levelsSheet, rememberLevels } from "./levels.ts";
 import { effectCount, effectsAct, effectsSection, effectsSheet, fxOpen } from "./effects.ts";
-import { mountSketchCanvas, openSketchbook, sketchAct, sketchApplyRef, sketchBeginRef, sketchCopyRamps, sketchDropUndo, sketchKey, sketchOpen, sketchPickerOpen, sketchRefError, sketchReset, sketchSetRef, sketchSheet } from "./sketchbook.ts";
+import { mountSketchCanvas, openSketchbook, sketchAct, sketchApplyRef, sketchBeginRef, sketchCopyDebug, sketchCopyRamps, sketchDropUndo, sketchKey, sketchOpen, sketchPickerOpen, sketchRefError, sketchReset, sketchSetRef, sketchSheet } from "./sketchbook.ts";
 import { decodeImageFile, decodeRefInWorker, hasRefWorker, SB_REF_DEFAULTS } from "./sketchbook-ref.ts";
 import { SB_SWIPE_CLOSE_PX } from "./sketchbook-picker.ts";
 import { mountPreview, stopPreview } from "./fx-preview.ts";
@@ -400,12 +401,14 @@ async function run(act: string): Promise<void> {
     return;
   }
   if ((act.startsWith("sb:") || (act === "undo" && state.undo === "sketch")) && state.screen === "stage") {
-    const res = act === "sb:pal:copy" ? { closed: false, ...(await sketchCopyRamps()) } : sketchAct(act === "undo" ? "sb:pal:undo" : act);
+    const copying = act === "sb:pal:copy" || act === "sb:dbg:copyChecks" || act === "sb:dbg:copyMacros" || act.startsWith("sb:dbg:copyM:");
+    const copyAction = (): ReturnType<typeof sketchCopyDebug> => act === "sb:pal:copy" ? sketchCopyRamps() : sketchCopyDebug(act);
+    const res = copying ? { closed: false, ...(await copyAction()) } : sketchAct(act === "undo" ? "sb:pal:undo" : act);
     if (res.closed) {
       endToast();
       if (state.stageId !== null) studioBack(state.stageId, stageSess());
-    } else if (res.toast !== undefined && (act !== "sb:pal:copy" || res.toast !== null)) {
-      showToast(res.toast, act === "sb:pal:copy" ? undefined : toastUndo.sketch, act === "sb:pal:copy" ? undefined : sketchDropUndo);
+    } else if (res.toast !== undefined && (!copying || res.toast !== null)) {
+      showToast(res.toast, copying ? undefined : toastUndo.sketch, copying ? undefined : sketchDropUndo);
     }
     paint();
     return;
@@ -711,6 +714,13 @@ const track = (ev: Event): void => {
 
 /** M1-1d: a plain tap on a cell is re-aimed at the unit or tall object picture under the finger, through the camera-transformed grid box. */
 function aimTap(act: string, ev: MouseEvent): string {
+  if (act === "sb:dbg:tap" && ev.target instanceof HTMLCanvasElement) {
+    const box = ev.target.getBoundingClientRect();
+    const scale = Number(ev.target.getAttribute("data-sb-scale") ?? SB_SCALE_ONE);
+    const x = Math.floor((ev.clientX - box.left) / box.width * ev.target.width / scale);
+    const y = Math.floor((ev.clientY - box.top) / box.height * ev.target.height / scale);
+    return "sb:dbg:tap:" + String(x) + "," + String(y);
+  }
   if (!act.startsWith("s:cell:") || state.screen !== "stage" || state.stageId === null || (ev.clientX === 0 && ev.clientY === 0)) {
     return act;
   }
