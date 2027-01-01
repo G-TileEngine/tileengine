@@ -1,0 +1,6 @@
+M	tests/FLOOR
+A	tests/tools/sb-1b2b-palette-part-b.test.ts
+M	tools/maker/app.css
+M	tools/maker/home.ts
+M	tools/maker/sketchbook-palette.ts
+M	tools/maker/sketchbook.ts
