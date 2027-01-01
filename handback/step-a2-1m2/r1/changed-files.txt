@@ -1,0 +1,6 @@
+M	src/art/recipe-finish.ts
+M	src/types/art-recipe-v2-grammar.ts
+M	tests/FLOOR
+M	tests/art/a2-1m1-edges.test.ts
+A	tests/art/a2-1m2-holes.test.ts
+M	tests/fixtures/recipe-parity/cases.json
