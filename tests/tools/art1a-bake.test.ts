@@ -75,7 +75,7 @@ test("ART1a sprite: a 1 px margin, steps clipped to the ramp, foot at the bottom
 });
 
 test("ART1a palette: one palette.json, every recipe reads its ramps by material name; the B r6b ramps and outline, never pure black or white", () => {
-  assert.equal(Object.keys(PALETTE.ramps).length, 38);
+  assert.equal(Object.keys(PALETTE.ramps).length, 45);
   assert.deepEqual(PALETTE.ramps["crate"], ["#2e1c0e", "#4e3219", "#6e4924", "#8e6232", "#ab7c44", "#c69a60"]);
   assert.deepEqual(PALETTE.ramps["steel8"], ["#18161f", "#2c2c3a", "#454857", "#646876", "#878b97", "#acb0b9", "#d7d9dd", "#fbf8f0"]);
   assert.deepEqual(PALETTE.outline, { colour: "#2a1630", rampWeight: 0.45, colourWeight: 0.55 });

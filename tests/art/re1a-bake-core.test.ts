@@ -11,7 +11,7 @@ const CRATE_32_SHA = "99ef690d60bf8dab906d85236e4a11001152a39445fd2cae787e03fab0
 const CRATE_48_SHA = "97047142d2bc1409abb3bd50d5442c5f5c5b522d7bca9c727e9acafb4b8d5984";
 test("RE1a palette: matches palette.json data, exposes ramps, stepOf and outlineBy", () => {
   assert.deepEqual(PALETTE, JSON.parse(readFileSync("tools/art-bake/palette.json", "utf8")));
-  assert.equal(Object.keys(PALETTE.ramps).length, 38);
+  assert.equal(Object.keys(PALETTE.ramps).length, 45);
   assert.deepEqual([stepOf("crate", 0), outlineRgb("leaf"), outlineRgb("crate")], [rgb("#2e1c0e"), rgb("#1a1628"), [43, 24, 32]]);
   assert.throws(() => ramp("missing"), /no ramp "missing"/);
   assert.throws(() => stepOf("crate", 99), /no step 99/);

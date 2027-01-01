@@ -88,6 +88,6 @@ test("ART1b1 law 12: rgb takes only #rrggbb, the palette contract throws, and a 
   assert.doesNotThrow(() => checkPalette(withRamp("near", ["#010000"])));
   assert.deepEqual([luma(rgb("#000000")), luma(rgb("#ffffff")), luma(rgb("#e86a9a")), luma(rgb("#9a6ad8")), luma(rgb("#f2eef0")), luma(rgb("#ff0000")), luma(rgb("#004c00"))], [0, 255, 136, 124, 239, 54, 54]);
   assert.deepEqual([PALETTE.ramps["fl_pink"]?.length, PALETTE.ramps["leaf"]?.length, PALETTE.rim, PALETTE.bias], [1, 9, 0.16, { steel: -0.16, stone: -0.1 }]);
-  assert.equal(Object.keys(PALETTE.ramps).length, 38);
+  assert.equal(Object.keys(PALETTE.ramps).length, 45);
   assert.doesNotMatch(readFileSync(new URL("../../tools/art-bake/sprite.ts", import.meta.url), "utf8"), /\?\? \[0, 0, 0\]/);
 });

@@ -8,7 +8,7 @@ import * as makerStoreMod from "../../tools/maker/store.ts";
 import { copyToastText, formatCopyRamps, recipeUsedRamps, SB_PALETTE_DEFAULTS, type CopyDoc } from "../../tools/maker/sketchbook-palette.ts";
 import * as sketchMod from "../../tools/maker/sketchbook.ts";
 import { mountSketchCanvas, openSketchbook, sketchAct, sketchCopyRamps, sketchReset, sketchSetRef, sketchSheet, sketchState, type Canvas2DLike } from "../../tools/maker/sketchbook.ts";
-const T = { root: process.cwd() + "/data/templates/demo.tileproj/", stage: "stage_01JDAS00000000000000000001", zero: 0, one: 1, two: 2, stride: 4, width: 2, full: 255, empty: "", ramps: 38, savedTop: 42 };
+const T = { root: process.cwd() + "/data/templates/demo.tileproj/", stage: "stage_01JDAS00000000000000000001", zero: 0, one: 1, two: 2, stride: 4, width: 2, full: 255, empty: "", ramps: 45, savedTop: 42 };
 const demoFiles = (): Record<string, string> => Object.fromEntries(["project.json", "stages/" + T.stage + ".json", "maps/map_01JDAM00000000000000000001.json", "recipes/moss-crate@1.json", "recipes/stone-lantern@2.json"].map((rel) => [rel, readFileSync(T.root + rel, "utf8")]));
 function fakeRef(): RefPixels {
   const [stone, wood] = [rgb(PALETTE.ramps.stone?.[T.two] ?? T.empty), rgb(PALETTE.ramps.roof_wood?.[T.two] ?? T.empty)];
@@ -36,10 +36,10 @@ test("SB-1b2b: current recipe card, selected-ramp subtitle, SB-1b2a state intact
   assert.match(sketchSheet(), /Selected ramp: highlights on Sketch/);
   assert.equal(JSON.stringify(files), snap);
 });
-test("SB-1b2b: locked palette accordion closed by default, 38 ramps, used-here markers match recipe, and inner scroll", () => {
+test("SB-1b2b: locked palette accordion closed by default, 45 ramps, used-here markers match recipe, and inner scroll", () => {
   const files = setup();
   const closed = sketchSheet();
-  assert.match(closed, /data-act="sb:pal:lock" aria-expanded="false"[^>]*>.*38 ramps · • used here/);
+  assert.match(closed, /data-act="sb:pal:lock" aria-expanded="false"[^>]*>.*45 ramps · • used here/);
   assert.doesNotMatch(closed, /data-sb-lock-list="1"/);
   sketchAct("sb:pal:lock");
   const open = sketchSheet();
@@ -57,7 +57,7 @@ test("SB-1b2b: Copy Ramps for AI text format with and without a reference, and l
   assert.match(sketchSheet(), /data-act="sb:pal:goSketch"[^>]*>Go to Sketch[\s\S]*data-act="sb:pal:copy"[^>]*>Copy Ramps for AI/);
   const used = recipeUsedRamps(sketchState().item?.doc);
   const noRef = formatCopyRamps(null, used).split("\n");
-  assert.deepEqual([noRef[T.zero], noRef.length], ["Locked palette (38 ramps)", T.ramps + T.one]);
+  assert.deepEqual([noRef[T.zero], noRef.length], ["Locked palette (45 ramps)", T.ramps + T.one]);
   assert.match(noRef.join("\n"), /^stone: #[0-9a-f]{6}.* • used$/m);
   sketchSetRef("ref.png", fakeRef());
   assert.match(sketchSheet(), /data-act="sb:pal:clear"[^>]*>Clear Reference[\s\S]*data-act="sb:pal:copy"[^>]*>Copy Ramps for AI/);
