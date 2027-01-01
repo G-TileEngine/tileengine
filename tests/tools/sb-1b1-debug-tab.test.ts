@@ -27,7 +27,7 @@ test("SB-1b1: Sketch · Debug tab bar, default Silhouette, persistence across ta
   const dbgHtml = sketchSheet();
   assert.match(dbgHtml, /data-act="sb:debug:silhouette" aria-pressed="true"/);
   assert.match(dbgHtml, /class="sb-meta">Silhouette · 19×27<\/span>/);
-  assert.doesNotMatch(dbgHtml, /class="sb-bar"/);
+  assert.match(dbgHtml, /class="sb-bar"><button type="button" class="btn primary sb-main" data-act="sb:dbg:copyChecks">Copy checks.json<\/button>/);
   sketchAct("sb:debug:onionFoot");
   sketchAct("sb:tab:sketch");
   assert.equal(sketchState().seed, pickedSeed);

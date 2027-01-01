@@ -8,7 +8,8 @@ import { studioShell } from "./studio.ts";
 import { clearThumbCache, disconnectThumbObserver, mountPickerSheet, paramsForRef, pickerSheetHtml, recipeButtonHtml, type Canvas2DLike, type PickerHost, type SketchOrigin, type SketchRecipeItem } from "./sketchbook-picker.ts";
 import { mountRoll, pickRollSlot, rollStripHtml, runRoll4 } from "./sketchbook-roll.ts";
 import { cancelRefDecode, decodeRefPixels, mountRef, refRowHtml, SB_REF_DEFAULTS, type SketchRef } from "./sketchbook-ref.ts";
-import { debugTabHtml, handleSketchKey, mountDebugCanvas, SB_DEBUG_DEFAULTS, tabBarHtml, type DebugPanelKey, type KeyEventLike, type KeyHost, type SketchTab } from "./sketchbook-debug.ts";
+import { debugTabHtml, handleSketchKey, isExtraPanel, mountDebugCanvas, SB_DEBUG_DEFAULTS, tabBarHtml, type DebugPanelKey, type KeyEventLike, type KeyHost, type SketchTab } from "./sketchbook-debug.ts";
+import { checksJsonText, extraPanel, lintReport, macrosText, opNoteFor, paletteLockPillHtml, SB_HEALTH_DEFAULTS } from "./sketchbook-health.ts";
 import { copyTextWithFallback, copyToastText, drawGuideUnderlay, drawRampHighlight, formatCopyRamps, mountPaletteCanvases, paletteTabHtml, recipeUsedRamps, SB_PALETTE_DEFAULTS, type CopyEnv, type PaletteScroll } from "./sketchbook-palette.ts";
 export type SketchZoom = 1 | 2 | 4;
 export type SketchEmptyKind = "invalid" | "starters" | "default";
@@ -21,10 +22,10 @@ const EMPTY_TITLE = "No recipes in this game yet", DEFAULT_EMPTY: SketchEmptyKin
 const EMPTY_COPY: Readonly<Record<SketchEmptyKind, string>> = { invalid: "This project's art recipes can't be shown. Open a project with working recipes to see its art here.", starters: "This project doesn't have any art recipes. Go back to the stage and place a starter recipe from Objects to see it here.", default: "This project doesn't have any art recipes. Open a project that includes recipes to see its art here." };
 const OFFLINE_CHIP = '<span class="sb-chip" role="status"><span class="sb-dot" aria-hidden="true"></span>Offline</span>';
 type Obj = Readonly<Record<string, unknown>>;
-type SketchState = { open: boolean; empty: SketchEmptyKind | null; items: readonly SketchRecipeItem[]; origin: SketchOrigin | null; pickerOpen: boolean; returnFocus: boolean; focusTab: boolean | "lock"; tab: SketchTab; debugPanel: DebugPanelKey; stageScroll: ScrollIntent; item: SketchRecipeItem | null; seed: number; params: RecipeParamValues | undefined; tile: number; zoom: SketchZoom; grid: boolean; foot: boolean; toast: string | null; baked: BakeResult | null; ref: SketchRef | null; refBusy: boolean; guideOn: boolean; selectedRamp: number | null; lockOpen: boolean; copyFallback: string | null; palScroll: PaletteScroll; pulseChange: boolean; roll: RollResult | null; pickedSlot: number | null; rollNote: string | null };
+type SketchState = { open: boolean; empty: SketchEmptyKind | null; items: readonly SketchRecipeItem[]; origin: SketchOrigin | null; pickerOpen: boolean; returnFocus: boolean; focusTab: boolean | "lock" | "health" | "macros" | "note"; tab: SketchTab; debugPanel: DebugPanelKey; stageScroll: ScrollIntent; item: SketchRecipeItem | null; seed: number; params: RecipeParamValues | undefined; tile: number; zoom: SketchZoom; grid: boolean; foot: boolean; toast: string | null; baked: BakeResult | null; ref: SketchRef | null; refBusy: boolean; guideOn: boolean; selectedRamp: number | null; lockOpen: boolean; copyFallback: string | null; healthOpen: boolean; macrosOpen: boolean; markCheck: string | null; opNote: string | null; opExpanded: boolean; focusMacro: string | null; copyLabel: string; palScroll: PaletteScroll; pulseChange: boolean; roll: RollResult | null; pickedSlot: number | null; rollNote: string | null };
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 const isInt = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v);
-const blankState = (): SketchState => ({ open: false, empty: null, items: [], origin: null, pickerOpen: false, returnFocus: false, focusTab: false, tab: SB_DEBUG_DEFAULTS.defaultTab, debugPanel: SB_DEBUG_DEFAULTS.defaultPanel, stageScroll: SB_DEBUG_DEFAULTS.defaultScroll, item: null, seed: RECIPE_DEFAULT_SEED, params: undefined, tile: DEFAULT_TILE, zoom: SB_DEFAULT_ZOOM, grid: false, foot: false, toast: null, baked: null, ref: null, refBusy: false, guideOn: SB_PALETTE_DEFAULTS.defaultGuide, selectedRamp: null, lockOpen: SB_PALETTE_DEFAULTS.defaultLockOpen, copyFallback: null, palScroll: SB_PALETTE_DEFAULTS.defaultScroll, pulseChange: false, roll: null, pickedSlot: null, rollNote: null });
+const blankState = (): SketchState => ({ open: false, empty: null, items: [], origin: null, pickerOpen: false, returnFocus: false, focusTab: false, tab: SB_DEBUG_DEFAULTS.defaultTab, debugPanel: SB_DEBUG_DEFAULTS.defaultPanel, stageScroll: SB_DEBUG_DEFAULTS.defaultScroll, item: null, seed: RECIPE_DEFAULT_SEED, params: undefined, tile: DEFAULT_TILE, zoom: SB_DEFAULT_ZOOM, grid: false, foot: false, toast: null, baked: null, ref: null, refBusy: false, guideOn: SB_PALETTE_DEFAULTS.defaultGuide, selectedRamp: null, lockOpen: SB_PALETTE_DEFAULTS.defaultLockOpen, copyFallback: null, healthOpen: SB_HEALTH_DEFAULTS.healthOpen, macrosOpen: SB_HEALTH_DEFAULTS.macrosOpen, markCheck: null, opNote: null, opExpanded: false, focusMacro: null, copyLabel: "", palScroll: SB_PALETTE_DEFAULTS.defaultScroll, pulseChange: false, roll: null, pickedSlot: null, rollNote: null });
 type ClearedRef = { readonly ref: SketchRef; readonly guideOn: boolean; readonly selectedRamp: number | null };
 let state: SketchState = blankState();
 let refSeq = ZERO, clearedRef: ClearedRef | null = null;
@@ -131,13 +132,13 @@ export function sketchAct(act: string): { readonly closed: boolean; readonly toa
     const ref = act.slice(12), next = ref === state.item.ref ? null : state.items.find((it) => it.ref === ref);
     if (next === undefined) return { closed: false };
     const { seed, params } = next === null ? state : paramsForRef(next.ref, state.origin);
-    state = next === null ? { ...state, pickerOpen: false, returnFocus: true } : { ...state, item: next, seed, params, toast: null, pickerOpen: false, returnFocus: true, roll: null, pickedSlot: null, rollNote: null, baked: bakeRecipe(next.doc, params, seed, state.tile) };
+    state = next === null ? { ...state, pickerOpen: false, returnFocus: true } : { ...state, item: next, seed, params, toast: null, pickerOpen: false, returnFocus: true, roll: null, pickedSlot: null, rollNote: null, markCheck: null, opNote: null, focusMacro: null, copyFallback: null, baked: bakeRecipe(next.doc, params, seed, state.tile) };
     return { closed: false };
   }
   if (act.startsWith("sb:tab:") || act.startsWith("sb:tabk:")) {
     const raw = act.slice(act.lastIndexOf(":") + 1);
     if (raw === "sketch" || raw === "palette" || raw === "debug") {
-      state = { ...state, tab: raw, focusTab: act.startsWith("sb:tabk:") };
+      state = { ...state, tab: raw, focusTab: act.startsWith("sb:tabk:"), copyFallback: raw === state.tab ? state.copyFallback : null };
     }
     return { closed: false };
   }
@@ -173,8 +174,26 @@ export function sketchAct(act: string): { readonly closed: boolean; readonly toa
     state = { ...state, ref: prev.ref, refBusy: false, guideOn: prev.guideOn, selectedRamp: prev.selectedRamp };
     return { closed: false, toast: null };
   }
-  if (act === "sb:debug:silhouette" || act === "sb:debug:valueCheck" || act === "sb:debug:stageZoom" || act === "sb:debug:onionFoot") {
-    state = { ...state, debugPanel: act.slice(9) as DebugPanelKey };
+  if (act === "sb:debug:silhouette" || act === "sb:debug:valueCheck" || act === "sb:debug:stageZoom" || act === "sb:debug:onionFoot" || act === "sb:debug:opId" || act === "sb:debug:marks" || act === "sb:debug:normals") {
+    state = { ...state, debugPanel: act.slice(9) as DebugPanelKey, opNote: null, opExpanded: false };
+    return { closed: false };
+  }
+  if (/^sb:dbg:(health$|macros$|note$|mark:|show:|tap:)/.test(act)) {
+    if (act === "sb:dbg:health") {
+      state = { ...state, healthOpen: !state.healthOpen, focusTab: "health" };
+    } else if (act === "sb:dbg:macros") {
+      state = { ...state, macrosOpen: !state.macrosOpen, focusTab: "macros", focusMacro: null };
+    } else if (act.startsWith("sb:dbg:mark:")) {
+      const id = act.slice(12);
+      state = { ...state, markCheck: state.markCheck === id ? null : id, debugPanel: "marks", tab: "debug" };
+    } else if (act.startsWith("sb:dbg:show:")) {
+      state = { ...state, macrosOpen: true, focusMacro: act.slice(12), tab: "debug" };
+    } else if (act.startsWith("sb:dbg:tap:") && state.item !== null) {
+      const [x, y] = act.slice(11).split(",").map(Number);
+      state = { ...state, opNote: opNoteFor(state.item, state.params, state.seed, state.tile, Number(x), Number(y)), opExpanded: false };
+    } else if (act === "sb:dbg:note" && state.opNote !== null) {
+      state = { ...state, opExpanded: !state.opExpanded, focusTab: "note" };
+    }
     return { closed: false };
   }
   if (act === "sb:zoom:1" || act === "sb:zoom:2" || act === "sb:zoom:4") {
@@ -311,6 +330,27 @@ function mountStageScroll(root: CanvasHost): void {
     shownScroll = { left, top };
   });
 }
+const currentReport = (): ReturnType<typeof lintReport> => state.item === null ? null : lintReport(state.item, state.params, state.seed, state.tile);
+const debugExtra = (): ReturnType<typeof extraPanel> => state.item !== null && isExtraPanel(state.debugPanel) ? extraPanel(state.debugPanel, state.item, state.params, state.seed, state.tile, state.baked, state.markCheck) : null;
+export async function sketchCopyDebug(act: string): Promise<{ readonly toast: string | null; readonly method: Awaited<ReturnType<typeof copyTextWithFallback>> }> {
+  if (!state.open || state.item === null) return { toast: null, method: "inline" };
+  let text = "";
+  let label = "checks.json";
+  if (act === "sb:dbg:copyChecks") {
+    const report = currentReport();
+    if (report === null) return { toast: "Could not check this recipe.", method: "inline" };
+    text = checksJsonText(report);
+  } else if (act === "sb:dbg:copyMacros") {
+    text = macrosText(null);
+    label = "macros for AI";
+  } else {
+    label = act.slice(13);
+    text = macrosText(label);
+  }
+  const method = await copyTextWithFallback(text);
+  state = { ...state, copyFallback: method === "inline" ? text : null, copyLabel: label };
+  return { toast: method === "inline" ? null : "Copied " + label + ".", method };
+}
 export function mountSketchCanvas(root: CanvasHost): void {
   if (!state.open) {
     scrollStage = null;
@@ -318,7 +358,7 @@ export function mountSketchCanvas(root: CanvasHost): void {
     return;
   }
   if (state.tab === "debug") {
-    mountDebugCanvas(root, state.baked, state.debugPanel);
+    mountDebugCanvas(root, state.baked, state.debugPanel, debugExtra());
   } else if (state.tab === "palette") {
     mountPaletteCanvases(root, state.ref, state.baked, state.palScroll, (next) => {
       state = { ...state, palScroll: next };
@@ -346,7 +386,8 @@ export function mountSketchCanvas(root: CanvasHost): void {
     btn?.focus?.();
   }
   if (state.focusTab) {
-    const tab = root.querySelector(state.focusTab === "lock" ? 'button[data-act="sb:pal:lock"]' : '[role="tab"][aria-selected="true"]') as { focus?: () => void } | null;
+    const focusSel: Readonly<Record<string, string>> = { lock: 'button[data-act="sb:pal:lock"]', health: 'button[data-act="sb:dbg:health"]', macros: 'button[data-act="sb:dbg:macros"]', note: 'button[data-act="sb:dbg:note"]' };
+    const tab = root.querySelector(focusSel[String(state.focusTab)] ?? SB_HEALTH_DEFAULTS.tabFocus) as { focus?: () => void } | null;
     state = { ...state, focusTab: false };
     tab?.focus?.();
   }
@@ -366,7 +407,7 @@ export function sketchSheet(): string {
   const zooms = SB_ZOOM_LEVELS.map((z) => '<button type="button" class="pick" data-act="sb:zoom:' + String(z) + '" aria-pressed="' + (z === state.zoom ? "true" : "false") + '">' + String(z) + "×</button>").join("");
   const toastHtml = state.toast === null ? "" : '<p class="sb-note" role="status">' + esc(state.toast) + "</p>";
   const sketchInner = '<section class="sb-card"><div class="sb-head">' + recipeButtonHtml(state.item, state.pickerOpen) + '<span class="sb-meta">' + esc(size) + '</span></div><div class="sb-stage" data-sb-stage="1">' + stageHtml + '</div><div class="sb-ctrls"><div class="sb-seg" role="group" aria-label="Zoom">' + zooms + '</div><button type="button" class="pick" data-act="sb:grid" aria-pressed="' + (state.grid ? "true" : "false") + '">Grid</button><button type="button" class="pick" data-act="sb:foot" aria-pressed="' + (state.foot ? "true" : "false") + '">Foot</button></div></section>' + refRowHtml(state.ref, state.refBusy, state.pulseChange) + rollStripHtml(state.roll, state.pickedSlot, state.rollNote) + toastHtml + '<div class="sb-bar"><button type="button" class="btn primary sb-main" data-act="sb:bake">Bake</button><button type="button" class="btn ghost sb-roll-btn" data-act="sb:roll">Roll 4 Variants</button></div>';
-  const panelInner = state.tab === "debug" ? debugTabHtml(state.item, baked, state.debugPanel) : state.tab === "palette" ? paletteTabHtml(state.ref, state.guideOn, state.selectedRamp, state.item, state.lockOpen, state.copyFallback, recipeUsedRamps(state.item.doc, state.params)) : sketchInner;
+  const panelInner = state.tab === "debug" ? debugTabHtml(state.item, baked, state.debugPanel, state, currentReport(), debugExtra(), state.focusMacro) : state.tab === "palette" ? paletteTabHtml(state.ref, state.guideOn, state.selectedRamp, state.item, state.lockOpen, state.copyFallback, recipeUsedRamps(state.item.doc, state.params), paletteLockPillHtml(currentReport())) : sketchInner;
   const body = '<div class="sb-wrap">' + tabBarHtml(state.tab) + '<div class="sb-panel" role="tabpanel" id="sb-panel-' + state.tab + '" aria-labelledby="sb-tab-' + state.tab + '">' + panelInner + "</div></div>";
   const pickerHtml = state.pickerOpen ? pickerSheetHtml(state.items, state.item.ref, state.origin === null ? null : state.origin.ref) : "";
   return '<div class="scrim studio-scrim">' + studioShell("sketchbook", "sb:close", "Bake Sketchbook", body, "←", OFFLINE_CHIP) + pickerHtml + "</div>";
