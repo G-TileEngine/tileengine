@@ -59,3 +59,36 @@ export function deriveVaryShift(doc: unknown, seed: number): VaryShift {
   for (let i = D.zero; i < skip; i++) next();
   return { dx: varyDraw(next(), -shift, shift), dy: varyDraw(next(), -shift, shift) };
 }
+
+/** CN-044: named default when a v2 document has no materials object. */
+export const NO_VARY_MATERIALS: Readonly<Record<string, string>> = {};
+function authoredMaterials(doc: unknown): unknown {
+  if (!isObj(doc) || !isObj(doc["materials"])) return NO_VARY_MATERIALS;
+  return doc["materials"];
+}
+/** CN-044 vary.materials. Seed 0, or absent/empty vary.materials, returns doc.materials itself (same reference). Other seeds draw once per slot in sorted order after vary.params and vary.shift, and return a copy. Never mutates doc.materials. */
+export function deriveVaryMaterials(doc: unknown, seed: number): unknown {
+  const authored = authoredMaterials(doc);
+  if (seed === D.zero) return authored;
+  const va = varyBlock(doc);
+  if (va === null || !isObj(va["materials"])) return authored;
+  const vm = va["materials"];
+  const keys = Object.keys(vm).sort();
+  if (keys.length === D.zero) return authored;
+  const next = mulberry32(seed);
+  const skip = sortedVaryParams(va).length;
+  for (let i = D.zero; i < skip; i++) next();
+  const raw = va["shift"];
+  if (typeof raw === "number" && Number.isInteger(raw) && raw > D.shiftDefault) {
+    next();
+    next();
+  }
+  const out: Record<string, unknown> = isObj(authored) ? { ...authored } : {};
+  for (const sk of keys) {
+    const choices = vm[sk];
+    if (!Array.isArray(choices) || choices.length === D.zero) continue;
+    const idx = varyDraw(next(), D.zero, choices.length - D.one);
+    out[sk] = choices[idx];
+  }
+  return out;
+}
