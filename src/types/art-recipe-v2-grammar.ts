@@ -3,6 +3,8 @@ export type RecipeV2Fail = { readonly ok: false; readonly code: "recipeInvalid" 
 const ID_RE = /^[a-z0-9][a-z0-9_-]{0,47}$/;
 const SLOT_RE = /^[a-z][a-z0-9_]{0,23}$/, NAME_RE = /^[a-z][a-z0-9_-]{0,31}$/, SOCKET_RE = /^[a-z][A-Za-z0-9_]{0,31}$/;
 const MAX_DIM = 256, MAX_OPS = 256, MAX_PARAMS = 16, MAX_BYTES = 65536, MAX_SLOTS = 16, MAX_LAYERS = 16, MAX_SOCKETS = 32, MAX_NODES = 16, MAX_DEPTH = 4, MAX_SHIFT = 4, AT_LIMIT = 256;
+/** CN-044: at most 16 ramp choices per vary.materials slot. */
+export const VARY_MAX_MATERIAL_CHOICES = 16;
 export const RECIPE_V2_RAMPS: Readonly<Record<string, number>> = { grass: 8, leaf: 9, bark: 5, dirt: 6, bank: 5, water: 7, roof_red: 7, roof_slate: 7, roof_wood: 7, wall: 6, timber: 5, glass: 5, door: 5, stone: 6, crate: 6, barrel: 6, fence: 6, iron: 4, glow: 3, steel: 7, leather: 4, plume: 4, team_blue: 5, team_red: 5, gold: 4, shirt_green: 5, shirt_red: 5, pants: 4, skin: 5, hair: 4, straw: 5, fl_pink: 1, fl_purple: 1, fl_white: 1, petal_pink: 3, petal_purple: 3, steel8: 8, chimney: 8, neon_cyan: 6, neon_magenta: 5, neon_amber: 5, neon_lime: 5, asphalt_night: 6, indigo_robe: 5, teal: 2 };
 export const RECIPE_V2_BODY_BASES: readonly string[] = ["arbiter-v2b@1", "v2b-broad@1", "v2b-agile@1", "v2b-sidewalk@1"];
 const BASE_TARGETS: readonly string[] = ["ground_pivot", "headTop", "head", "eyes", "chest", "torso", "hand_L", "hand_R", "shoulder_L", "shoulder_R", "back", "belt", "pelvis", "feet", "hair", "face", "arm_L", "arm_R", "legs"];
@@ -304,7 +306,21 @@ export function checkRecipeV2(doc: Obj): RecipeV2Fail | null {
   if (ti !== undefined && (!isObj(ti) || !only(ti, ["seamless", "variants"]) || (ti["seamless"] !== undefined && typeof ti["seamless"] !== "boolean") || (ti["variants"] !== undefined && (!isInt(ti["variants"]) || ti["variants"] < 1 || ti["variants"] > 4)))) return bad("bad tile");
   const va = doc["vary"];
   if (va !== undefined) {
-    if (!isObj(va) || !only(va, ["params", "shift"]) || (va["shift"] !== undefined && (!isInt(va["shift"]) || va["shift"] < 0 || va["shift"] > MAX_SHIFT))) return bad("bad vary");
+    if (!isObj(va) || !only(va, ["params", "shift", "materials"]) || (va["shift"] !== undefined && (!isInt(va["shift"]) || va["shift"] < 0 || va["shift"] > MAX_SHIFT))) return bad("bad vary");
+    if (va["materials"] !== undefined) {
+      const vm = va["materials"];
+      if (!isObj(vm)) return bad("bad vary");
+      const keys = Object.keys(vm);
+      if (keys.length > MAX_SLOTS) return over("vary materials exceeds 16");
+      for (const sk of keys) {
+        const choices = vm[sk];
+        if (!slots.has(sk) || !Array.isArray(choices) || choices.length === 0) return bad(`bad vary material "${sk}"`);
+        if (choices.length > VARY_MAX_MATERIAL_CHOICES) return over(`vary material "${sk}" exceeds 16`);
+        for (const c of choices) {
+          if (typeof c !== "string" || !Object.hasOwn(RECIPE_V2_RAMPS, c)) return bad(`bad vary material "${sk}"`);
+        }
+      }
+    }
     if (va["params"] !== undefined) {
       const vp = va["params"];
       if (!isObj(vp)) return bad("bad vary");
