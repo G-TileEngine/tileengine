@@ -1,0 +1,10 @@
+ src/art/recipe-bake.ts                  |   4 +-
+ src/art/recipe-finish.ts                |  22 +++-
+ src/art/sel-out.ts                      |   9 +-
+ src/art/sprite.ts                       |   9 +-
+ src/types/art-recipe-v2-grammar.ts      |   8 +-
+ tests/FLOOR                             |   2 +-
+ tests/art/a2-1m1-edges.test.ts          | 173 ++++++++++++++++++++++++++++++++
+ tests/fixtures/a2-1m1/pelican-bike.json |   1 +
+ tests/fixtures/recipe-parity/cases.json |  12 ++-
+ 9 files changed, 223 insertions(+), 17 deletions(-)

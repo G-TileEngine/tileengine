@@ -9,7 +9,8 @@ const BASE_TARGETS: readonly string[] = ["ground_pivot", "headTop", "head", "eye
 const BASE_IDS: readonly string[] = ["crate"];
 const DOC_KEYS = new Set(["kind", "formatVersion", "id", "version", "name", "size", "foot", "k", "footprint", "params", "ops", "shadow", "materials", "layers", "bodyBase", "sockets", "finish", "tile", "vary"]);
 const COMMON = ["when", "layer", "role", "part"], PLACED = ["id", "at", "dx", "dy", "mirrorX"];
-const OP_KEYS: Readonly<Record<string, readonly string[]>> = { base: ["op", "id", ...COMMON], put: ["op", "points", "mat", "step", "shade", "tone", ...COMMON, ...PLACED], rect: ["op", "x", "y", "w", "h", "mat", "shade", "tone", ...COMMON, ...PLACED], ellipse: ["op", "cx", "cy", "rx", "ry", "mat", "shade", "tone", ...COMMON, ...PLACED], stamp: ["op", "x", "y", "mat", "rows", "flip", "shift", ...COMMON, ...PLACED], place: ["op", "x", "y", "rows", "legend", "keep", ...COMMON, ...PLACED], shape: ["op", "mat", "tree", "bounds", "shade", "light", "tone", ...COMMON, ...PLACED], carve: ["op", "mask", "target", ...COMMON, "id", "at", "dx", "dy"], };
+const EDGES = ["outline", "selout"];
+const OP_KEYS: Readonly<Record<string, readonly string[]>> = { base: ["op", "id", ...COMMON], put: ["op", "points", "mat", "step", "shade", "tone", ...COMMON, ...PLACED, ...EDGES], rect: ["op", "x", "y", "w", "h", "mat", "shade", "tone", ...COMMON, ...PLACED, ...EDGES], ellipse: ["op", "cx", "cy", "rx", "ry", "mat", "shade", "tone", ...COMMON, ...PLACED, ...EDGES], stamp: ["op", "x", "y", "mat", "rows", "flip", "shift", ...COMMON, ...PLACED, ...EDGES], place: ["op", "x", "y", "rows", "legend", "keep", ...COMMON, ...PLACED, ...EDGES], shape: ["op", "mat", "tree", "bounds", "shade", "light", "tone", ...COMMON, ...PLACED, ...EDGES], carve: ["op", "mask", "target", ...COMMON, "id", "at", "dx", "dy"], };
 const TONES = new Set(["dark", "shadow", "mid", "light", "rim"]);
 const ROLES = new Set(["face", "head", "eyes", "weapon", "held", "cloak", "body", "hair", "legs", "roof", "wall", "trim"]);
 const ANCHORS = new Set(["topLeft", "topCenter", "topRight", "centerLeft", "center", "centerRight", "bottomLeft", "bottomCenter", "bottomRight", "foot"]);
@@ -130,6 +131,9 @@ function opOf(raw: unknown, i: number, c: Ctx): RecipeV2Fail | null {
   if (op === "part") return bad(`op[${i}] part is not an op`);
   if (keys === undefined) return bad(`op[${i}] unknown op "${op}"`);
   if (!only(raw, keys)) return bad(`op[${i}] unknown key`);
+  for (const key of EDGES) {
+    if (raw[key] !== undefined && typeof raw[key] !== "boolean") return bad(`op[${i}] bad ${key}`);
+  }
   const w = raw["when"];
   if (w !== undefined && (!isObj(w) || !only(w, ["param", "gte", "lte", "eq"]) || typeof w["param"] !== "string" || !c.params.has(w["param"]) || (w["gte"] !== undefined && !isNum(w["gte"])) || (w["lte"] !== undefined && !isNum(w["lte"])) || (w["eq"] !== undefined && typeof w["eq"] !== "string" && typeof w["eq"] !== "number" && typeof w["eq"] !== "boolean"))) return bad(`op[${i}] bad when`);
   if (raw["layer"] !== undefined && (typeof raw["layer"] !== "string" || !c.layers.has(raw["layer"]))) return bad(`op[${i}] unknown layer "${String(raw["layer"])}"`);
@@ -293,7 +297,7 @@ export function checkRecipeV2(doc: Obj): RecipeV2Fail | null {
   if (fe !== undefined) {
     if (!isObj(fe) || !only(fe, ["selout", "ao", "dither", "outline"])) return bad("bad finish");
     const ao = fe["ao"];
-    if ((fe["selout"] !== undefined && typeof fe["selout"] !== "boolean") || (ao !== undefined && (!isObj(ao) || !only(ao, ["radius"]) || (ao["radius"] !== undefined && ao["radius"] !== 1 && ao["radius"] !== 2))) || (fe["dither"] !== undefined && fe["dither"] !== "none" && fe["dither"] !== "bayer4") || (fe["outline"] !== undefined && fe["outline"] !== "tinted" && fe["outline"] !== "ink")) return bad("bad finish");
+    if ((fe["selout"] !== undefined && typeof fe["selout"] !== "boolean") || (ao !== undefined && (!isObj(ao) || !only(ao, ["radius"]) || (ao["radius"] !== undefined && ao["radius"] !== 1 && ao["radius"] !== 2))) || (fe["dither"] !== undefined && fe["dither"] !== "none" && fe["dither"] !== "bayer4") || (fe["outline"] !== undefined && fe["outline"] !== "tinted" && fe["outline"] !== "ink" && fe["outline"] !== "none")) return bad("bad finish");
   }
   const ti = doc["tile"];
   if (ti !== undefined && (!isObj(ti) || !only(ti, ["seamless", "variants"]) || (ti["seamless"] !== undefined && typeof ti["seamless"] !== "boolean") || (ti["variants"] !== undefined && (!isInt(ti["variants"]) || ti["variants"] < 1 || ti["variants"] > 4)))) return bad("bad tile");

@@ -4,7 +4,7 @@ import { PALETTE, ramp } from "./palette.ts";
 import { colourise, type Shadow, type Sprite, type Tile } from "./sprite.ts";
 import { applyV2Op, mirrorOverEvals, mirrorShade, resolveV2Mats, v2ShadowAuto, type V2State } from "./recipe-v2-ops.ts";
 import { autoShadow, mirrorAxis, mirrorOwned, placeAt, registerAnchors, resolveAt, shadowPivot, writtenBox, type AnchorBook } from "./sockets.ts";
-import { finishV2, v2FinishWanted } from "./recipe-finish.ts";
+import { finishV2, opEdgeMask, v2FinishWanted } from "./recipe-finish.ts";
 import { deriveVaryShift, NO_SHIFT, wrapCoord, type VaryShift } from "./recipe-vary.ts";
 import { RECIPE_DEFAULT_K, RECIPE_DEFAULT_OCTAVES, RECIPE_DEFAULT_SALT, RECIPE_DEFAULT_SEED, RECIPE_MAX_DIM, RECIPE_MAX_WRITES, validateArtRecipe, type ArtRecipe, type ArtRecipeOp, type ArtRecipeParam, type ArtRecipeShade, type ArtRecipeWhen, type RecipeFail } from "./recipe-validate.ts";
 export type RecipeParamValues = Readonly<Record<string, string | number | boolean>>;
@@ -222,7 +222,7 @@ export function bakeRecipe(doc: unknown, params: RecipeParamValues | undefined, 
       book.boxes.set(src["id"], skipped ? null : writtenBox(owner, before, oi, w, src["op"] === "carve"));
     }
   }
-  const sprite: Sprite = { w, h, foot, mat, step, sh, nolin }, rgba = v2 && v2FinishWanted(v2doc, recipe.ops) ? finishV2(sprite, v2doc, recipe.ops, owner, seed, shift, seamless) : colourise(sprite);
+  const sprite: Sprite = { w, h, foot, mat, step, sh, nolin }, rgba = v2 && v2FinishWanted(v2doc, recipe.ops) ? finishV2(sprite, v2doc, recipe.ops, owner, seed, shift, seamless) : colourise(sprite, v2 ? opEdgeMask(recipe.ops, owner, "outline") : undefined);
   if (v2 && v2ShadowAuto(recipe.shadow) && book !== null) {
     shadow = autoShadow(mat, w, shadowPivot(book, foot));
   }

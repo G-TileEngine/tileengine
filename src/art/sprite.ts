@@ -34,7 +34,8 @@ export function gridSprite(grid: Grid): Sprite {
   }
   return { w, h, foot: [Math.floor(w / 2 + 0.5), h - 1], mat, step, sh, nolin };
 }
-export function outlineOf(s: Sprite): (string | null)[] {
+/** `noSeed` (CN-039 per-op `outline: false`): a separate per-pixel mask, never the sprite `nolin` flag, so an exempt pixel keeps its own rim. */
+export function outlineOf(s: Sprite, noSeed?: readonly boolean[]): (string | null)[] {
   const out = arr<string | null>(s.mat.length, null);
   for (let y = 0; y < s.h; y++) {
     for (let x = 0; x < s.w; x++) {
@@ -44,7 +45,7 @@ export function outlineOf(s: Sprite): (string | null)[] {
         const nx = x + dx, ny = y + dy;
         if (nx < 0 || ny < 0 || nx >= s.w || ny >= s.h) continue;
         const ni = ny * s.w + nx, nb = at(s.mat, ni);
-        if (nb === null || at(s.nolin, ni)) continue;
+        if (nb === null || at(s.nolin, ni) || (noSeed !== undefined && noSeed[ni] === true)) continue;
         out[i] = nb;
         break;
       }
@@ -60,8 +61,8 @@ function pixelRgb(s: Sprite, i: number, m: string | null, name: string): Rgb {
   const t = Math.fround(at(s.sh, i) + Math.fround(PALETTE.bias[m] ?? NO_BIAS)) + (rim ? PALETTE.rim : 0);
   return stepOf(m, band(t, ramp(m).length));
 }
-export function colourise(s: Sprite): Uint8Array {
-  const rgba = new Uint8Array(s.w * s.h * 4), edge = outlineOf(s);
+export function colourise(s: Sprite, noSeed?: readonly boolean[]): Uint8Array {
+  const rgba = new Uint8Array(s.w * s.h * 4), edge = outlineOf(s, noSeed);
   for (let i = 0; i < s.mat.length; i++) {
     const m = at(s.mat, i), name = m === null ? at(edge, i) : m;
     if (name === null) continue;
