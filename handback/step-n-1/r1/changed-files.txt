@@ -1,0 +1,10 @@
+M	src/art/palette.json
+M	src/types/art-recipe-v2-grammar.ts
+M	tests/FLOOR
+A	tests/art/n-1-ramps.test.ts
+M	tests/art/re1a-bake-core.test.ts
+A	tests/fixtures/n-1/neon-ramps.json
+M	tests/tools/art1a-bake.test.ts
+M	tests/tools/art1b1-shade-core.test.ts
+M	tests/tools/sb-1b2b-palette-part-b.test.ts
+M	tools/art-bake/palette.json
