@@ -2,14 +2,20 @@ type Obj = Record<string, unknown>;
 export type RecipeV2Fail = { readonly ok: false; readonly code: "recipeInvalid" | "recipeOverBudget"; readonly reason: string };
 const ID_RE = /^[a-z0-9][a-z0-9_-]{0,47}$/;
 const SLOT_RE = /^[a-z][a-z0-9_]{0,23}$/, NAME_RE = /^[a-z][a-z0-9_-]{0,31}$/, SOCKET_RE = /^[a-z][A-Za-z0-9_]{0,31}$/;
-const MAX_DIM = 256, MAX_OPS = 256, MAX_PARAMS = 16, MAX_BYTES = 65536, MAX_SLOTS = 16, MAX_LAYERS = 16, MAX_SOCKETS = 32, MAX_NODES = 16, MAX_DEPTH = 4, MAX_SHIFT = 4, AT_LIMIT = 256;
+const MAX_DIM = 256, MAX_OPS = 256, MAX_PARAMS = 16, MAX_SLOTS = 16, MAX_LAYERS = 16, MAX_SOCKETS = 32, MAX_NODES = 16, MAX_DEPTH = 4, MAX_SHIFT = 4, AT_LIMIT = 256;
+export const RECIPE_MAX_FILE_BYTES = 65536, RECIPE_MAX_CLIP_BYTES = 262144, RECIPE_MAX_CLIPS = 16, RECIPE_MAX_CLIP_FRAMES = 64, RECIPE_ATLAS_MAX_SIDE = 1024, RECIPE_ATLAS_CACHE_MAX = 32;
+export const DEFAULT_CLIP_HIT_STOP = "freeze" as const;
+export const CLIP_OFFSET_DEFAULT: readonly [number, number] = Object.freeze([0, 0] as const);
+export const RECIPE_CLIP_DEFAULTS = Object.freeze({ fps: 8, loop: true, hitStop: DEFAULT_CLIP_HIT_STOP, offset: CLIP_OFFSET_DEFAULT } as const);
+export const CLIP_NAME_RE = /^[a-z][a-z0-9_]{0,31}$/;
 /** CN-044: at most 16 ramp choices per vary.materials slot. */
 export const VARY_MAX_MATERIAL_CHOICES = 16;
 export const RECIPE_V2_RAMPS: Readonly<Record<string, number>> = { grass: 8, leaf: 9, bark: 5, dirt: 6, bank: 5, water: 7, roof_red: 7, roof_slate: 7, roof_wood: 7, wall: 6, timber: 5, glass: 5, door: 5, stone: 6, crate: 6, barrel: 6, fence: 6, iron: 4, glow: 3, steel: 7, leather: 4, plume: 4, team_blue: 5, team_red: 5, gold: 4, shirt_green: 5, shirt_red: 5, pants: 4, skin: 5, hair: 4, straw: 5, fl_pink: 1, fl_purple: 1, fl_white: 1, petal_pink: 3, petal_purple: 3, steel8: 8, chimney: 8, neon_cyan: 6, neon_magenta: 5, neon_amber: 5, neon_lime: 5, asphalt_night: 6, indigo_robe: 5, teal: 2 };
 export const RECIPE_V2_BODY_BASES: readonly string[] = ["arbiter-v2b@1", "v2b-broad@1", "v2b-agile@1", "v2b-sidewalk@1"];
 const BASE_TARGETS: readonly string[] = ["ground_pivot", "headTop", "head", "eyes", "chest", "torso", "hand_L", "hand_R", "shoulder_L", "shoulder_R", "back", "belt", "pelvis", "feet", "hair", "face", "arm_L", "arm_R", "legs"];
 const BASE_IDS: readonly string[] = ["crate"];
-const DOC_KEYS = new Set(["kind", "formatVersion", "id", "version", "name", "size", "foot", "k", "footprint", "params", "ops", "shadow", "materials", "layers", "bodyBase", "sockets", "finish", "tile", "vary"]);
+const DOC_KEYS = new Set(["kind", "formatVersion", "id", "version", "name", "size", "foot", "k", "footprint", "params", "ops", "shadow", "materials", "layers", "bodyBase", "sockets", "finish", "tile", "vary", "clips"]);
+const CLIP_KEYS = new Set(["size", "foot", "fps", "ms", "loop", "hitStop", "frames"]), CLIP_FRAME_KEYS = new Set(["ops", "params", "ms", "offset", "foot"]), CLIP_HIT_STOPS = new Set(["freeze", "step"]);
 const COMMON = ["when", "layer", "role", "part"], PLACED = ["id", "at", "dx", "dy", "mirrorX"];
 const EDGES = ["outline", "selout"];
 const OP_KEYS: Readonly<Record<string, readonly string[]>> = { base: ["op", "id", ...COMMON], put: ["op", "points", "mat", "step", "shade", "tone", ...COMMON, ...PLACED, ...EDGES], rect: ["op", "x", "y", "w", "h", "mat", "shade", "tone", ...COMMON, ...PLACED, ...EDGES], ellipse: ["op", "cx", "cy", "rx", "ry", "mat", "shade", "tone", ...COMMON, ...PLACED, ...EDGES], stamp: ["op", "x", "y", "mat", "rows", "flip", "shift", ...COMMON, ...PLACED, ...EDGES], place: ["op", "x", "y", "rows", "legend", "keep", ...COMMON, ...PLACED, ...EDGES], shape: ["op", "mat", "tree", "bounds", "shade", "light", "tone", ...COMMON, ...PLACED, ...EDGES], carve: ["op", "mask", "target", ...COMMON, "id", "at", "dx", "dy"], };
@@ -350,5 +356,79 @@ export function checkRecipeV2(doc: Obj): RecipeV2Fail | null {
     const oe = opOf(ops[i], i, c);
     if (oe !== null) return oe;
   }
-  return new TextEncoder().encode(JSON.stringify(doc)).byteLength > MAX_BYTES ? over("file exceeds 64 KiB") : null;
+  if (doc["clips"] !== undefined) {
+    const ce = checkClips(doc["clips"], { slots, layers, sockets, params, base: bb !== undefined, w, h });
+    if (ce !== null) return ce;
+  }
+  const hasClips = Object.hasOwn(doc, "clips");
+  const cap = hasClips ? RECIPE_MAX_CLIP_BYTES : RECIPE_MAX_FILE_BYTES;
+  return new TextEncoder().encode(JSON.stringify(doc)).byteLength > cap ? over(hasClips ? "file exceeds 256 KiB" : "file exceeds 64 KiB") : null;
+}
+export function checkRecipeReadSize(bytes: number): RecipeV2Fail | null {
+  if (!Number.isFinite(bytes) || bytes < 0) return bad("bad size");
+  return bytes > RECIPE_MAX_CLIP_BYTES ? over("file exceeds 256 KiB") : null;
+}
+export function checkRecipeTextSize(text: string): RecipeV2Fail | null {
+  return checkRecipeReadSize(new TextEncoder().encode(text).byteLength);
+}
+function checkClips(raw: unknown, base: Omit<Ctx, "ids">): RecipeV2Fail | null {
+  if (!isObj(raw)) return bad("clips must be object");
+  const names = Object.keys(raw);
+  if (names.length > RECIPE_MAX_CLIPS) return over("clips exceeds 16");
+  let total = 0;
+  for (const name of names) {
+    if (!CLIP_NAME_RE.test(name)) return bad(`bad clip name "${name}"`);
+    const cl = raw[name];
+    if (!isObj(cl) || !only(cl, CLIP_KEYS)) return bad(`clip "${name}" bad clip`);
+    let cw = base.w, ch = base.h;
+    if (cl["size"] !== undefined) {
+      if (!isObj(cl["size"]) || !only(cl["size"], ["w", "h"]) || !isInt(cl["size"]["w"]) || !isInt(cl["size"]["h"]) || cl["size"]["w"] < 1 || cl["size"]["h"] < 1) return bad(`clip "${name}" bad size`);
+      if (cl["size"]["w"] > MAX_DIM || cl["size"]["h"] > MAX_DIM) return over(`clip "${name}" size exceeds 256`);
+      cw = cl["size"]["w"];
+      ch = cl["size"]["h"];
+    }
+    if (cl["foot"] !== undefined && !isPair(cl["foot"], isInt)) return bad(`clip "${name}" bad clip`);
+    if (cl["fps"] !== undefined && (!isNum(cl["fps"]) || cl["fps"] <= 0)) return bad(`clip "${name}" bad clip`);
+    if (cl["loop"] !== undefined && typeof cl["loop"] !== "boolean") return bad(`clip "${name}" bad clip`);
+    if (cl["hitStop"] !== undefined && (typeof cl["hitStop"] !== "string" || !CLIP_HIT_STOPS.has(cl["hitStop"]))) return bad(`clip "${name}" bad hitStop`);
+    const frames = cl["frames"];
+    if (!Array.isArray(frames) || frames.length === 0) return bad(`clip "${name}" frames must be non-empty array`);
+    const cms = cl["ms"];
+    if (cms !== undefined && !(isInt(cms) && cms >= 1) && !(Array.isArray(cms) && cms.length > 0 && cms.every((v) => isInt(v) && v >= 1))) return bad(`clip "${name}" bad clip`);
+    total += frames.length;
+    if (total > RECIPE_MAX_CLIP_FRAMES) return over("clip frames exceeds 64");
+    for (let j = 0; j < frames.length; j++) {
+      const fr = frames[j];
+      if (!isObj(fr) || !only(fr, CLIP_FRAME_KEYS)) return bad(`clip "${name}" frame[${j}] bad frame`);
+      if (fr["foot"] !== undefined && !isPair(fr["foot"], isInt)) return bad(`clip "${name}" frame[${j}] bad frame`);
+      if (fr["ms"] !== undefined && (!isInt(fr["ms"]) || fr["ms"] < 1)) return bad(`clip "${name}" frame[${j}] bad ms`);
+      if (fr["offset"] !== undefined && !isPair(fr["offset"], isInt)) return bad(`clip "${name}" frame[${j}] bad offset`);
+      if (fr["params"] !== undefined) {
+        if (!isObj(fr["params"])) return bad(`clip "${name}" frame[${j}] bad frame`);
+        for (const [pk, pv] of Object.entries(fr["params"])) {
+          if (!base.params.has(pk) || (typeof pv !== "string" && typeof pv !== "boolean" && !isNum(pv))) return bad(`clip "${name}" frame[${j}] bad frame`);
+        }
+      }
+      if (fr["ops"] !== undefined) {
+        const fOps = fr["ops"];
+        if (!Array.isArray(fOps) || fOps.length === 0) return bad(`clip "${name}" frame[${j}] bad frame`);
+        if (fOps.length > MAX_OPS) return over(`clip "${name}" frame[${j}] too many ops`);
+        const fIds = new Map<string, number>();
+        for (let k = 0; k < fOps.length; k++) {
+          const fo: unknown = fOps[k];
+          if (isObj(fo) && fo["op"] !== "base" && fo["id"] !== undefined) {
+            if (typeof fo["id"] !== "string" || !NAME_RE.test(fo["id"])) return bad(`clip "${name}" frame[${j}] op[${k}] bad id`);
+            if (fIds.has(fo["id"])) return bad(`clip "${name}" frame[${j}] duplicate op id "${fo["id"]}"`);
+            fIds.set(fo["id"], k);
+          }
+        }
+        const fc: Ctx = { ...base, ids: fIds, w: cw, h: ch };
+        for (let k = 0; k < fOps.length; k++) {
+          const oe = opOf(fOps[k], k, fc);
+          if (oe !== null) return oe;
+        }
+      }
+    }
+  }
+  return null;
 }

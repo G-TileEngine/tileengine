@@ -1,6 +1,7 @@
 import type { Doc } from "../load/types.ts";
 import { TILE_SIZE_DEFAULT } from "./placed.ts";
-import { checkRecipeV2 } from "../../types/art-recipe-v2-grammar.ts";
+import { checkRecipeReadSize, checkRecipeTextSize, checkRecipeV2, RECIPE_MAX_CLIP_BYTES, RECIPE_MAX_FILE_BYTES } from "../../types/art-recipe-v2-grammar.ts";
+export { RECIPE_MAX_CLIP_BYTES, RECIPE_MAX_FILE_BYTES };
 
 type Obj = Record<string, unknown>;
 export const RECIPE_ID_RE = /^[a-z0-9][a-z0-9_-]{0,47}$/;
@@ -9,7 +10,6 @@ export const RECIPE_FILE_RE = /^recipes\/([a-z0-9][a-z0-9_-]{0,47})@([1-9][0-9]*
 export const RECIPE_MAX_DIM = 256;
 export const RECIPE_MAX_OPS = 256;
 export const RECIPE_MAX_PARAMS = 16;
-export const RECIPE_MAX_FILE_BYTES = 65536;
 export const RECIPE_MAX_PROJECT = 256;
 export const RECIPE_DEFAULT_SEED = 0;
 /** DSK 18 Dec: objects[].recipe.seed is uint32, matching the §6.2 terrain seed. */
@@ -144,4 +144,20 @@ export function readRecipeDoc(doc: unknown, expectedId?: string, expectedVersion
   }
   if (new TextEncoder().encode(JSON.stringify(doc)).byteLength > RECIPE_MAX_FILE_BYTES) return fail("file exceeds 64 KiB", "recipeOverBudget");
   return { ok: true, ref: `${doc["id"]}@${doc["version"]}`, doc };
+}
+export function checkRecipeInput(input: string | Uint8Array): RecipeDocFail | null {
+  return typeof input === "string" ? checkRecipeTextSize(input) : checkRecipeReadSize(input.byteLength);
+}
+export function parseRecipeFile(input: string | Uint8Array, expectedId?: string, expectedVersion?: number): RecipeDocResult {
+  const pre = checkRecipeInput(input);
+  if (pre !== null) return pre;
+  const raw = typeof input === "string" ? input : new TextDecoder("utf-8").decode(input);
+  let doc: unknown;
+  try {
+    doc = JSON.parse(raw) as unknown;
+  } catch {
+    return fail("invalid JSON");
+  }
+  if (!isObj(doc)) return fail("recipe must be object");
+  return readRecipeDoc(doc, expectedId, expectedVersion);
 }
