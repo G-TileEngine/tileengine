@@ -1,3 +1,4 @@
+import { checkRecipeReadSize, parseRecipeFile, RECIPE_MAX_CLIP_BYTES, RECIPE_OVER_BUDGET_FAIL, RECIPE_OVER_BUDGET_SENTINEL, type RecipeDocResult } from "../../src/project/read/recipe.ts";
 import { opfsStore, type Dir } from "../effect-designer/store.ts";
 export type MakerStore = { read(path: string): Promise<string | null>; readBlob(path: string): Promise<Blob | null>; write(path: string, text: string): Promise<void>; writeBytes(path: string, bytes: Uint8Array): Promise<void>; remove(path: string): Promise<void>; list(dir: string): Promise<string[]>; rename(from: string, to: string): Promise<void> };
 export type WriteResult = { readonly ok: true } | { readonly ok: false; readonly error: "writeFailed"; readonly path: string; readonly message: string; readonly rows: readonly { readonly code: "writeFailed"; readonly severity: "hard"; readonly path: string; readonly detail: string }[] };
@@ -16,10 +17,80 @@ export function makerStore(root: Dir): MakerStore {
   const base = opfsStore(root);
   return { read: (path) => base.read(path), async readBlob(path) { try { const parts = path.split("/"), leaf = parts.pop() ?? ""; let dir = root; for (const part of parts) dir = await dir.getDirectoryHandle(part, {}); const got = await (await dir.getFileHandle(leaf)).getFile(); return got instanceof Blob ? got : null; } catch (e) { if (e instanceof Error && (e.name === "NotFoundError" || e.name === "TypeMismatchError")) return null; throw e; } }, write: (path, text) => base.write(path, text), async writeBytes(path, bytes) { const parts = path.split("/"), leaf = parts.pop() ?? ""; let dir = root; for (const part of parts) dir = await dir.getDirectoryHandle(part, { create: true }); const w = await (await dir.getFileHandle(leaf, { create: true })).createWritable(); try { await (w.write as unknown as (data: Uint8Array) => Promise<void>)(bytes); await w.close(); } catch (e) { await w.abort?.(); throw e; } }, remove: (path) => base.remove(path), list: (dir) => base.list(dir), async rename(from, to) { const parts = from.split("/"), leaf = parts.pop() ?? ""; let dir = root; for (const part of parts) dir = await dir.getDirectoryHandle(part, {}); const handle = await dir.getFileHandle(leaf) as Handle, destParts = to.split("/"), destLeaf = destParts.pop() ?? ""; let dest = root; for (const part of destParts) dest = await dest.getDirectoryHandle(part, { create: true }); if (handle.move !== undefined) { await handle.move(dest, destLeaf); return; } const file = await (await dir.getFileHandle(leaf)).getFile() as unknown as Blob; if (!(file instanceof Blob)) throw new Error(`missing ${from}`); const w = await (await dest.getFileHandle(destLeaf, { create: true })).createWritable(); await (w.write as unknown as (data: Uint8Array) => Promise<void>)(new Uint8Array(await file.arrayBuffer())); await w.close(); await base.remove(from); } };
 }
+export type RecipeStreamReader = { read(): Promise<{ readonly done: boolean; readonly value?: Uint8Array }>; cancel?(): Promise<unknown> };
+export type RecipeBlobLike = { readonly size: number; arrayBuffer(): Promise<ArrayBuffer>; stream?(): { getReader(): RecipeStreamReader } };
+const isRecipePath = (rel: string): boolean => rel.startsWith("recipes/") && rel.endsWith(".json");
+export async function readRecipeStream(stream: { getReader(): RecipeStreamReader }, expectedId?: string, expectedVersion?: number): Promise<RecipeDocResult> {
+  const reader = stream.getReader(), chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const step = await reader.read();
+    if (step.done) {
+      break;
+    }
+    const chunk = step.value;
+    if (chunk === undefined || chunk.byteLength === 0) continue;
+    total += chunk.byteLength;
+    if (total > RECIPE_MAX_CLIP_BYTES) {
+      await reader.cancel?.();
+      return RECIPE_OVER_BUDGET_FAIL;
+    }
+    chunks.push(chunk);
+  }
+  const joined = new Uint8Array(total);
+  let off = 0;
+  for (const c of chunks) {
+    joined.set(c, off);
+    off += c.byteLength;
+  }
+  return parseRecipeFile(joined, expectedId, expectedVersion);
+}
+export async function readRecipeBlob(blob: RecipeBlobLike, expectedId?: string, expectedVersion?: number): Promise<RecipeDocResult> {
+  const meta = checkRecipeReadSize(blob.size);
+  if (meta !== null) return meta;
+  if (typeof blob.stream === "function") return readRecipeStream(blob.stream(), expectedId, expectedVersion);
+  const bytes = new Uint8Array(await blob.arrayBuffer()), actual = checkRecipeReadSize(bytes.byteLength);
+  return actual !== null ? actual : parseRecipeFile(bytes, expectedId, expectedVersion);
+}
 export async function readTree(store: MakerStore, folder: string): Promise<Record<string, string>> {
   const out: Record<string, string> = {}, pre = folder.endsWith("/") ? folder : `${folder}/`;
-  const walk = async (dir: string, rel: string): Promise<void> => { for (const name of await store.list(dir)) { if (rel === "" && name === "assets") continue; const child = `${dir}${name}`, next = rel === "" ? name : `${rel}/${name}`; let text: string | null = null, dirChild = false; try { text = await store.read(child); } catch (e) { if (e instanceof Error && e.name === "TypeMismatchError") dirChild = true; else throw e; } if (dirChild || (text === null && (await store.list(`${child}/`)).length > 0)) await walk(`${child}/`, next); else if (text !== null) out[next] = text; else throw new Error(`missing ${child}`); } };
-  await walk(pre, ""); return out;
+  const walk = async (dir: string, rel: string): Promise<void> => {
+    for (const name of await store.list(dir)) {
+      if (rel === "" && name === "assets") continue;
+      const child = `${dir}${name}`, next = rel === "" ? name : `${rel}/${name}`;
+      if (isRecipePath(next)) {
+        const blob = await store.readBlob(child);
+        if (blob !== null) {
+          if (checkRecipeReadSize(blob.size) !== null) {
+            out[next] = RECIPE_OVER_BUDGET_SENTINEL;
+            continue;
+          }
+          const bytes = new Uint8Array(await blob.arrayBuffer());
+          out[next] = checkRecipeReadSize(bytes.byteLength) !== null ? RECIPE_OVER_BUDGET_SENTINEL : new TextDecoder("utf-8").decode(bytes);
+          continue;
+        }
+      }
+      let text: string | null = null, dirChild = false;
+      try {
+        text = await store.read(child);
+      } catch (e) {
+        if (e instanceof Error && e.name === "TypeMismatchError") {
+          dirChild = true;
+        } else {
+          throw e;
+        }
+      }
+      if (dirChild || (text === null && (await store.list(`${child}/`)).length > 0)) {
+        await walk(`${child}/`, next);
+      } else if (text !== null) {
+        out[next] = text;
+      } else {
+        throw new Error(`missing ${child}`);
+      }
+    }
+  };
+  await walk(pre, "");
+  return out;
 }
 export async function commitWrites(store: MakerStore, folder: string, writes: readonly Write[]): Promise<WriteResult> {
   if (writes.length === 0) return { ok: true };
@@ -31,6 +102,7 @@ export async function commitWrites(store: MakerStore, folder: string, writes: re
 export async function movePrefix(store: MakerStore, from: string, to: string): Promise<void> {
   const src = from.endsWith("/") ? from : `${from}/`, dest = to.endsWith("/") ? to : `${to}/`;
   for (const name of await store.list(`${src}assets/`)) await store.rename(`${src}assets/${name}`, `${dest}assets/${name}`);
+  for (const name of await store.list(`${src}recipes/`)) await store.rename(`${src}recipes/${name}`, `${dest}recipes/${name}`);
   const files = await readTree(store, from), wrote: string[] = [];
   for (const [rel, text] of Object.entries(files)) { try { await store.write(`${dest}${rel}`, text); wrote.push(rel); } catch (e) { for (const relDone of wrote) await store.remove(`${dest}${relDone}`); throw e; } }
   for (const rel of Object.keys(files)) await store.remove(`${src}${rel}`);

@@ -1,5 +1,5 @@
 import type { Doc, ProjectFiles, ReportRow, Severity } from "../load/types.ts";
-import { isUnsafeRef, readRecipeDoc, RECIPE_FILE_RE, RECIPE_MAX_PROJECT, RECIPE_MAX_SEED, RECIPE_MIN_SEED, RECIPE_REF_RE, recipePathOf } from "./recipe.ts";
+import { isRecipePreReadFail, isUnsafeRef, readRecipeDoc, RECIPE_FILE_RE, RECIPE_MAX_PROJECT, RECIPE_MAX_SEED, RECIPE_MIN_SEED, RECIPE_REF_RE, recipePathOf } from "./recipe.ts";
 
 type Obj = Record<string, unknown>;
 export type ProjectRecipesRead = { readonly recipes: Readonly<Record<string, Doc>>; readonly unknownFiles: Readonly<Record<string, unknown>>; readonly rows: readonly ReportRow[] };
@@ -48,6 +48,13 @@ export function readProjectRecipes(docs: ProjectFiles, manifest: Obj, maps: Read
     if (!path.startsWith("recipes/")) continue;
     const doc = docs[path];
     const m = RECIPE_FILE_RE.exec(path);
+    if (m !== null && isRecipePreReadFail(doc)) {
+      recipeCount += 1;
+      const ref = `${m[1]}@${Number(m[2])}`;
+      seenRefs.add(ref);
+      pendingFails.push({ ref, path, code: doc.code, reason: doc.reason });
+      continue;
+    }
     if (m === null || !isObj(doc) || doc["kind"] !== "art-recipe") {
       unknownFiles[path] = doc;
       rows.push(row("unknownFile", "warning", path));

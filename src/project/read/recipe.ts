@@ -1,7 +1,10 @@
 import type { Doc } from "../load/types.ts";
 import { TILE_SIZE_DEFAULT } from "./placed.ts";
 import { checkRecipeReadSize, checkRecipeTextSize, checkRecipeV2, RECIPE_MAX_CLIP_BYTES, RECIPE_MAX_FILE_BYTES } from "../../types/art-recipe-v2-grammar.ts";
-export { RECIPE_MAX_CLIP_BYTES, RECIPE_MAX_FILE_BYTES };
+export { checkRecipeReadSize, RECIPE_MAX_CLIP_BYTES, RECIPE_MAX_FILE_BYTES };
+export const RECIPE_OVER_BUDGET_SENTINEL = "\u0000recipeOverBudget:256KiB";
+export const RECIPE_OVER_BUDGET_FAIL: RecipeDocFail = Object.freeze({ ok: false, code: "recipeOverBudget", reason: "file exceeds 256 KiB" });
+export const isRecipePreReadFail = (v: unknown): v is RecipeDocFail => isObj(v) && v["ok"] === false && v["code"] === "recipeOverBudget" && typeof v["reason"] === "string";
 
 type Obj = Record<string, unknown>;
 export const RECIPE_ID_RE = /^[a-z0-9][a-z0-9_-]{0,47}$/;

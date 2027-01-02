@@ -46,3 +46,6 @@ export function instanceOffset(clip: Clip | undefined, stepMs: number, mapSeed: 
   const loopMs = clip !== undefined && clip.frames.length > 0 ? clipMs(clip, stepMs).reduce((sum, n) => sum + n, 0) : 0;
   return loopMs > 0 ? hash32(mapSeed, assetId, c, r) % loopMs : 0;
 }
+const isOffsetPair = (v: unknown): boolean => Array.isArray(v) && v.length === 2 && typeof v[0] === "number" && Number.isSafeInteger(v[0]) && typeof v[1] === "number" && Number.isSafeInteger(v[1]);
+export const badClipHitStop = (clip: Clip): boolean => Object.hasOwn(clip, "hitStop") && clip.hitStop !== undefined && clip.hitStop !== "freeze" && clip.hitStop !== "step";
+export const badClipOffsets = (clip: Clip): boolean => Object.hasOwn(clip, "offsets") && clip.offsets !== undefined && (!Array.isArray(clip.offsets) || clip.offsets.length !== clip.frames.length || !clip.offsets.every(isOffsetPair));

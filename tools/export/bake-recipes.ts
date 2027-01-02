@@ -1,6 +1,6 @@
 import { createRecipeCache, type RecipeParamValues } from "../../src/art/index.ts";
 import { encodePngBytes } from "../../src/editor/stage/recipe-art.ts";
-import { recipePathOf, resolveRecipeTile } from "../../src/project/read/recipe.ts";
+import { parseRecipeFile, recipePathOf, RECIPE_OVER_BUDGET_SENTINEL, resolveRecipeTile } from "../../src/project/read/recipe.ts";
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -42,7 +42,14 @@ export async function bakeRecipesForExport(text: Readonly<Record<string, string>
       if (rawRec === undefined) {
         throw new Error("Can't build: recipeRefMissing");
       }
-      const rDoc = JSON.parse(rawRec) as unknown;
+      if (rawRec === RECIPE_OVER_BUDGET_SENTINEL) {
+        throw new Error("Can't build: recipeOverBudget");
+      }
+      const parsedRec = parseRecipeFile(rawRec);
+      if (!parsedRec.ok) {
+        throw new Error(`Can't build: ${parsedRec.code}`);
+      }
+      const rDoc = parsedRec.doc;
       const params = isObj(rec["params"]) ? rec["params"] as RecipeParamValues : undefined;
       const seed = whole(rec["seed"]) ? rec["seed"] : undefined;
       const res = cache.getOrBake(ref, rDoc, params, seed, tile);
