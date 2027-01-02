@@ -1,7 +1,7 @@
-export { BANDS, type Anchor, type Backdrop, type Band, type Cam, type Clip, type DrawCmd, type DrawList, type DrawOp, type Fit, type FrameStamp, type Overlay, type RenderScene, type Renderer, type SceneDot, type Sheet, type Standing, type TileLayer, type TileMotion } from "./types.ts";
+export { BANDS, type Anchor, type Backdrop, type Band, type Cam, type Clip, type DrawCmd, type DrawList, type DrawOp, type Fit, type FrameStamp, type Overlay, type PackedFrame, type RenderScene, type Renderer, type SceneDot, type Sheet, type Standing, type TileLayer, type TileMotion } from "./types.ts";
 export { backingSize, fitView, scaleRange, snapScale } from "./fit.ts";
 export { clampCamera, easeCamera, px, snapCamera, toDevice } from "./camera.ts";
-export { badClipHitStop, badClipOffsets, badMs, clipMs, footAt, frameAt, hash32, instanceOffset } from "./frames.ts";
+export { badClipHitStop, badClipOffsets, badMs, clipMs, clipOffsetAt, DEFAULT_MOVE_CLIP, footAt, frameAt, frameStepAt, hash32, instanceOffset } from "./frames.ts";
 export { buildDrawList } from "./draw-list.ts";
 export { CHUNK, chunkId, chunkedList, isStatic } from "./chunk-plan.ts";
 export { needsDraw, present } from "./dirty.ts";

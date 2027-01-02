@@ -1,5 +1,6 @@
+const ZERO = 0, DEFAULT_OP = "normal" as const;
 import { toDevice } from "./camera.ts";
-import { footAt, frameAt, hash32, instanceOffset } from "./frames.ts";
+import { clipOffsetAt, footAt, frameAt, frameStepAt, hash32, instanceOffset } from "./frames.ts";
 import { FX_BUDGET } from "./fx-particles.ts";
 import { lookBox, lookId, rgbOf } from "./fx-look.ts";
 import { motionAt } from "./motion.ts";
@@ -20,7 +21,20 @@ export function buildDrawList(scene: RenderScene, fit: Fit, cam: Cam, tMs: numbe
   const viewX0 = Math.floor(cam.devX / fit.s), viewY0 = Math.floor(cam.devY / fit.s), viewX1 = viewX0 + fit.artW + 1, viewY1 = viewY0 + fit.artH + 1;
   const hit = (x: number, y: number, w: number, h: number): boolean => x + w > viewX0 && x < viewX1 && y + h > viewY0 && y < viewY1;
   const push = (band: DrawCmd["band"], sheet: Sheet, frameOf: () => { frame: number; nextMs: number }, x: number, y: number, op: DrawOp, flipX: boolean, pass = false, look?: string, scale?: number): void => {
-    const k = scale !== undefined && scale > 1 ? scale : 1, ax = anchorPx(sheet); let w = sheet.fw, h = sheet.fh, ox = 0, oy = 0;
+    const k = scale !== undefined && scale > 1 ? scale : 1, ax = anchorPx(sheet);
+    if (sheet.frames !== undefined && look === undefined) {
+      const fr = frameOf(), pf = sheet.frames[fr.frame];
+      if (pf === undefined) return;
+      const x0 = x + ax.x - (flipX ? pf.w - ax.x : ax.x) * k, y0 = y + ax.y - ax.y * k, dw = pf.w * k, dh = pf.h * k;
+      if (!hit(x0, y0, dw, dh)) return;
+      if (fr.nextMs < dueMs) {
+        dueMs = fr.nextMs;
+      }
+      const at = toDevice(x0, y0, cam, fit);
+      cmds.push({ band, sheet: sheet.id, op, flipX, sx: pf.x, sy: pf.y, sw: pf.w, sh: pf.h, dx: at.x, dy: at.y, dw: dw * fit.s, dh: dh * fit.s, ...(pass ? { selfLit: true } : {}) });
+      return;
+    }
+    let w = sheet.fw, h = sheet.fh, ox = 0, oy = 0;
     if (look !== undefined) { const box = lookBox(sheet.fw, sheet.fh, look); w = box.w; h = box.h; ox = box.ox; oy = box.oy; }
     const x0 = x + ax.x - (ax.x + ox) * k, y0 = y + ax.y - (ax.y + oy) * k, dw = w * k, dh = h * k; if (!hit(x0, y0, dw, dh)) return;
     const fr = frameOf(); if (fr.nextMs < dueMs) dueMs = fr.nextMs;
@@ -54,25 +68,28 @@ export function buildDrawList(scene: RenderScene, fit: Fit, cam: Cam, tMs: numbe
   cells(scene.ground);
   const paint = (list: readonly Overlay[]): void => {
     for (const { o } of list.map((o, i) => ({ o, i })).sort((a, b) => BANDS.indexOf(a.o.band) - BANDS.indexOf(b.o.band) || a.i - b.i)) {
-      const start = o.startMs ?? 0;
+      const start = o.startMs ?? ZERO;
       if (tMs < start) { if (hit(o.x, o.y, o.sheet.fw, o.sheet.fh) && start < dueMs) dueMs = start; continue; }
       push(o.band, o.sheet, () => {
-        const fr = o.clip ? frameAt(o.clip, tMs - start, stepMs) : { frame: o.frame ?? 0, nextMs: Infinity };
+        const fr = o.clip ? frameAt(o.clip, tMs - start, stepMs) : { frame: o.frame ?? ZERO, nextMs: Infinity };
         return { frame: fr.frame, nextMs: o.clip !== undefined && fr.nextMs !== Infinity ? start + fr.nextMs : fr.nextMs };
       }, o.x, o.y, o.band === "glow" ? "add" : o.op ?? "normal", false, o.selfLit === true && (o.band === "fxAir" || o.band === "glow" || o.band === "flash"), o.look, o.scale);
     }
   };
   paint(scene.overlays.filter((o) => o.band === "fxGround"));
   specks("fxGround", false);
-  const order = scene.standing.map((st, i) => ({ st, i, foot: footAt(st.c, st.r, scene.tileW, scene.tileH, st.dx ?? 0, st.dy ?? 0) })).sort((a, b) => a.foot.y - b.foot.y || a.st.c - b.st.c || rank(a.st) - rank(b.st) || (a.st.z ?? 0) - (b.st.z ?? 0) || a.i - b.i);
+  const order = scene.standing.map((st, i) => ({ st, i, foot: footAt(st.c, st.r, scene.tileW, scene.tileH, st.dx ?? ZERO, st.dy ?? ZERO) })).sort((a, b) => a.foot.y - b.foot.y || a.st.c - b.st.c || rank(a.st) - rank(b.st) || (a.st.z ?? ZERO) - (b.st.z ?? ZERO) || a.i - b.i);
   const from = cmds.length;
   const stand: number[] = [];
   for (const { st, foot } of order) {
-    const mot = st.motion, sq = st.squash === true && st.sheet.fh > 2, sheet = sq ? { ...st.sheet, id: `${st.sheet.id}~sq${st.frame ?? 0}~${st.sheet.fw}x${st.sheet.fh}`, fw: st.sheet.fw + 2, fh: st.sheet.fh - 2, columns: 1 } : mot === undefined ? st.sheet : { ...st.sheet, id: `${st.sheet.id}~m0~${mot.key}`, columns: mot.n };
+    const mot = st.motion, sq = st.squash === true && st.sheet.fh > 2, sheet = sq ? { ...st.sheet, id: `${st.sheet.id}~sq${st.frame ?? ZERO}~${st.sheet.fw}x${st.sheet.fh}`, fw: st.sheet.fw + 2, fh: st.sheet.fh - 2, columns: 1 } : mot === undefined ? st.sheet : { ...st.sheet, id: `${st.sheet.id}~m0~${mot.key}`, columns: mot.n };
     const mark = anchorPx(sheet);
-    const off = instanceOffset(st.clip, stepMs, scene.mapSeed, st.key === undefined ? st.sheet.id : `${st.sheet.id}#${st.key}`, st.key === undefined ? st.c : 0, st.key === undefined ? st.r : 0) - (st.lagMs ?? 0);
+    const off = st.clipStartMs !== undefined ? ZERO : instanceOffset(st.clip, stepMs, scene.mapSeed, st.key === undefined ? st.sheet.id : `${st.sheet.id}#${st.key}`, st.key === undefined ? st.c : 0, st.key === undefined ? st.r : 0) - (st.lagMs ?? ZERO);
     const at = cmds.length;
-    push("base", sheet, () => (mot !== undefined ? motionAt(mot.parts, tMs, st.c * scene.tileW + (st.dx ?? 0), hash32(scene.mapSeed, st.sheet.id, st.c, st.r)) : st.clip ? frameAt(st.clip, tMs, stepMs, off) : { frame: st.frame ?? 0, nextMs: Infinity }), foot.x - mark.x + (st.ox ?? 0), foot.y - mark.y + (st.oy ?? 0), st.op ?? "normal", st.flipX === true, st.kind === "fxFront" && st.faceSwap !== true && st.sceneLit !== true, mot !== undefined ? undefined : st.look, st.scale);
+    const stepRes = mot === undefined && st.clip !== undefined ? frameStepAt(st.clip, st.clipStartMs !== undefined ? Math.max(0, tMs - st.clipStartMs) : tMs, stepMs, st.clipStartMs !== undefined ? 0 : off) : undefined;
+    const clipOff = stepRes !== undefined ? clipOffsetAt(st.clip, stepRes.step, st.flipX === true) : undefined;
+    const start = st.clipStartMs, stepDue = stepRes === undefined || start === undefined ? stepRes : { frame: stepRes.frame, nextMs: tMs < start ? start : Number.isFinite(stepRes.nextMs) ? start + stepRes.nextMs : Infinity };
+    push("base", sheet, () => (mot !== undefined ? motionAt(mot.parts, tMs, st.c * scene.tileW + (st.dx ?? ZERO), hash32(scene.mapSeed, st.sheet.id, st.c, st.r)) : stepDue !== undefined ? stepDue : { frame: st.frame ?? ZERO, nextMs: Infinity }), foot.x - mark.x + (st.ox ?? ZERO) + (clipOff?.[0] ?? ZERO), foot.y - mark.y + (st.oy ?? ZERO) + (clipOff?.[1] ?? ZERO), st.op ?? DEFAULT_OP, st.flipX === true, st.kind === "fxFront" && st.faceSwap !== true && st.sceneLit !== true, mot !== undefined ? undefined : st.look, st.scale);
     if (cmds.length > at && (st.kind === "object" || st.kind === "unit")) {
       stand.push(at);
     }

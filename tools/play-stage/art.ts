@@ -1,7 +1,7 @@
 const NO_TILESET = "";
 import { objectAssets } from "./objects.ts";
 import type { Pixels } from "../../src/runtime/render/bakes.ts";
-import type { Anchor, Clip } from "../../src/runtime/render/types.ts";
+import type { Anchor, Clip, PackedFrame } from "../../src/runtime/render/types.ts";
 import type { SceneAsset, SceneLayer } from "../../src/runtime/scene/world-scene.ts";
 import { readShadow } from "../../src/project/read/shadow.ts";
 import { TILE } from "./load.ts";
@@ -21,7 +21,7 @@ export function cellOf(manifest: unknown, map: unknown): Cell {
 }
 /** Map layers whose tileset is a picture; tiles must cover the grid. */
 export function layersOf(map: unknown): SceneLayer[] {
-  const doc = isObj(map) ? map : {}, n = (side(doc["cols"]) ?? 0) * (side(doc["rows"]) ?? 0);
+  const doc = isObj(map) ? map : {}, n = (side(doc["cols"]) ?? ZERO) * (side(doc["rows"]) ?? ZERO);
   return list(doc["layers"]).flatMap((l) => isObj(l) && typeof l["tileset"] === "string" && Array.isArray(l["tiles"]) && l["tiles"].length === n && l["tiles"].every((t) => t === null || index(t)) ? [{ tileset: l["tileset"], aboveUnits: l["aboveUnits"] === true, visible: l["visible"] !== false, tiles: l["tiles"] as (number | null)[] }] : []);
 }
 /** Tileset pictures the map's layers name and sprite pictures the units name, each once, sorted. */
@@ -43,16 +43,31 @@ function clipsOf(meta: Obj, frames: number): Clip[] {
     return [{ name: c["name"], frames: c["frames"] as number[], ...(typeof fps === "number" && fps > 0 ? { fps } : {}), ...(Array.isArray(ms) && ms.length > 0 && ms.every(index) ? { ms: ms as number[] } : {}), ...(typeof loop === "boolean" ? { loop } : {}), ...(points !== undefined ? { points } : {}), ...(events !== undefined ? { events } : {}), ...(hasHitStop ? { hitStop: c["hitStop"] } : {}), ...(hasOffsets ? { offsets: c["offsets"] } : {}) }];
   });
 }
-/** §6.2 meta → a scene asset for a w × h picture (null if the meta is not an object). A tileset tile defaults to the cell width (h = w); a sprite frame to the whole picture. Null: margin, spacing, a packed layout or a frame bigger than the picture. */
+/** §6.2 meta → a scene asset for a w × h picture (null if the meta is not an object). A tileset tile defaults to the cell width (h = w); a sprite frame to the whole picture. Null: margin, spacing or a frame bigger than the picture. A packed layout (W-2) reads its `frames[]` rects, and is null for a tileset, no frames, or a frame rect outside the picture. */
+const ZERO = 0;
 export function assetOf(meta: unknown, id: string, w: number, h: number, cell: Cell): SceneAsset | null {
   if (!isObj(meta)) return null;
   const tiled = meta["kind"] === "tileset", box = isObj(meta[tiled ? "tile" : "frame"]) ? (meta[tiled ? "tile" : "frame"] as Obj) : {}, grid = isObj(meta["grid"]) ? meta["grid"] : {};
-  const fw = side(box["w"]) ?? (tiled ? cell.w : w), fh = side(box["h"]) ?? (tiled ? fw : h), columns = side(grid["columns"]) ?? Math.floor(w / fw), rows = Math.floor(h / fh);
-  if ((grid["margin"] ?? 0) !== 0 || (grid["spacing"] ?? 0) !== 0 || meta["layout"] === "packed" || fw > w || fh > h || columns * fw > w) return null;
-  const clips = clipsOf(meta, columns * rows), props = Object.fromEntries(Object.entries(tiled && isObj(meta["tileProps"]) ? meta["tileProps"] : {}).flatMap(([k, p]) => (/^\d+$/.test(k) && isObj(p) && typeof p["anim"] === "string" ? [[k, { anim: p["anim"] }]] : []))), anchor = isObj(meta["anchor"]) ? meta["anchor"] : {}, units = anchor["units"];
+  let packedFrames: PackedFrame[] | undefined;
+  if (meta["layout"] === "packed") {
+    if (tiled || !Array.isArray(meta["frames"]) || meta["frames"].length === 0) return null;
+    const parsed: PackedFrame[] = [];
+    for (const f of meta["frames"]) {
+      if (!isObj(f) || !index(f["x"]) || !index(f["y"])) return null;
+      const pw = side(f["w"]), ph = side(f["h"]);
+      if (pw === undefined || ph === undefined || f["x"] + pw > w || f["y"] + ph > h) return null;
+      parsed.push({ ...(typeof f["name"] === "string" ? { name: f["name"] } : {}), x: f["x"], y: f["y"], w: pw, h: ph });
+    }
+    packedFrames = parsed;
+  }
+  const fw = packedFrames !== undefined ? (packedFrames[0]?.w ?? w) : (side(box["w"]) ?? (tiled ? cell.w : w));
+  const fh = packedFrames !== undefined ? (packedFrames[0]?.h ?? h) : (side(box["h"]) ?? (tiled ? fw : h));
+  const columns = packedFrames !== undefined ? packedFrames.length : (side(grid["columns"]) ?? Math.floor(w / fw)), rows = packedFrames !== undefined ? 1 : Math.floor(h / fh);
+  if (packedFrames === undefined && ((grid["margin"] ?? ZERO) !== 0 || (grid["spacing"] ?? ZERO) !== 0 || fw > w || fh > h || columns * fw > w)) return null;
+  const clips = clipsOf(meta, packedFrames !== undefined ? packedFrames.length : columns * rows), props = Object.fromEntries(Object.entries(tiled && isObj(meta["tileProps"]) ? meta["tileProps"] : {}).flatMap(([k, p]) => (/^\d+$/.test(k) && isObj(p) && typeof p["anim"] === "string" ? [[k, { anim: p["anim"] }]] : []))), anchor = isObj(meta["anchor"]) ? meta["anchor"] : {}, units = anchor["units"];
   const at: { readonly anchor: Anchor } | Record<string, never> = !tiled && typeof anchor["x"] === "number" && typeof anchor["y"] === "number" && (units === "px" || units === "norm") ? { anchor: { x: anchor["x"], y: anchor["y"], units } } : {};
   const shadow = readShadow(meta).shapes;
-  return { sheet: { id, columns, fw, fh, ...at }, ...(shadow.length > 0 ? { shadow } : {}), ...(clips.length > 0 ? { clips } : {}), ...(Object.keys(props).length > 0 ? { tileProps: props } : {}) };
+  return { sheet: { id, columns, fw, fh, ...at, ...(packedFrames === undefined ? {} : { frames: packedFrames }) }, ...(shadow.length > 0 ? { shadow } : {}), ...(clips.length > 0 ? { clips } : {}), ...(Object.keys(props).length > 0 ? { tileProps: props } : {}) };
 }
 /** Today's TILE-px placeholder art, nearest-neighbour to the cell (frame by frame, as frames are TILE wide). Same pixels at TILE. */
 export function sized(get: (id: string) => Pixels | undefined, cell: Cell): (id: string) => Pixels | undefined {
