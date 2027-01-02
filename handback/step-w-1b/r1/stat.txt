@@ -1,0 +1,18 @@
+ src/art/index.ts                                |   4 +-
+ src/art/recipe-cache.ts                         |  51 ++++++-
+ src/art/recipe-clips.ts                         |  18 +++
+ src/project/read/index.ts                       |   2 +-
+ src/project/read/project-recipes.ts             |   9 +-
+ src/project/read/recipe.ts                      |   5 +-
+ src/runtime/render/frames.ts                    |   3 +
+ src/runtime/render/index.ts                     |   2 +-
+ src/runtime/render/types.ts                     |   2 +-
+ src/runtime/scene/world-scene.ts                |  15 ++-
+ tests/FLOOR                                     |   2 +-
+ tests/art/w-1b-clips-runtime.test.ts            | 169 ++++++++++++++++++++++++
+ tests/fixtures/w-1b/synthetic-action-clips.json |   1 +
+ tools/export/bake-recipes.ts                    |  11 +-
+ tools/maker/project-files.ts                    |  12 ++
+ tools/maker/store.ts                            |  76 ++++++++++-
+ tools/play-stage/art.ts                         |   3 +-
+ 17 files changed, 368 insertions(+), 17 deletions(-)

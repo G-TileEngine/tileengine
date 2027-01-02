@@ -106,3 +106,21 @@ export function bakeRecipeClips(doc: unknown, params?: RecipeParamValues, seed?:
   }
   return { ok: true, atlas: { w: packed.w, h: packed.h, rgba, anchor, k: baseRes.baked.k, shadow: baseRes.baked.shadow, frames, clips, warnings: [...baseRes.baked.warnings] } };
 }
+export type ClipLike = { readonly frames: readonly number[]; readonly hitStop?: unknown; readonly offsets?: unknown };
+const isOffsetPair = (v: unknown): v is readonly [number, number] => Array.isArray(v) && v.length === 2 && typeof v[0] === "number" && Number.isSafeInteger(v[0]) && typeof v[1] === "number" && Number.isSafeInteger(v[1]);
+export function clipHitStop(clip: ClipLike): { readonly hitStop: ClipHitStop; readonly invalid: boolean } {
+  if (!Object.hasOwn(clip, "hitStop") || clip.hitStop === undefined) return { hitStop: DEFAULT_CLIP_HIT_STOP, invalid: false };
+  if (clip.hitStop === "freeze" || clip.hitStop === "step") return { hitStop: clip.hitStop, invalid: false };
+  return { hitStop: DEFAULT_CLIP_HIT_STOP, invalid: true };
+}
+export function clipOffsets(clip: ClipLike): { readonly offsets: readonly (readonly [number, number])[]; readonly invalid: boolean } {
+  const fallback = (): readonly (readonly [number, number])[] => clip.frames.map(() => CLIP_OFFSET_DEFAULT);
+  if (!Object.hasOwn(clip, "offsets") || clip.offsets === undefined) return { offsets: fallback(), invalid: false };
+  if (!Array.isArray(clip.offsets) || clip.offsets.length !== clip.frames.length || !clip.offsets.every(isOffsetPair)) return { offsets: fallback(), invalid: true };
+  return { offsets: clip.offsets.map((pair) => [pair[0], pair[1]] as const), invalid: false };
+}
+export function clipStepOffset(clip: ClipLike | undefined, step: number, flipX = false): readonly [number, number] {
+  if (clip === undefined || step < 0 || step >= clip.frames.length) return CLIP_OFFSET_DEFAULT;
+  const pair = clipOffsets(clip).offsets[step] ?? CLIP_OFFSET_DEFAULT;
+  return flipX ? [pair[0] === 0 ? 0 : -pair[0], pair[1]] : pair;
+}

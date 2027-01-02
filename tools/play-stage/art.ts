@@ -39,7 +39,8 @@ function clipsOf(meta: Obj, frames: number): Clip[] {
   return list(meta["clips"]).flatMap((c) => {
     if (!isObj(c) || typeof c["name"] !== "string" || !Array.isArray(c["frames"]) || c["frames"].length === 0 || !c["frames"].every((f) => index(f) && f < frames)) return [];
     const fps = c["fps"], ms = c["ms"], loop = c["loop"], points = c["points"], events = c["events"];
-    return [{ name: c["name"], frames: c["frames"] as number[], ...(typeof fps === "number" && fps > 0 ? { fps } : {}), ...(Array.isArray(ms) && ms.length > 0 && ms.every(index) ? { ms: ms as number[] } : {}), ...(typeof loop === "boolean" ? { loop } : {}), ...(points !== undefined ? { points } : {}), ...(events !== undefined ? { events } : {}) }];
+    const hasHitStop = Object.hasOwn(c, "hitStop") && c["hitStop"] !== undefined, hasOffsets = Object.hasOwn(c, "offsets") && c["offsets"] !== undefined;
+    return [{ name: c["name"], frames: c["frames"] as number[], ...(typeof fps === "number" && fps > 0 ? { fps } : {}), ...(Array.isArray(ms) && ms.length > 0 && ms.every(index) ? { ms: ms as number[] } : {}), ...(typeof loop === "boolean" ? { loop } : {}), ...(points !== undefined ? { points } : {}), ...(events !== undefined ? { events } : {}), ...(hasHitStop ? { hitStop: c["hitStop"] } : {}), ...(hasOffsets ? { offsets: c["offsets"] } : {}) }];
   });
 }
 /** §6.2 meta → a scene asset for a w × h picture (null if the meta is not an object). A tileset tile defaults to the cell width (h = w); a sprite frame to the whole picture. Null: margin, spacing, a packed layout or a frame bigger than the picture. */

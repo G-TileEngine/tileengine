@@ -1,0 +1,17 @@
+M	src/art/index.ts
+M	src/art/recipe-cache.ts
+M	src/art/recipe-clips.ts
+M	src/project/read/index.ts
+M	src/project/read/project-recipes.ts
+M	src/project/read/recipe.ts
+M	src/runtime/render/frames.ts
+M	src/runtime/render/index.ts
+M	src/runtime/render/types.ts
+M	src/runtime/scene/world-scene.ts
+M	tests/FLOOR
+A	tests/art/w-1b-clips-runtime.test.ts
+A	tests/fixtures/w-1b/synthetic-action-clips.json
+M	tools/export/bake-recipes.ts
+M	tools/maker/project-files.ts
+M	tools/maker/store.ts
+M	tools/play-stage/art.ts
