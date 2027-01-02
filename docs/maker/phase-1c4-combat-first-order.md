@@ -28,7 +28,7 @@ Dependencies are taken from each plan row's Depends-on cell. † marks the repea
 |---|---|---|---|---|
 | 1 | N-1 | Neon and night palette ramps, including character port colours | no stated dependency on another plan step; gate: satisfied — UX sign-off for all seven ramps and EA N1-R2 are on main (project-format r53, `docs/maker/n-1-ramps-decision.md` §2); no CN needed (EA N1-R1) | Arbiter and Kestrel use N-1 palette ramps (B3) |
 | 2 | P-2 | Roll 4 vary.materials slot and material remap | no stated dependency on another plan step; gate: DSK CN-044 (`vary.materials`) | Arbiter recolours use P-2 vary.materials (B3) |
-| 3 | W-1 | Recipe frame clips and atlas bake | a DSK CN (CN-TBD), blocked until it lands; otherwise no stated dependency under Order B (P-2 removed, B3) | Clip data and atlases for ports and motion; can start after its DSK gate |
+| 3 | W-1 | Recipe frame clips and atlas bake | DSK CN-043 (landed); otherwise no stated dependency under Order B (P-2 merged PR #256, B3) | Clip data and atlases for ports and motion; can start after its DSK gate |
 | 4 | W-2 | Play-stage clip playback on the shared clock | W-1 (FO-4 removed, B1) | Clip playback for W-2b and motion |
 | 5 | W-2b | Per-frame timing, offsets and impact data for recipe clips | W-1, W-2, a DSK CN (CN-TBD, DSK) and whichever slice implements it (conditional: unless DSK confirms that W-1's landed recipe clip format stores per-frame ms, named offset tracks, impact markers with their pre-impact and post-impact cue markers and `hitStop`; note 82) | MO-1a and the character ports depend on it |
 | 6 | P-5d1a | Arbiter V2-B sheathed idle and walk_down | W-2b, P-1 (done), P-2, W-1, W-2, N-1 (with the PPL-R6 ramps); outline gate † | Arbiter port; needed by P-5d1b |
