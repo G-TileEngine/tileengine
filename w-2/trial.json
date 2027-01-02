@@ -1,0 +1,18 @@
+{
+  "commit": "30fd00f13c13cb5fb70400c06c6cb1d04712301a",
+  "page": "tools/play-stage (dev build)",
+  "fixtures": {
+    "walkMap": "tests/fixtures/w-2/walk-map.json",
+    "walkMapSha": "3c1916fd0439075d348e288fc447b99d7bf6de5f0090d142e4d51c7f524cdd34",
+    "syntheticClips": "tests/fixtures/w-1a/synthetic-clips.json",
+    "syntheticClipsSha": "aa2b4d2a6ed61a132bbc41ee453957f5266dd786541b2eab25caa598a42cb13d"
+  },
+  "files": {
+    "tools/w-2-trial/trial.js": "dd0785610149e08202d2163d738140ed4520e5fb9ac2349684a8216dc85f4ddc",
+    "tools/w-2-trial/model.js": "c2a6c143106fd467b8603c367bec6743ff23126a74bd692176a8847ebd4ebb79",
+    "tools/f3c-b-trial/gate.js": "d8ee751b6d445d8083d7f83fc9f13894f55bb9feb9bb6b44e72f759e4e237925",
+    "tools/f3c-trial/table.js": "67ffb3fa42e1d5c1c66ce4d1282872eae4dc9fb85952829162e3f7f7049e9b85",
+    "project/files.js": "88bb869ea69d9d8f018811f9334e3f15f6e02b9e1a6908986a8cdb93f62027db",
+    "index.html": "837b217d216c321855b9cb351f50c539ae0a5ca809fbc2d8c1ee32f44970ad43"
+  }
+}
