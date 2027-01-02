@@ -1,0 +1,10 @@
+ src/art/index.ts                           |   1 +
+ src/art/recipe-clips.ts                    | 108 ++++++++++++++++++
+ src/project/read/recipe.ts                 |  20 +++-
+ src/types/art-recipe-v2-grammar.ts         |  86 +++++++++++++-
+ tests/FLOOR                                |   2 +-
+ tests/art/w-1a-recipe-clips.test.ts        | 173 +++++++++++++++++++++++++++++
+ tests/fixtures/recipe-parity/cases.json    |   8 +-
+ tests/fixtures/w-1a/synthetic-clips.json   |   1 +
+ tests/fixtures/w-1a/synthetic-noclips.json |   1 +
+ 9 files changed, 393 insertions(+), 7 deletions(-)

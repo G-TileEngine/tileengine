@@ -1,0 +1,9 @@
+M	src/art/index.ts
+A	src/art/recipe-clips.ts
+M	src/project/read/recipe.ts
+M	src/types/art-recipe-v2-grammar.ts
+M	tests/FLOOR
+A	tests/art/w-1a-recipe-clips.test.ts
+M	tests/fixtures/recipe-parity/cases.json
+A	tests/fixtures/w-1a/synthetic-clips.json
+A	tests/fixtures/w-1a/synthetic-noclips.json
