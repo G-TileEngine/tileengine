@@ -1,0 +1,10 @@
+ src/runtime/render/draw-list.ts         |  33 ++++--
+ src/runtime/render/frames.ts            |  43 +++++++-
+ src/runtime/render/index.ts             |   4 +-
+ src/runtime/render/types.ts             |   8 +-
+ src/runtime/scene/world-scene.ts        |  56 ++++++++--
+ tests/FLOOR                             |   2 +-
+ tests/fixtures/w-2/walk-map.json        |   1 +
+ tests/runtime/w-2-clip-playback.test.ts | 189 ++++++++++++++++++++++++++++++++
+ tools/play-stage/art.ts                 |  29 +++--
+ 9 files changed, 326 insertions(+), 39 deletions(-)

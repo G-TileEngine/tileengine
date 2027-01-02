@@ -1,0 +1,9 @@
+M	src/runtime/render/draw-list.ts
+M	src/runtime/render/frames.ts
+M	src/runtime/render/index.ts
+M	src/runtime/render/types.ts
+M	src/runtime/scene/world-scene.ts
+M	tests/FLOOR
+A	tests/fixtures/w-2/walk-map.json
+A	tests/runtime/w-2-clip-playback.test.ts
+M	tools/play-stage/art.ts
