@@ -1,0 +1,6 @@
+M	tests/FLOOR
+A	tests/tools/w-2-trial.test.ts
+A	tools/w-2-trial/build.ts
+A	tools/w-2-trial/model.ts
+A	tools/w-2-trial/served.ts
+A	tools/w-2-trial/trial.ts

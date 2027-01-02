@@ -1,0 +1,7 @@
+ tests/FLOOR                   |   2 +-
+ tests/tools/w-2-trial.test.ts |  35 ++++++++++++
+ tools/w-2-trial/build.ts      |  53 +++++++++++++++++
+ tools/w-2-trial/model.ts      |  47 +++++++++++++++
+ tools/w-2-trial/served.ts     |  81 ++++++++++++++++++++++++++
+ tools/w-2-trial/trial.ts      | 129 ++++++++++++++++++++++++++++++++++++++++++
+ 6 files changed, 346 insertions(+), 1 deletion(-)
