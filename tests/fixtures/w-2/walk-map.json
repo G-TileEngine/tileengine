@@ -1,0 +1,1 @@
+{"kind":"map","formatVersion":5,"id":"w2_walk_test","name":"W-2 Walk Test","cols":6,"rows":4,"tile":{"w":32,"h":32},"recipeFixture":"tests/fixtures/w-1a/synthetic-clips.json","units":[{"id":"walker","unitId":"synth_walker","at":{"c":2,"r":2},"facing":"S"},{"id":"striker","unitId":"synth_walker","at":{"c":4,"r":2},"facing":"E"}]}

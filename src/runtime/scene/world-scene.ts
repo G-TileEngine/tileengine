@@ -1,9 +1,9 @@
 import type { Notice } from "../../core/notice.ts";
-import { SHADOW_ID, badClipHitStop, badClipOffsets, badMs, clipEvents, clipPoints, createFxLive, createSeeThrough, createWorldMotion, FEEL, FX_PLAYER, frameAt, frameStart, hitAt, hitWhiteArg, hitWhiteMs, instanceOffset, lookPixels, contactOverlay, footAt, stampOf, castChunks, type Caster, mergeHolds, pickMotion, poseMs, shiver, squashed, startMs, stopMs, type Box, type Clip, type FrameSource, type FxLit, type Hold, type LiveEvent, type LiveFx, type Motion, type Overlay, type Pixels, type Shadow, type Stamp, type RenderScene, type SceneDot, type ShakeSetting, type Sheet, type ShoreStyle, type Standing, type TileLayer, type TileMotion, type WorldMotion } from "../render/index.ts";
+import { SHADOW_ID, badClipHitStop, badClipOffsets, badMs, clipEvents, clipPoints, createFxLive, createSeeThrough, createWorldMotion, DEFAULT_MOVE_CLIP, FEEL, FX_PLAYER, frameAt, frameStart, frameStepAt, hitAt, hitWhiteArg, hitWhiteMs, instanceOffset, lookPixels, contactOverlay, footAt, stampOf, castChunks, type Caster, mergeHolds, pickMotion, poseMs, shiver, squashed, startMs, stopMs, type Box, type Clip, type FrameSource, type FxLit, type Hold, type LiveEvent, type LiveFx, type Motion, type Overlay, type Pixels, type Shadow, type Stamp, type RenderScene, type SceneDot, type ShakeSetting, type Sheet, type ShoreStyle, type Standing, type TileLayer, type TileMotion, type WorldMotion } from "../render/index.ts";
 
 export type SceneAsset = { readonly sheet: Sheet; readonly clips?: readonly Clip[]; readonly tileProps?: Readonly<Record<string, { readonly anim?: string; readonly motion?: Motion | null }>>; readonly noMirror?: boolean; readonly box?: Box; readonly motion?: Motion | null; readonly styled?: boolean; readonly shadow?: readonly Shadow[] };
 export type SceneLayer = { readonly tileset: string | null; readonly aboveUnits: boolean; readonly visible: boolean; readonly tiles: readonly (number | null)[] };
-export type SceneUnit = { readonly id: string; readonly sprite: string; readonly at: { readonly c: number; readonly r: number }; readonly offset: { readonly dx: number; readonly dy: number } | null; readonly facing: "N" | "E" | "S" | "W" | null; readonly alive: boolean; readonly action?: string };
+export type SceneUnit = { readonly id: string; readonly sprite: string; readonly at: { readonly c: number; readonly r: number }; readonly offset: { readonly dx: number; readonly dy: number } | null; readonly facing: "N" | "E" | "S" | "W" | null; readonly alive: boolean; readonly action?: string; readonly moveClip?: string; readonly actionStartMs?: number };
 export type SceneObject = { readonly assetId: string; readonly at: { readonly c: number; readonly r: number }; readonly z?: number; readonly motion?: Motion | null; readonly footprint?: { readonly w: number; readonly h: number }; readonly nudge?: { readonly x: number; readonly y: number }; readonly frame?: number };
 export type SceneWorld = {
   readonly cols: number; readonly rows: number; readonly tileW: number; readonly tileH: number; readonly mapSeed: number;
@@ -18,19 +18,34 @@ export type SceneLink = { scene(world: SceneWorld, at?: SceneClock): RenderScene
 const AT_REST = { dx: 0, dy: 0 };
 const NO_OBJECTS: readonly SceneObject[] = [], NO_OVERLAYS: readonly Overlay[] = [], NO_LIT: FxLit = { lights: [] }; // one shared empty set, so a clockless frame keeps the plan cache (Ruling 6)
 
-export function pickClip(asset: SceneAsset, action: string, facing: SceneUnit["facing"]): { readonly clip?: Clip; readonly frame?: number; readonly flipX: boolean } {
+export function pickClip(asset: SceneAsset, action: string, facing: SceneUnit["facing"], moveClip?: string): { readonly clip?: Clip; readonly frame?: number; readonly flipX: boolean } {
   const dir = facing === "N" ? "up" : facing === "E" ? "right" : facing === "W" ? "left" : "down", mirror = dir === "left" ? "right" : dir === "right" ? "left" : "", find = (name: string): Clip | undefined => asset.clips?.find((c) => c.name === name);
+  if (action === "move" && moveClip !== undefined && moveClip !== DEFAULT_MOVE_CLIP) {
+    const custom = find(moveClip);
+    if (custom !== undefined) return { clip: custom, flipX: dir === "left" && asset.noMirror !== true };
+    const idle = find("idle");
+    if (idle !== undefined) return { clip: idle, flipX: false };
+    return { frame: asset.clips?.[0]?.frames[0] ?? ZERO, flipX: false };
+  }
+  if (action === "move") {
+    const walk = find(`walk_${dir}`);
+    if (walk !== undefined) return { clip: walk, flipX: false };
+    if (mirror !== "" && asset.noMirror !== true) {
+      const walkFlip = find(`walk_${mirror}`);
+      if (walkFlip !== undefined) return { clip: walkFlip, flipX: true };
+    }
+  }
   for (const name of action === "die" ? ["die", "hit", "idle"] : action === "idle" ? ["idle"] : [action, "idle"]) {
-    const exact = find(`${name}-${dir}`) ?? (name === "move" ? find(dir) : undefined);
+    const exact = find(`${name}-${dir}`) ?? find(`${name}_${dir}`) ?? (name === "move" ? find(dir) : undefined);
     if (exact !== undefined) return { clip: exact, flipX: false };
-    if (mirror !== "" && asset.noMirror !== true) { const flip = find(`${name}-${mirror}`); if (flip !== undefined) return { clip: flip, flipX: true }; }
+    if (mirror !== "" && asset.noMirror !== true) { const flip = find(`${name}-${mirror}`) ?? find(`${name}_${mirror}`); if (flip !== undefined) return { clip: flip, flipX: true }; }
     for (const alt of [`${name}-down`, name, `${name}-left`, `${name}-right`, `${name}-up`]) { const hit = find(alt); if (hit !== undefined) return { clip: hit, flipX: false }; }
   }
-  return { frame: asset.clips?.[0]?.frames[0] ?? 0, flipX: false };
+  return { frame: asset.clips?.[0]?.frames[0] ?? ZERO, flipX: false };
 }
 const shown = (world: SceneWorld): SceneUnit[] => world.units.filter((u) => (u.alive || u.action === "die") && world.assets[u.sprite] !== undefined);
 const who = (id: string, sheet: string, tile?: number): string => { const base = tile === undefined ? id : `${id}#${tile}`; return sheet === id ? base : `${base} (sheet ${sheet})`; };
-const unitKey = (world: SceneWorld): string => JSON.stringify([world.cols, world.rows, world.tileW, world.tileH, world.mapSeed, shown(world).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).map((u) => JSON.stringify([u.id, u.sprite, u.at.c, u.at.r, u.offset?.dx ?? null, u.offset?.dy ?? null, u.facing, u.action ?? null]))]);
+const unitKey = (world: SceneWorld): string => JSON.stringify([world.cols, world.rows, world.tileW, world.tileH, world.mapSeed, shown(world).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).map((u) => JSON.stringify([u.id, u.sprite, u.at.c, u.at.r, u.offset?.dx ?? null, u.offset?.dy ?? null, u.facing, u.action ?? null, u.moveClip ?? null, u.actionStartMs ?? null]))]);
 
 function layersOf(world: SceneWorld, wm: WorldMotion, reduce: boolean): { ground: TileLayer[]; above: TileLayer[] } {
   const ground: TileLayer[] = [], above: TileLayer[] = [];
@@ -71,10 +86,27 @@ function placeObjects(list: Standing[], world: SceneWorld): Standing[] {
     return ox === 0 && oy === 0 ? st : { ...st, ...(ox === 0 ? {} : { ox }), ...(oy === 0 ? {} : { oy }) };
   });
 }
-function standings(world: SceneWorld, wm: WorldMotion, reduce: boolean): Standing[] {
+const DEFAULT_STEP_MS = 16, ZERO = 0, EMPTY = "", DEFAULT_ACT = "idle";
+function standings(world: SceneWorld, wm: WorldMotion, reduce: boolean, tMs?: number, stepMs = DEFAULT_STEP_MS): Standing[] {
   const out: Standing[] = [];
   for (const o of world.objects) { const asset = world.assets[o.assetId]; if (asset === undefined) continue; const chosen = reduce ? null : pickMotion(asset.motion, undefined, o.motion); const planned = chosen === null ? null : wm.plan(chosen, asset.styled === true ? world.style?.ramps : undefined, false /* EA 33i A/B ruling 2: objects never play a clip yet, so clips never block sway */, asset.sheet.fw, asset.sheet.fh, who(o.assetId, asset.sheet.id)); out.push({ kind: "object", sheet: asset.sheet, c: o.at.c, r: o.at.r, ...(o.z === undefined ? {} : { z: o.z }), ...(o.frame === undefined ? {} : { frame: o.frame }), ...(planned === null ? {} : { motion: planned }) }); }
-  for (const u of shown(world).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) { const asset = world.assets[u.sprite]; if (asset === undefined) continue; const pick = pickClip(asset, u.action ?? "idle", u.facing); out.push({ kind: "unit", sheet: asset.sheet, c: u.at.c, r: u.at.r, key: u.id, ...(u.offset === null ? {} : { dx: u.offset.dx * world.tileW, dy: u.offset.dy * world.tileH }), ...(pick.clip === undefined ? {} : { clip: pick.clip }), ...(pick.frame === undefined ? {} : { frame: pick.frame }), ...(pick.flipX ? { flipX: true } : {}) }); }
+  for (const u of shown(world).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
+    const asset = world.assets[u.sprite];
+    if (asset === undefined) continue;
+    if (reduce && asset.sheet.frames !== undefined && asset.clips !== undefined && asset.clips.length > 0) {
+      const idleFrame = asset.clips.find((c) => c.name === "idle")?.frames[0] ?? asset.clips[0]?.frames[0] ?? ZERO;
+      out.push({ kind: "unit", sheet: asset.sheet, c: u.at.c, r: u.at.r, key: u.id, ...(u.offset === null ? {} : { dx: u.offset.dx * world.tileW, dy: u.offset.dy * world.tileH }), frame: idleFrame });
+      continue;
+    }
+    let act = u.action ?? DEFAULT_ACT;
+    let pick = pickClip(asset, act, u.facing, u.moveClip);
+    if (act !== "idle" && act !== "move" && act !== "die" && u.actionStartMs !== undefined && tMs !== undefined && pick.clip !== undefined && pick.clip.loop === false && frameStepAt(pick.clip, Math.max(0, tMs - u.actionStartMs), stepMs).ended) {
+      act = u.offset !== null ? "move" : "idle";
+      pick = pickClip(asset, act, u.facing, u.moveClip);
+    }
+    const useStart = act !== "idle" && act !== "move" && u.actionStartMs !== undefined;
+    out.push({ kind: "unit", sheet: asset.sheet, c: u.at.c, r: u.at.r, key: u.id, ...(u.offset === null ? {} : { dx: u.offset.dx * world.tileW, dy: u.offset.dy * world.tileH }), ...(pick.clip === undefined ? {} : { clip: pick.clip }), ...(useStart ? { clipStartMs: u.actionStartMs } : {}), ...(pick.frame === undefined ? {} : { frame: pick.frame }), ...(pick.flipX ? { flipX: true } : {}) });
+  }
   return out;
 }
 type Lag = { clip: Clip; lag: number; from: number; ms: number };
@@ -196,7 +228,7 @@ export function createSceneLink(source?: FrameSource): SceneLink {
     notices, pixels: (id) => squashed(id, frames) ?? lookPixels(id, (a, f, w, h) => squashed(a, frames) ?? frames(a, f, w, h), rampNow) ?? wm.pixels(id) ?? stamps.get(id)?.pixels ?? casts.get(id), get fired() { return fired; }, get views() { return views; }, get shake() { return shakeNow; }, get lit() { return litNow; }, lagged: () => lags.size,
     scene(world, clock) {
       rampNow = world.style?.ramps;
-      const reduce = clock?.reduce === true, finite = clock !== undefined && Number.isFinite(clock.tMs), raw = placeObjects(standings(world, wm, reduce), world), base = finite && clock !== undefined ? applyFeel(lags, raw, world, clock) : raw;
+      const reduce = clock?.reduce === true, finite = clock !== undefined && Number.isFinite(clock.tMs), raw = placeObjects(standings(world, wm, reduce, finite && clock !== undefined ? clock.tMs : undefined, clock?.stepMs ?? DEFAULT_STEP_MS), world), base = finite && clock !== undefined ? applyFeel(lags, raw, world, clock) : raw;
       let fxStanding: Standing[] = [], fxOverlays: Overlay[] = [], fxDots: SceneDot[] = [];
       if (finite && clock !== undefined) {
         const grid = { tileW: world.tileW, tileH: world.tileH, stepMs: clock.stepMs, mapSeed: world.mapSeed, ...(clock.lite === undefined ? {} : { lite: clock.lite }), ...(reduce ? { reduce: true } : {}), ...(clock.reduceFlashes === true ? { flashes: true } : {}), ...(clock.shake === undefined ? {} : { shake: clock.shake }), ...(world.style?.ramps === undefined ? {} : { ramps: world.style.ramps }) };
@@ -210,8 +242,8 @@ export function createSceneLink(source?: FrameSource): SceneLink {
         for (const row of out.notes) push(row); last = clock.tMs;
       } else { fired = []; views = {}; shakeNow = { x: 0, y: 0 }; litNow = NO_LIT; due = Infinity; }
       const effects = world.effects, revN = typeof world.rev === "number" && Number.isFinite(world.rev) ? world.rev : undefined; if (revN !== undefined && revN !== seenRev) fxRev += 1; seenRev = revN; if (!(effects === fxList || (fxList !== undefined && effects !== undefined && effects.length === fxList.length && effects.every((e, i) => e === fxList?.[i])))) fxRev += 1; fxList = effects;
-      const fxKey = finite && clock !== undefined && (effects?.length ?? 0) > 0 ? `${poseMs(clock.tMs, clock.lite === true)}:${clock.stepMs}:${clock.lite === true}:${clock.reduceFlashes === true}:${fxRev}` : "";
-      const ukHit = unitMemo !== undefined && revN !== undefined && unitMemo.rev === revN && unitMemo.units === world.units && unitMemo.assets === world.assets && unitMemo.cols === world.cols && unitMemo.rows === world.rows && unitMemo.tileW === world.tileW && unitMemo.tileH === world.tileH && unitMemo.seed === world.mapSeed, uk = ukHit && unitMemo !== undefined ? unitMemo.key : unitKey(world); if (revN === undefined) unitMemo = undefined; else unitMemo = { rev: revN, units: world.units, assets: world.assets, cols: world.cols, rows: world.rows, tileW: world.tileW, tileH: world.tileH, seed: world.mapSeed, key: uk }; const key = uk + fxKey + (reduce ? ":r" : ""), objects = world.objects.length === 0 ? NO_OBJECTS : world.objects, overlays = world.overlays.length === 0 ? NO_OVERLAYS : world.overlays, wake = Number.isFinite(due) ? due : undefined, cached = prev, stale = cached !== undefined && cached.scene.dueMs !== undefined && finite && cached.scene.dueMs <= (clock?.tMs ?? Infinity);
+      const fxKey = finite && clock !== undefined && (effects?.length ?? ZERO) > 0 ? `${poseMs(clock.tMs, clock.lite === true)}:${clock.stepMs}:${clock.lite === true}:${clock.reduceFlashes === true}:${fxRev}` : "";
+      const ukHit = unitMemo !== undefined && revN !== undefined && unitMemo.rev === revN && unitMemo.units === world.units && unitMemo.assets === world.assets && unitMemo.cols === world.cols && unitMemo.rows === world.rows && unitMemo.tileW === world.tileW && unitMemo.tileH === world.tileH && unitMemo.seed === world.mapSeed, uk = ukHit && unitMemo !== undefined ? unitMemo.key : unitKey(world); if (revN === undefined) unitMemo = undefined; else unitMemo = { rev: revN, units: world.units, assets: world.assets, cols: world.cols, rows: world.rows, tileW: world.tileW, tileH: world.tileH, seed: world.mapSeed, key: uk }; const clipKey = raw.map((s) => (s.kind === "unit" ? s.clip?.name ?? EMPTY : "")).join(","), key = uk + fxKey + (reduce ? ":r" : "") + ":" + clipKey, objects = world.objects.length === 0 ? NO_OBJECTS : world.objects, overlays = world.overlays.length === 0 ? NO_OVERLAYS : world.overlays, wake = Number.isFinite(due) ? due : undefined, cached = prev, stale = cached !== undefined && cached.scene.dueMs !== undefined && finite && cached.scene.dueMs <= (clock?.tMs ?? Infinity);
       if (cached !== undefined && !stale && cached.scene.dueMs === wake && cached.assets === world.assets && cached.layers === world.layers && cached.objects === objects && cached.overlays === overlays && cached.key === key && cached.style === world.style && cached.water === world.waterTiles && cached.reduce === reduce) { take(); return see(cached.scene, world.seeThroughCanopy); }
       const reuse = cached !== undefined && cached.assets === world.assets && cached.layers === world.layers && cached.style === world.style && cached.reduce === reduce; if (!reuse) for (const [id, asset] of Object.entries(world.assets)) note(id, asset, asset.tileProps !== undefined || world.layers.some((l) => l.tileset === id));
       const built = reuse && cached !== undefined ? { ground: cached.scene.ground, above: cached.scene.above } : layersOf(world, wm, reduce);
